@@ -1,0 +1,31 @@
+# Cube Studio
+
+> Interactive 3D Rubik's Cube web application (2x2, 3x3, 4x4, 5x5) with WCA speed timer, GAN Smart Cube Web Bluetooth support (CFOP phase analysis, F2L 1-4 breakdown, 3D solve replay, CSV/JSON/csTimer exports), and interactive algorithm guides in French and English.
+
+## Play & Simulators
+
+- [Home (FR)](https://cube.noullez.com/): Main hub for 3D simulators, algorithm guides, and settings
+- [Home (EN)](https://cube.noullez.com/en/): English version of Cube Studio
+- [Play Menu](https://cube.noullez.com/play): Choose between 2x2, 3x3, 4x4, 5x5, Smart Cube, and WCA Timer
+- [2x2 Simulator](https://cube.noullez.com/play/2x2): Interactive 3D 2x2 cube with solve history and HTM/STM metrics
+- [3x3 Simulator](https://cube.noullez.com/play/3x3): Interactive 3D 3x3 cube with solve history and HTM/STM metrics
+- [4x4 Simulator](https://cube.noullez.com/play/4x4): Interactive 3D 4x4 cube with wide moves and parity support
+- [5x5 Simulator](https://cube.noullez.com/play/5x5): Interactive 3D 5x5 Professor's Cube simulator
+- [Smart Cube (GAN Bluetooth)](https://cube.noullez.com/play/smart-cube): Real-time 3D sync, guided WCA scramble, CFOP splits, regrips, and 3D replay
+- [WCA Speed Timer](https://cube.noullez.com/timer): csTimer-style speed timer with Mo3, Ao5, Ao12, Ao50, Ao100, and 2D scramble preview
+
+## Algorithm Guides
+
+- [All Methods](https://cube.noullez.com/algos): Overview of all solving methods (2x2 to 5x5)
+- [2x2 Beginner Method](https://cube.noullez.com/algos/2x2/simple): Step-by-step beginner guide for 2x2
+- [2x2 Ortega Method](https://cube.noullez.com/algos/2x2/ortega): Intermediate speedsolving method (OLL & PBL)
+- [3x3 Beginner Method](https://cube.noullez.com/algos/3x3/simple): 7-step illustrated beginner guide
+- [3x3 CFOP Method](https://cube.noullez.com/algos/3x3/cfop/f2l): F2L, 2-Look & Full OLL (57), and PLL (21) with 3D demos and recognition quiz
+- [3x3 Blindfolded (Old Pochmann / Speffz)](https://cube.noullez.com/algos/3x3/blind/guide): Interactive Speffz net, buffers, setups, and parity
+- [4x4 Beginner & Yau Methods](https://cube.noullez.com/algos/4x4/yau): Centers, 3-2-3 edge pairing, and OLL/PLL parities
+- [5x5 Professor Method](https://cube.noullez.com/algos/5x5/professor): Center and edge reduction guide
+
+## Metadata
+
+- [Sitemap](https://cube.noullez.com/sitemap.xml): Full list of French and English indexable URLs
+- [Settings](https://cube.noullez.com/settings): Cube colors, hollow mode, turn speed, camera speed, and audio settings

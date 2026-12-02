@@ -13,7 +13,7 @@ export function HomePage() {
   useSeo('home');
 
   return (
-    <div className="main-menu-container">
+    <main className="main-menu-container">
       <LanguageSwitcher className="menu-language-switcher" />
       <div className="menu-header-block">
         <span className="menu-eyebrow">{t('app.home.eyebrow')}</span>
@@ -73,7 +73,7 @@ export function HomePage() {
           </div>
         </Link>
       </nav>
-    </div>
+    </main>
   );
 }
 

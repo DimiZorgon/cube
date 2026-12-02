@@ -1,5 +1,6 @@
 // src/components/SpeedTimer.jsx
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import '../styles/speedTimer.css';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,

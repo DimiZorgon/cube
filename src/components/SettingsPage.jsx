@@ -1,5 +1,6 @@
 // src/components/SettingsPage.jsx
 import React, { useState, useRef, useLayoutEffect } from 'react';
+import '../styles/settings.css';
 import { useTranslation } from 'react-i18next';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';

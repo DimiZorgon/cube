@@ -1,5 +1,6 @@
 // src/components/algos/MethodeOrtega2x2.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Play } from '@getpapillon/papicons';
 import { ORTEGA_SECTIONS, ORTEGA_DATA } from '../../data/ortegaData';

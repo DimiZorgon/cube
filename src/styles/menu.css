@@ -187,6 +187,26 @@
   pointer-events: none;
 }
 
+.timer-menu-preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9eb5aa;
+  background: #1c2225;
+  border-radius: 6px;
+  border: 1px solid #343c3f;
+}
+
+.trainer-progress-pill {
+  background: #303a37;
+  border: 1px solid #4b5a53;
+  color: #b9c9bf;
+  padding: 0.25rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
 /* Smart Cube Card Preview */
 .smart-cube-menu-preview {
   display: flex;

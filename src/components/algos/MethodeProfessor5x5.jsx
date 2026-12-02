@@ -1,5 +1,6 @@
 // src/components/algos/MethodeProfessor5x5.jsx
 import React, { useState, useEffect } from 'react';
+import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Play } from '@getpapillon/papicons';
 import { PROFESSOR_SECTIONS, PROFESSOR_DATA } from '../../data/professor5x5Data';

@@ -58,6 +58,26 @@
   gap: 0.45rem;
 }
 
+.cstimer-brand-actions .trainer-icon-btn {
+  background: #252b2e;
+  color: #f8fafc;
+  border: 1px solid #41494c;
+  border-radius: 6px;
+  padding: 0.5rem 0.95rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.cstimer-brand-actions .trainer-icon-btn:hover {
+  background: #2b3336;
+  border-color: #9eb5aa;
+}
+
 .cstimer-logo-badge {
   display: inline-flex;
   align-items: center;

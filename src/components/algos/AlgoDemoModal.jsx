@@ -1,5 +1,6 @@
 // src/components/algos/AlgoDemoModal.jsx
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import '../../styles/algoModal.css';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Canvas, useFrame } from '@react-three/fiber';

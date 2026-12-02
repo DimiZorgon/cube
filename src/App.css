@@ -1,11 +1,5 @@
-/* src/App.css - Modular Stylesheet Entrypoint */
+/* src/App.css - Core Menu Stylesheet Entrypoint */
 @import './styles/menu.css';
-@import './styles/trainer.css';
-@import './styles/accordion.css';
-@import './styles/algoModal.css';
-@import './styles/blind3x3.css';
-@import './styles/speedTimer.css';
-@import './styles/settings.css';
 
 html,
 body {

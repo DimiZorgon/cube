@@ -1,5 +1,8 @@
 // src/components/algos/MethodeBlind3x3.jsx
 import React, { useState } from 'react';
+import '../../styles/trainer.css';
+import '../../styles/accordion.css';
+import '../../styles/blind3x3.css';
 import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,

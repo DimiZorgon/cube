@@ -1,5 +1,6 @@
 // src/components/algos/MethodeCFOP3x3.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import '../../styles/trainer.css';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {

@@ -11,7 +11,7 @@ export function NotFoundPage() {
   useSeo('notFound');
 
   return (
-    <div className="main-menu-container">
+    <main className="main-menu-container">
       <div className="menu-header-block">
         <span className="menu-eyebrow">{t('notFound.eyebrow')}</span>
         <h1 className="main-menu-title">{t('notFound.title')}</h1>
@@ -21,7 +21,7 @@ export function NotFoundPage() {
         <ArrowLeft size={18} />
         <span>{t('notFound.home')}</span>
       </Link>
-    </div>
+    </main>
   );
 }
 

@@ -32,7 +32,7 @@ export function PlayMenuPage() {
   useSeo('play');
 
   return (
-    <div className="main-menu-container">
+    <main className="main-menu-container">
       <div className="menu-header-block">
         <span className="menu-eyebrow">{t('app.play.eyebrow')}</span>
         <h1 className="main-menu-title">{t('app.play.title')}</h1>
@@ -75,7 +75,7 @@ export function PlayMenuPage() {
         <ArrowLeft size={18} />
         <span>{t('common.backHome')}</span>
       </Link>
-    </div>
+    </main>
   );
 }
 
