@@ -1,8 +1,10 @@
 // src/components/PbCardModal.jsx
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Cross, Paper, Check, ArrowDownBox, Sparkles } from '@getpapillon/papicons';
 import { formatTimerValue } from '../utils/timerUtils';
+import '../styles/pbCardModal.css';
 
 export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
   const { t } = useTranslation();
@@ -144,6 +146,18 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
     }
   }, [isOpen, drawCard]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   const handleCopyText = async () => {
@@ -201,15 +215,27 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
     a.click();
   };
 
-  return (
-    <div className="algo-modal-backdrop" onClick={onClose}>
+  const modalContent = (
+    <div
+      className="pb-card-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('timer.pbCard.title', { defaultValue: 'Carte de Record (PB)' })}
+      onClick={onClose}
+    >
       <div className="pb-card-modal-content" onClick={e => e.stopPropagation()}>
         <div className="pb-card-modal-header">
           <div className="pb-card-modal-title-row">
             <Sparkles size={20} className="pb-card-sparkle-icon" />
             <h3>{t('timer.pbCard.title', { defaultValue: 'Carte de Record (PB)' })}</h3>
           </div>
-          <button className="algo-modal-close-btn" onClick={onClose} title={t('common.close')}>
+          <button
+            type="button"
+            className="pb-card-modal-close"
+            onClick={onClose}
+            aria-label={t('common.close', { defaultValue: 'Fermer' })}
+            title={t('common.close', { defaultValue: 'Fermer' })}
+          >
             <Cross size={18} />
           </button>
         </div>
@@ -229,7 +255,7 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
               <span className="pb-card-stat-big">{bestTime}</span>
             </div>
 
-            <div className="pb-card-grid">
+            <div className="pb-card-grid pb-card-grid--3">
               <div className="pb-card-grid-item">
                 <span className="pb-card-sublabel">
                   {t('timer.pbCard.bestAo5', { defaultValue: 'BEST AO5' })}
@@ -289,4 +315,8 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }
