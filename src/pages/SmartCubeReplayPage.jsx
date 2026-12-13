@@ -312,9 +312,9 @@ export function SmartCubeReplayPage() {
         </div>
 
         <div className="grid grid-cols-4 text-[11px] font-bold text-[#94a3b8] px-2 pt-1">
-          <span>Phase</span>
-          <span className="text-right">Temps</span>
-          <span className="text-right">Étapes</span>
+          <span>{t('smartCube.cfop.phase')}</span>
+          <span className="text-right">{t('smartCube.cfop.time')}</span>
+          <span className="text-right">{t('smartCube.cfop.steps')}</span>
           <span className="text-right">TPS</span>
         </div>
 
@@ -332,7 +332,7 @@ export function SmartCubeReplayPage() {
               </div>
               <div className="text-right">
                 <div className="font-bold text-white">
-                  {item.skipped ? 'Skip' : formatSplitSeconds(item.durationMs)}
+                  {item.skipped ? t('smartCube.cfop.skipped') : formatSplitSeconds(item.durationMs)}
                 </div>
                 {!item.skipped && (item.recognitionMs > 0 || item.phase !== 'cross') && (
                   <div className="text-[10px] text-[#94a3b8]">

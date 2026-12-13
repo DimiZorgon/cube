@@ -597,7 +597,7 @@ export function SmartCubeAlgoTestView({
 
           <div className="flex items-center gap-2 truncate">
             <span className="text-xs sm:text-sm font-bold text-white truncate">
-              {caseData?.name || 'Algorithme'}
+              {caseData?.name || t('common.algorithm')}
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
               {caseData?.category || stage.toUpperCase()}
@@ -635,7 +635,7 @@ export function SmartCubeAlgoTestView({
               {connectionStatus === 'connected'
                 ? t('smartCube.action.disconnect', 'Déconnecter')
                 : connectionStatus === 'connecting'
-                ? t('smartCube.action.connecting', 'Connexion...')
+                ? t('smartCube.action.connecting', 'Connexion en cours')
                 : t('smartCube.action.connect', 'Connecter cube')}
             </span>
           </button>
@@ -646,7 +646,7 @@ export function SmartCubeAlgoTestView({
       {connectionStatus === 'error' && (
         <div className="mx-3 mt-2 shrink-0 flex items-center gap-2 px-3 py-2 rounded-lg bg-[#2b2123] border border-rose-900/60 text-rose-200 text-xs">
           <AlertTriangle size={15} className="text-rose-400 shrink-0" />
-          <span>Erreur Bluetooth. Vérifiez que votre cube est allumé.</span>
+          <span>{t('smartCube.algoTest.bluetoothError')}</span>
         </div>
       )}
 
@@ -677,7 +677,7 @@ export function SmartCubeAlgoTestView({
                 onClick={handleCopyScramble}
                 className="text-[11px] font-semibold text-[#9eb5aa] hover:text-white transition-colors cursor-pointer shrink-0"
               >
-                {isCopied ? 'Copié !' : 'Copier'}
+                {isCopied ? t('smartCube.replay.copied') : t('smartCube.replay.copy')}
               </button>
             </div>
 
@@ -688,7 +688,7 @@ export function SmartCubeAlgoTestView({
             {/* Error Alert if wrong move turned during guided scramble */}
             {timerState === 'scrambling' && scrambleError && (
               <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#2f2224] border border-rose-900/70 text-rose-200 text-xs font-medium">
-                <span>{t('smartCube.scramble.wrongMove', 'Mauvais mouvement ! Inverse ajouté au mélange :')}</span>
+                <span>{t('smartCube.scramble.wrongMove', 'Mouvement incorrect. L’inverse a été ajouté au mélange :')}</span>
                 <span className="px-2 py-0.5 rounded font-mono font-bold bg-rose-900/80 text-white shrink-0">
                   {scrambleError}
                 </span>
@@ -739,7 +739,7 @@ export function SmartCubeAlgoTestView({
             )}
 
             <div className="text-[11px] text-[#718096] flex flex-wrap items-center justify-between gap-1.5 pt-1 border-t border-[#2d3539] min-w-0">
-              <span className="shrink-0">Formule directe :</span>
+              <span className="shrink-0">{t('smartCube.algoTest.directAlgorithm')}</span>
               <span className="font-mono text-slate-300 font-semibold break-words min-w-0 text-right">{caseData?.alg}</span>
             </div>
           </div>
@@ -769,7 +769,7 @@ export function SmartCubeAlgoTestView({
             >
               <span className={`w-1.5 h-1.5 rounded-full ${isGyroActive ? 'bg-[#9eb5aa]' : 'bg-slate-500'}`} />
               <span>
-                Gyro: {isGyroActive ? t('smartCube.telemetry.gyroActive', 'Actif') : t('smartCube.telemetry.gyroInactive', 'Inactif')}
+                {t('smartCube.telemetry.gyroToggle')}: {isGyroActive ? t('smartCube.telemetry.gyroActive', 'Actif') : t('smartCube.telemetry.gyroInactive', 'Inactif')}
               </span>
             </button>
 
@@ -794,7 +794,7 @@ export function SmartCubeAlgoTestView({
           </div>
 
           {/* 3D Canvas with Stage Masking */}
-          <div className="flex-1 w-full h-full relative" aria-label="3D Cube Stage Masked">
+          <div className="flex-1 w-full h-full relative" aria-label={t('smartCube.view3d')}>
             <Canvas camera={{ position: [3.8, 4.2, 5.5], fov: 60 }}>
               <ambientLight intensity={1.1} />
               <directionalLight position={[10, 10, 10]} intensity={1} />
@@ -828,7 +828,7 @@ export function SmartCubeAlgoTestView({
               {timerState === 'completed' && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-[#1f372a] text-[#86efac] border border-[#22c55e]">
                   <Check size={14} className="text-[#4ade80]" />
-                  <span>{t('smartCube.algoTest.statusCompleted', 'Étape réussie !')}</span>
+                  <span>{t('smartCube.algoTest.statusCompleted', 'Étape terminée')}</span>
                 </span>
               )}
             </div>
@@ -851,7 +851,7 @@ export function SmartCubeAlgoTestView({
             {timerState === 'completed' && (
               <div className="flex items-center gap-4 text-xs font-mono text-slate-300 mt-1">
                 <div>
-                  <span className="text-slate-500 mr-1">Coups:</span>
+                  <span className="text-slate-500 mr-1">{t('smartCube.telemetry.moves')}:</span>
                   <span className="font-bold text-white">{finalMoves}</span>
                 </div>
                 <div>

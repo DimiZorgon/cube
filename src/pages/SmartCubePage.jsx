@@ -1213,7 +1213,7 @@ export function SmartCubePage() {
                     <div className="text-[10px] font-bold uppercase">{CFOP_PHASE_NAMES[phase]}</div>
                     <div className="text-xs font-mono font-bold mt-0.5">
                       {isDone
-                        ? (split.skipped ? 'Skip' : formatSplitSeconds(split.durationMs))
+                        ? (split.skipped ? t('smartCube.cfop.skipped') : formatSplitSeconds(split.durationMs))
                         : isCurrent
                         ? t('smartCube.cfop.inProgress', '...')
                         : '--'}
@@ -1269,7 +1269,7 @@ export function SmartCubePage() {
                       <span className="font-mono opacity-80">{item.skipped ? '0%' : `${item.pct}%`}</span>
                     </div>
                     <div className="text-xs sm:text-sm font-mono font-extrabold text-white mt-1">
-                      {item.skipped ? 'Skip' : formatSplitSeconds(item.durationMs)}
+                      {item.skipped ? t('smartCube.cfop.skipped') : formatSplitSeconds(item.durationMs)}
                     </div>
                     <div className="text-[10px] font-mono opacity-85 mt-0.5 flex items-center justify-between">
                       <span>{item.moves}m</span>
@@ -1514,7 +1514,7 @@ export function SmartCubePage() {
 
                     <div className="flex items-center gap-2 sm:gap-3 text-center">
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
-                        <div className="text-[10px] text-[#94a3b8] uppercase font-bold">Étapes</div>
+                        <div className="text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.cfop.steps')}</div>
                         <div className="text-sm font-mono font-bold text-white">{modalSolveAnalysis.solve.moveCount}</div>
                       </div>
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
@@ -1548,9 +1548,9 @@ export function SmartCubePage() {
                     </div>
 
                     <div className="grid grid-cols-4 text-[11px] font-bold text-[#94a3b8] px-2 pt-1">
-                      <span>Phase</span>
-                      <span className="text-right">Temps</span>
-                      <span className="text-right">Étapes</span>
+                      <span>{t('smartCube.cfop.phase')}</span>
+                      <span className="text-right">{t('smartCube.cfop.time')}</span>
+                      <span className="text-right">{t('smartCube.cfop.steps')}</span>
                       <span className="text-right">TPS</span>
                     </div>
 
@@ -1568,7 +1568,7 @@ export function SmartCubePage() {
                           </div>
                           <div className="text-right">
                             <div className="font-bold text-white">
-                              {item.skipped ? 'Skip' : formatSplitSeconds(item.durationMs)}
+                              {item.skipped ? t('smartCube.cfop.skipped') : formatSplitSeconds(item.durationMs)}
                             </div>
                             {!item.skipped && (item.recognitionMs > 0 || item.phase !== 'cross') && (
                               <div className="text-[10px] text-[#94a3b8]">

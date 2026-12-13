@@ -1,8 +1,8 @@
 // src/data/yau4x4Data.js
 export const YAU_SECTIONS = [
-  { id: 'ALL', label: 'Tout (Yau)' },
-  { id: 'CENTERS_CROSS', label: '1. Centres & 3 Arêtes Croix' },
-  { id: 'LAST_CENTERS', label: '2. 4 Derniers Centres' },
+  { id: 'ALL', label: 'Yau : vue d’ensemble' },
+  { id: 'CENTERS_CROSS', label: '1. Centres et trois arêtes de croix' },
+  { id: 'LAST_CENTERS', label: '2. Quatre derniers centres' },
   { id: 'PAIRING_323', label: '3. Arêtes 3-2-3' },
   { id: 'OLL_PARITY', label: '4. Parité OLL' },
   { id: 'PLL_PARITY', label: '5. Parité PLL' }
@@ -11,13 +11,13 @@ export const YAU_SECTIONS = [
 export const YAU_DATA = [
   {
     section: 'CENTERS_CROSS',
-    group: 'Étapes 1 & 2 : 2 Centres Opposés + 3 Arêtes de la Croix',
+    group: 'Étapes 1 et 2 : centres opposés et trois arêtes de croix',
     description:
-      'En méthode Yau, on résout les centres Blanc et Jaune, puis on place directement 3 arêtes blanches à leur place finale sur la face gauche (D), en laissant 1 emplacement libre pour travailler.',
+      'Dans la méthode Yau, résolvez les centres blanc et jaune, puis placez trois arêtes blanches à leur position finale sur la face D. Laissez un emplacement libre pour la suite.',
     cases: [
       {
         id: 'yau_opp_center',
-        name: '2ème Centre Opposé (Jaune)',
+        name: 'Deuxième centre opposé (jaune)',
         category: 'Yau - Centres',
         alg: "Rw U2 Rw'",
         view: 'iso',
@@ -39,9 +39,9 @@ export const YAU_DATA = [
   },
   {
     section: 'LAST_CENTERS',
-    group: 'Étape 3 : Les 4 Derniers Centres (Half-Centers & Commutateurs)',
+    group: 'Étape 3 : Les quatre derniers centres',
     description:
-      'En utilisant uniquement la tranche Rw et la face U (grâce au 4ème slot de croix laissé libre), on résout les 4 centres latéraux sans jamais casser nos 3 arêtes de croix !',
+      'Utilisez la tranche Rw et la face U pour construire les quatre centres latéraux, en préservant les trois arêtes de croix et l’emplacement libre.',
     cases: [
       {
         id: 'yau_center_sune',
@@ -67,9 +67,9 @@ export const YAU_DATA = [
   },
   {
     section: 'PAIRING_323',
-    group: 'Étape 4 : Finir la Croix & Appariement Rapide 3-2-3',
+    group: 'Étape 4 : Terminer la croix et apparier les arêtes en 3-2-3',
     description:
-      "Une fois la 4ème arête de la croix placée en bas, la croix est 100 % terminée ! On apparie les 8 dernières arêtes en 3 séquences rapides (3 arêtes, puis 2, puis 3) avec Uw / Uw' avant d'enchaîner directement sur les F2L.",
+      "Après avoir placé la quatrième arête de croix, appariez les huit arêtes restantes en trois séquences (trois, deux, puis trois arêtes) avec Uw et Uw', puis passez aux F2L.",
     cases: [
       {
         id: 'yau_last_cross',
@@ -105,7 +105,7 @@ export const YAU_DATA = [
   },
   {
     section: 'OLL_PARITY',
-    group: 'Étape 5 : Parité OLL (Lucas Parity)',
+    group: 'Étape 5 : Parité OLL (Lucas)',
     description:
       'Après les 4 F2L, si un nombre impair d’arêtes jaunes est orienté (1 ou 3 arêtes jaunes), exécutez l’algorithme standard de Lucas Parity.',
     cases: [
@@ -117,7 +117,7 @@ export const YAU_DATA = [
         view: 'top',
         maskMode: 'oll',
         yellowTop: true,
-        description: "L'algorithme de parité OLL le plus rapide en compétition (fingertricks en Rw/U2)."
+        description: 'Variante de parité OLL utilisant des mouvements Rw et U2.'
       },
       {
         id: 'yau_oll_pure',
@@ -133,7 +133,7 @@ export const YAU_DATA = [
   },
   {
     section: 'PLL_PARITY',
-    group: 'Étape 6 : Parité PLL & Combinaisons',
+    group: 'Étape 6 : Parité PLL et permutations associées',
     description:
       'Tous les cas de permutation spécifiques au dernier étage du 4x4 (échange de 2 arêtes opposées, adjacentes ou de 2 coins).',
     cases: [

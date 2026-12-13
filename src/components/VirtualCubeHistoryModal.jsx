@@ -1,5 +1,6 @@
 // src/components/VirtualCubeHistoryModal.jsx
 import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ArrowDownBox,
   ArrowLeft,
@@ -56,6 +57,7 @@ function triggerDownload(content, filename, mimeType) {
 }
 
 function CopyFieldButton({ text, label }) {
+  const { t } = useTranslation();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -73,12 +75,13 @@ function CopyFieldButton({ text, label }) {
       className="inline-flex items-center gap-1.5 rounded-md border border-[#394144] bg-[#1b2023] px-2.5 py-1.5 text-xs font-semibold text-[#f0f1ed] hover:border-[#9eb5aa] disabled:opacity-40 min-h-[36px]"
     >
       {copied ? <Check size={14} className="text-[#4ade80]" /> : <Paper size={14} />}
-      <span>{copied ? 'Copié !' : label}</span>
+      <span>{copied ? t('virtualHistory.copied') : label}</span>
     </button>
   );
 }
 
 export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
+  const { t } = useTranslation();
   const puzzleKey = `${size}x${size}`;
   const solves = useVirtualCubeSessionStore((state) => state.sessions[puzzleKey] || []);
   const deleteSolve = useVirtualCubeSessionStore((state) => state.deleteSolve);
@@ -146,7 +149,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
 
   const handleClear = () => {
     if (solves.length === 0) return;
-    if (window.confirm(`Effacer tous les temps de la session ${puzzleKey} ?`)) {
+    if (window.confirm(t('virtualHistory.clearConfirm', { puzzle: puzzleKey }))) {
       setSelectedSolveId(null);
       clearSession(size);
     }
@@ -176,7 +179,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Historique ${puzzleKey}`}
+      aria-label={t('virtualHistory.title', { puzzle: puzzleKey })}
     >
       <div
         className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#1b2023] text-[#f0f1ed] sm:h-auto sm:max-h-[88dvh] sm:max-w-2xl sm:rounded-xl sm:border sm:border-[#394144] sm:shadow-2xl"
@@ -191,21 +194,23 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#394144] bg-[#252b2e] px-2.5 text-sm font-semibold text-[#f0f1ed] hover:border-[#9eb5aa]"
               >
                 <ArrowLeft size={16} />
-                <span>Retour</span>
+                <span>{t('virtualHistory.back')}</span>
               </button>
             ) : (
               <Clock size={18} className="shrink-0 text-[#9eb5aa]" />
             )}
             <h2 className="truncate text-base font-bold sm:text-lg">
               {selectedSolve
-                ? `Résolution #${solves.length - solves.findIndex((s) => s.id === selectedSolve.id)}`
-                : `Historique ${puzzleKey}`}
+                ? t('virtualHistory.solveNumber', {
+                    number: solves.length - solves.findIndex((s) => s.id === selectedSolve.id)
+                  })
+                : t('virtualHistory.title', { puzzle: puzzleKey })}
             </h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Fermer"
+            aria-label={t('common.close')}
             className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md border border-[#394144] bg-[#252b2e] text-[#f0f1ed] hover:border-[#9eb5aa]"
           >
             <Cross size={16} />
@@ -217,7 +222,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#394144] bg-[#202629] p-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wide text-[#9eb5aa]">
-                  Temps final
+                  {t('virtualHistory.finalTime')}
                 </div>
                 <div className="mt-0.5 font-mono text-3xl font-extrabold text-[#f0f1ed]">
                   {formatSolveDisplay(selectedSolve)}
@@ -253,7 +258,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                   type="button"
                   onClick={(e) => handleDelete(e, selectedSolve.id)}
                   className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-md border border-[#394144] bg-[#252b2e] text-red-300 hover:border-red-400"
-                  title="Supprimer"
+                  title={t('common.delete')}
                 >
                   <Trash size={15} />
                 </button>
@@ -287,21 +292,21 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
               <div className="rounded-lg border border-[#394144] bg-[#252b2e] p-3">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wide text-[#9eb5aa]">
-                    Mélange WCA
+                    {t('smartCube.telemetry.scramble')}
                   </span>
-                  <CopyFieldButton text={selectedSolve.scramble} label="Copier" />
+                  <CopyFieldButton text={selectedSolve.scramble} label={t('virtualHistory.copy')} />
                 </div>
                 <p className="break-words font-mono text-xs leading-relaxed text-[#f0f1ed]">
-                  {selectedSolve.scramble || 'Aucun mélange enregistré'}
+                  {selectedSolve.scramble || t('virtualHistory.noScramble')}
                 </p>
               </div>
 
               <div className="rounded-lg border border-[#394144] bg-[#252b2e] p-3">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wide text-[#9eb5aa]">
-                    Mouvements simplifiés ({selectedSolve.stm ?? 0} STM)
+                    {t('virtualHistory.movesSimplified', { count: selectedSolve.stm ?? 0 })}
                   </span>
-                  <CopyFieldButton text={selectedSolve.moves} label="Copier" />
+                  <CopyFieldButton text={selectedSolve.moves} label={t('virtualHistory.copy')} />
                 </div>
                 <p className="break-words font-mono text-xs leading-relaxed text-[#f0f1ed]">
                   {selectedSolve.moves || '-'}
@@ -311,9 +316,9 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
               <div className="rounded-lg border border-[#394144] bg-[#252b2e] p-3">
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wide text-[#9eb5aa]">
-                    Mouvements bruts ({selectedSolve.rawMoveCount ?? 0} coups)
+                    {t('virtualHistory.rawMoves', { count: selectedSolve.rawMoveCount ?? 0 })}
                   </span>
-                  <CopyFieldButton text={selectedSolve.rawMoves} label="Copier" />
+                  <CopyFieldButton text={selectedSolve.rawMoves} label={t('virtualHistory.copy')} />
                 </div>
                 <p className="break-words font-mono text-xs leading-relaxed text-[#cbd5e1]">
                   {selectedSolve.rawMoves || '-'}
@@ -325,13 +330,13 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
           <>
             <div className="grid grid-cols-3 gap-2 border-b border-[#394144] bg-[#202629] px-4 py-3 sm:grid-cols-7">
               <div className="rounded-md bg-[#252b2e] px-2.5 py-2 text-center">
-                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">Solves</div>
+                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">{t('virtualHistory.solves')}</div>
                 <div className="font-mono text-sm font-bold">
                   {stats.validCount}/{stats.count}
                 </div>
               </div>
               <div className="rounded-md bg-[#252b2e] px-2.5 py-2 text-center">
-                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">PB</div>
+                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">{t('virtualHistory.personalBest')}</div>
                 <div className="font-mono text-sm font-bold text-[#9eb5aa]">
                   {formatStatMs(stats.best)}
                 </div>
@@ -349,11 +354,11 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                 <div className="font-mono text-sm font-bold">{formatStatMs(stats.ao12)}</div>
               </div>
               <div className="rounded-md bg-[#252b2e] px-2.5 py-2 text-center">
-                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">Avg HTM</div>
+                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">{t('virtualHistory.averageHtm')}</div>
                 <div className="font-mono text-sm font-bold">{stats.avgHtm}</div>
               </div>
               <div className="rounded-md bg-[#252b2e] px-2.5 py-2 text-center col-span-3 sm:col-span-1">
-                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">Avg STM</div>
+                <div className="text-[10px] font-semibold uppercase text-[#9eb5aa]">{t('virtualHistory.averageStm')}</div>
                 <div className="font-mono text-sm font-bold">{stats.avgStm}</div>
               </div>
             </div>
@@ -367,7 +372,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#394144] bg-[#252b2e] px-3 text-xs font-semibold text-[#f0f1ed] hover:border-[#9eb5aa] disabled:opacity-40"
                 >
                   <ArrowDownBox size={14} />
-                  <span>Export JSON</span>
+                  <span>{t('virtualHistory.exportJson')}</span>
                 </button>
                 <button
                   type="button"
@@ -376,7 +381,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                   className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#394144] bg-[#252b2e] px-3 text-xs font-semibold text-[#f0f1ed] hover:border-[#9eb5aa] disabled:opacity-40"
                 >
                   <ArrowDownBox size={14} />
-                  <span>Export CSV</span>
+                  <span>{t('virtualHistory.exportCsv')}</span>
                 </button>
               </div>
               <button
@@ -386,14 +391,14 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                 className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-[#394144] bg-[#252b2e] px-3 text-xs font-semibold text-red-300 hover:border-red-400 disabled:opacity-40"
               >
                 <Trash size={14} />
-                <span>Vider la session</span>
+                <span>{t('virtualHistory.clear')}</span>
               </button>
             </div>
 
             <div className="flex-1 overflow-y-auto p-4">
               {solves.length === 0 ? (
                 <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed border-[#394144] bg-[#202629] px-4 text-center text-sm text-[#94a3b8]">
-                  Aucune résolution enregistrée pour le {puzzleKey}.
+                  {t('virtualHistory.empty', { puzzle: puzzleKey })}
                 </div>
               ) : (
                 <>
@@ -448,7 +453,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                               <button
                                 type="button"
                                 onClick={(e) => handleDelete(e, solve.id)}
-                                aria-label="Supprimer"
+                                aria-label={t('common.delete')}
                                 className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md border border-[#394144] bg-[#202629] text-red-300"
                               >
                                 <Trash size={15} />
@@ -466,11 +471,11 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                       <thead>
                         <tr className="border-b border-[#394144] bg-[#252b2e] text-xs uppercase text-[#9eb5aa]">
                           <th className="px-3 py-2.5 font-semibold">#</th>
-                          <th className="px-3 py-2.5 font-semibold">Temps</th>
+                          <th className="px-3 py-2.5 font-semibold">{t('virtualHistory.time')}</th>
                           <th className="px-3 py-2.5 font-semibold">HTM</th>
                           <th className="px-3 py-2.5 font-semibold">STM</th>
-                          <th className="px-3 py-2.5 font-semibold">Date</th>
-                          <th className="px-3 py-2.5 text-right font-semibold">Actions</th>
+                          <th className="px-3 py-2.5 font-semibold">{t('virtualHistory.date')}</th>
+                          <th className="px-3 py-2.5 text-right font-semibold">{t('virtualHistory.actions')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -524,7 +529,7 @@ export function VirtualCubeHistoryModal({ isOpen, onClose, size }) {
                                   <button
                                     type="button"
                                     onClick={(e) => handleDelete(e, solve.id)}
-                                    title="Supprimer"
+                                    title={t('common.delete')}
                                     className="inline-flex min-h-[32px] min-w-[32px] items-center justify-center rounded border border-[#394144] bg-[#1b2023] text-red-300 hover:border-red-400"
                                   >
                                     <Trash size={14} />

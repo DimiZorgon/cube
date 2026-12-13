@@ -1,16 +1,16 @@
 export const ORTEGA_SECTIONS = [
-  { id: 'ALL', label: 'Tout Ortega' },
-  { id: 'FACE1', label: '1. Première Face' },
+  { id: 'ALL', label: 'Ortega : vue d’ensemble' },
+  { id: 'FACE1', label: '1. Première face' },
   { id: 'OLL', label: '2. OLL (7 cas)' },
-  { id: 'PBL', label: '3. PBL (5+2 cas)' }
+  { id: 'PBL', label: '3. PBL' }
 ];
 
 export const ORTEGA_DATA = [
   {
     section: 'FACE1',
-    group: 'Étape 1 : Construire une face (sans se soucier de la couronne)',
+    group: 'Étape 1 : Construire la première face',
     description:
-      "Dans la méthode Ortega, la première face (souvent blanche) n'a pas besoin d'être couronnée : les coins peuvent être mal permutés entre eux, ce qui permet de la finir en 3 à 5 mouvements !",
+      "Avec la méthode Ortega, la première face (souvent blanche) se construit sans résoudre la couronne. Les coins peuvent être permutés ultérieurement.",
     cases: [
       {
         id: 'ort_f1_right',
@@ -46,9 +46,9 @@ export const ORTEGA_DATA = [
   },
   {
     section: 'OLL',
-    group: 'Étape 2 : OLL 2x2 (Orienter la face opposée - 7 cas)',
+    group: 'Étape 2 : OLL 2×2 — orienter la face opposée',
     description:
-      'Orientez tous les coins jaunes vers le haut en un seul algorithme parmi ces 7 configurations :',
+      'Orientez les coins jaunes à l’aide de l’algorithme correspondant à l’une des sept configurations :',
     cases: [
       {
         id: 'ort_oll_sune',
@@ -117,7 +117,7 @@ export const ORTEGA_DATA = [
   },
   {
     section: 'PBL',
-    group: 'Étape 3 : PBL (Permuter les deux couches simultanément)',
+    group: 'Étape 3 : PBL — permuter les deux couches',
     description:
       'Repérez le nombre de « barres » (2 couleurs identiques côte à côte) sur la couche du haut (U) et du bas (D) :',
     cases: [
