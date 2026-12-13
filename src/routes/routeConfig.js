@@ -146,8 +146,9 @@ export const paths = {
 };
 
 /**
- * Liste des routes indexables (prérendu des métadonnées + sitemap).
- * Les routes de redirection (/algos/3x3/cfop → /pll) et d'entraînement sont exclues.
+ * Routes indexables fixes (prérendu des métadonnées + sitemap).
+ * Les routes d'entraînement sont ajoutées par le script de build depuis les cas de méthodes.
+ * Les routes de redirection (/algos/3x3/cfop → /pll) sont exclues.
  */
 export function listIndexableRoutes() {
   const routes = [

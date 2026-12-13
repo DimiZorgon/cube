@@ -13,12 +13,12 @@ const TEXTS = {
     home: {
       title: "Cube Studio | Simulateur de Rubik's Cube et guides",
       description:
-        "Jouez au Rubik's Cube 2x2, 3x3 et 4x4, découvrez des méthodes de résolution et entraînez-vous avec des algorithmes interactifs.",
+        "Jouez aux Rubik’s Cubes 2x2 à 5x5, apprenez les méthodes de résolution et entraînez-vous avec des algorithmes interactifs en 3D.",
       rawTitle: true
     },
     play: {
       title: 'Jouer au Rubik’s Cube en 3D',
-      description: 'Choisissez votre puzzle : simulateur 3D de Rubik’s Cube 2x2, 3x3 ou 4x4, ou chronomètre de speedcubing WCA.'
+      description: 'Choisissez votre puzzle : simulateur 3D de Rubik’s Cube du 2x2 au 5x5, ou chronomètre de speedcubing WCA.'
     },
     'game.2x2': {
       title: 'Simulateur Rubik’s Cube 2x2 en ligne',
@@ -54,7 +54,7 @@ const TEXTS = {
     },
     algos: {
       title: 'Méthodes de résolution du Rubik’s Cube',
-      description: 'Guides interactifs pour résoudre le Rubik’s Cube : débutant 2x2, 3x3 et 4x4, Ortega, CFOP, Blindfolded et Yau.'
+      description: 'Guides interactifs : débutant 2x2, 3x3, 4x4 et 5x5 Professor, Ortega, CFOP, Blindfolded et Yau, avec démos 3D.'
     },
     'method.simple2x2': {
       name: 'Méthode débutant 2x2',
@@ -188,6 +188,10 @@ const TEXTS = {
       title: 'Entraînement : {{caseName}} – {{methodName}}',
       description: 'Entraînez-vous sur le cas {{caseName}} ({{methodName}}) directement sur le Rubik’s Cube 3D.'
     },
+    trainingIndexable: {
+      title: 'Entraînement : {{caseName}} – {{methodName}}',
+      description: 'Entraînez-vous sur le cas {{caseName}} ({{methodName}}) directement sur le Rubik’s Cube 3D.'
+    },
     notFound: {
       title: 'Page introuvable',
       description: 'Cette page n’existe pas ou a été déplacée.'
@@ -197,12 +201,12 @@ const TEXTS = {
     home: {
       title: "Cube Studio | 3D Rubik's Cube Simulator and Guides",
       description:
-        "Solve the 2x2, 3x3, and 4x4 Rubik's Cube, learn beginner and speedcubing methods, and practise algorithms interactively.",
+        "Play Rubik’s Cubes from 2x2 to 5x5, learn solving methods, and practise algorithms interactively in 3D.",
       rawTitle: true
     },
     play: {
       title: "Play the Rubik's Cube in 3D",
-      description: "Pick your puzzle: 3D 2x2, 3x3 or 4x4 Rubik's Cube simulator, or a WCA speedcubing timer."
+      description: "Pick your puzzle: play Rubik’s Cube in 3D from 2x2 to 5x5, or use the WCA speedcubing timer."
     },
     'game.2x2': {
       title: "Online 2x2 Rubik's Cube Simulator",
@@ -238,7 +242,7 @@ const TEXTS = {
     },
     algos: {
       title: "Rubik's Cube Solving Methods",
-      description: "Interactive guides to solve the Rubik's Cube: beginner 2x2, 3x3 and 4x4, Ortega, CFOP, Blindfolded and Yau."
+      description: 'Interactive guides: beginner 2x2, 3x3, 4x4 and 5x5 Professor, Ortega, CFOP, Blindfolded and Yau, with 3D demos.'
     },
     'method.simple2x2': {
       name: '2x2 beginner method',
@@ -369,6 +373,10 @@ const TEXTS = {
       description: 'Finish solving the reduced 5x5 just like a classic 3x3 Rubik’s Cube.'
     },
     training: {
+      title: 'Practice: {{caseName}} – {{methodName}}',
+      description: "Practise the {{caseName}} case ({{methodName}}) directly on the 3D Rubik's Cube."
+    },
+    trainingIndexable: {
       title: 'Practice: {{caseName}} – {{methodName}}',
       description: "Practise the {{caseName}} case ({{methodName}}) directly on the 3D Rubik's Cube."
     },

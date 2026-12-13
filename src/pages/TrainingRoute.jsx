@@ -8,7 +8,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { detectLang, findMethod, paths, sectionById, sectionBySlug } from '../routes/routeConfig';
 import { methodName } from '../routes/seo';
 import { useSeo } from '../routes/useSeo';
-import { findCase } from '../routes/caseLookup';
+import { findCase, seoCaseName } from '../routes/caseLookup';
 import { localizeCase } from '../i18n/localizeData';
 
 /**
@@ -39,10 +39,10 @@ export function TrainingRoute() {
   );
 
   useSeo(
-    trainingCase ? 'training' : 'notFound',
+    trainingCase ? 'trainingIndexable' : 'notFound',
     trainingCase
       ? {
-          caseName: trainingCase.name,
+          caseName: seoCaseName(method.key, found.item, found.sectionId, trainingCase.name),
           methodName: methodName(method.key, detectLang(window.location.pathname))
         }
       : undefined

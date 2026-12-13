@@ -207,14 +207,25 @@ npm run lint      # Analyse statique du code avec Oxlint
 
 ---
 
-### Déploiement Nginx
+### Déploiement Caddy (Cloudflare Tunnel)
 
-Le script `npm run build` pré-génère un fichier `.html` par route indexable (FR et `/en`) ainsi que `dist/sitemap.xml`. Pour servir ces pages et assurer le repli SPA sur les routes dynamiques (`/algos/:size/:method/test/:caseId`), utilisez la configuration fournie dans [`deploy/nginx.conf.example`](deploy/nginx.conf.example) :
+Le script `npm run build` pré-génère les métadonnées des pages indexables (FR et `/en`), les pages d’entraînement par cas et `dist/sitemap.xml`. Pour Cube, le `try_files` générique qui teste d’abord `{path}` peut laisser Caddy rediriger une route vers sa variante avec slash, alors que les canonicals et le sitemap n’en ont pas. Dans un snippet Caddy dédié au site Cube (sans modifier le snippet partagé par les autres sites), utilisez cette logique avant `file_server` :
 
-```nginx
-location = /en { return 301 /en/; }
-location /en/  { try_files $uri $uri.html /en/index.html; }
-location /     { try_files $uri $uri.html /index.html; }
+```caddyfile
+@englishRoot path /en
+@trailingSlash {
+    path_regexp trailingSlash ^(/.+)/$
+    not path /en/
+}
+
+route {
+    redir @englishRoot /en/ 308
+    redir @trailingSlash {re.trailingSlash.1} 308
+
+    respond @missingFile 404
+    try_files {path}.html {path}/index.html {path} /index.html
+    file_server
+}
 ```
 
 ---
