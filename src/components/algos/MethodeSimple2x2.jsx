@@ -1,5 +1,7 @@
 // src/components/algos/MethodeSimple2x2.jsx
 import React, { useState } from 'react';
+import '../../styles/trainer.css';
+import '../../styles/accordion.css';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronUp, ChevronDown, Play } from '@getpapillon/papicons';
 import { SIMPLE_2X2_STEPS } from '../../data/simple2x2Data';

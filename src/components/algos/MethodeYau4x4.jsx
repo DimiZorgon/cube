@@ -1,5 +1,6 @@
 // src/components/algos/MethodeYau4x4.jsx
 import React, { useState, useEffect, useMemo } from 'react';
+import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, Play } from '@getpapillon/papicons';
 import { YAU_SECTIONS, YAU_DATA } from '../../data/yau4x4Data';

@@ -6,41 +6,41 @@ const messages = Object.fromEntries(
 );
 
 Object.assign(messages, {
-  'english.title': 'Cube Studio in English',
-  'english.description': 'The English version of the guides and training tools is ready.',
+  'english.title': 'English version',
+  'english.description': 'Guides and tools are available in English.',
   'english.back': 'Continue in French',
   'app.home.eyebrow': 'Interactive 3D cube simulator',
   'app.home.title': 'Cube Studio',
-  'app.home.description': 'Practice speedcubing, explore algorithms in 3D, and learn each solving method.',
+  'app.home.description': 'Practise speedcubing, review solving methods, and explore algorithms in 3D.',
   'app.home.play.title': 'Play',
-  'app.home.play.description': 'Timed and untimed 2x2, 3x3, and 4x4 solves',
-  'app.home.learn.title': 'Learn',
-  'app.home.learn.description': 'Guides for 2x2, 3x3, CFOP, Ortega, and Yau',
+  'app.home.play.description': 'Cube simulators from 2×2 to 5×5',
+  'app.home.learn.title': 'Solving methods',
+  'app.home.learn.description': 'Guides for 2×2 to 5×5 cubes, CFOP, Ortega, and Yau',
   'app.home.settings.title': 'Settings',
-  'app.home.settings.description': 'Hollow cube, colors, size & speed',
-  'settings.title': 'Cube Settings',
+  'app.home.settings.description': 'Display, colours, and controls',
+  'settings.title': 'Cube settings',
   'settings.reset': 'Reset defaults',
   'settings.testTurn': 'Test speed',
-  'settings.previewCaption': 'These settings apply to Play, Training, and 3D Demo modes.',
-  'settings.visual.title': 'Cube Style',
-  'settings.visual.desc': 'Display the classic black core or only stickers to see opposite faces.',
-  'settings.visual.solid': 'Classic (Solid)',
-  'settings.visual.hollow': 'Hollow (Stickers only)',
+  'settings.previewCaption': 'These settings apply to Play, Training, and 3D demonstration modes.',
+  'settings.visual.title': 'Cube appearance',
+  'settings.visual.desc': 'Choose the classic display or hide the core to view internal pieces.',
+  'settings.visual.solid': 'Classic',
+  'settings.visual.hollow': 'Core hidden',
   'settings.scale.label': 'Cube size',
   'settings.speed.label': 'Turn speed',
   'settings.speed.slow': 'Slow',
-  'settings.speed.normal': 'Standard (5.5)',
+  'settings.speed.normal': 'Normal (5.5)',
   'settings.speed.fast': 'Fast',
   'settings.cameraSpeed.label': 'Camera rotation speed',
-  'settings.audio.title': 'Sound Effects',
-  'settings.audio.desc': 'Realistic turning clicks, timer beeps, and victory chime.',
+  'settings.audio.title': 'Sound effects',
+  'settings.audio.desc': 'Enable or disable move sounds, timer signals, and completion sounds.',
   'settings.audio.enabled': 'Enabled',
   'settings.audio.disabled': 'Mute',
   'settings.audio.volume': 'Sound volume',
   'settings.audio.test': 'Test sound',
-  'settings.colors.title': 'Cube Colors',
-  'settings.colors.desc': 'Choose a quick preset or customize each face.',
-  'settings.preset.wca': 'WCA Standard',
+  'settings.colors.title': 'Cube colours',
+  'settings.colors.desc': 'Choose a palette or set the colour of each face.',
+  'settings.preset.wca': 'WCA standard',
   'settings.preset.pastel': 'Pastel',
   'settings.preset.neon': 'Neon',
   'settings.face.up': 'Up (U)',
@@ -50,51 +50,51 @@ Object.assign(messages, {
   'settings.face.right': 'Right (R)',
   'settings.face.left': 'Left (L)',
   'app.play.eyebrow': '3D simulator',
-  'app.play.title': 'Choose your cube',
+  'app.play.title': 'Choose a cube',
   'app.play.description': 'Choose a size and start a timed or untimed solve.',
-  'app.play.2x2.title': 'Pocket Cube 2x2',
-  'app.play.2x2.description': 'Quick, nimble solves',
-  'app.play.3x3.title': "Rubik's Cube 3x3",
-  'app.play.3x3.description': 'The classic format',
-  'app.play.4x4.title': 'Master Cube 4x4',
-  'app.play.4x4.description': 'Movable centers and parity cases',
-  'app.play.5x5.title': "Professor's Cube 5x5",
-  'app.play.5x5.description': 'Official WCA 5x5 cube',
+  'app.play.2x2.title': "Rubik's Cube 2×2",
+  'app.play.2x2.description': 'Compact format for speedsolving',
+  'app.play.3x3.title': "Rubik's Cube 3×3",
+  'app.play.3x3.description': 'The standard WCA competition format',
+  'app.play.4x4.title': "Rubik's Cube 4×4",
+  'app.play.4x4.description': 'Movable centres and parity cases',
+  'app.play.5x5.title': "Rubik's Cube 5×5",
+  'app.play.5x5.description': 'Reduction method and parity cases',
   'app.play.smartCube.title': 'Smart Cube',
-  'app.play.smartCube.description': 'Bluetooth connection & real-time 3D sync',
+  'app.play.smartCube.description': 'Bluetooth connection and 3D move tracking',
   'app.play.smartCube.chip': 'Smart Cube',
   'app.play.smartCube.back': 'Puzzles',
-  'app.play.smartCube.subtitle': 'Bluetooth Sync & Speed Timer',
+  'app.play.smartCube.subtitle': 'Bluetooth sync and speed timer',
   'smartCube.eyebrow': 'Connected Smart Cube',
   'smartCube.title': 'Smart Cube',
-  'smartCube.description': 'Connect your smart cube via Bluetooth, stream 3D moves in real time, and analyze your solve speed.',
-  'smartCube.unsupported.title': 'Browser Unsupported',
-  'smartCube.unsupported.desc': 'Web Bluetooth API is not supported in this browser. Please use Google Chrome, Microsoft Edge, or Opera on desktop or Android.',
-  'smartCube.bluetoothUnavailableTitle': 'Web Bluetooth not supported',
-  'smartCube.bluetoothUnavailableDesc': 'The Web Bluetooth API is not supported by this browser. To connect your smart cube, please use a Chromium-based browser (Google Chrome, Microsoft Edge, Brave, Opera) or Bluefy on iOS.',
+  'smartCube.description': 'Connect a compatible cube over Bluetooth, follow its moves in 3D, and review solve statistics.',
+  'smartCube.unsupported.title': 'Web Bluetooth unavailable',
+  'smartCube.unsupported.desc': 'This browser does not support Web Bluetooth. Use Chrome, Edge, or Opera on desktop or Android.',
+  'smartCube.bluetoothUnavailableTitle': 'Web Bluetooth is not supported',
+  'smartCube.bluetoothUnavailableDesc': 'This browser does not support Web Bluetooth. Use Chrome, Edge, Brave, or Opera on desktop, or Bluefy on iOS.',
   'smartCube.status.label': 'Status',
   'smartCube.status.disconnected': 'Disconnected',
-  'smartCube.status.connecting': 'Connecting...',
+  'smartCube.status.connecting': 'Connecting',
   'smartCube.status.connected': 'Connected',
   'smartCube.status.error': 'Connection error',
-  'smartCube.connect': 'Connect Smart Cube',
+  'smartCube.connect': 'Connect cube',
   'smartCube.disconnect': 'Disconnect',
-  'smartCube.connecting': 'Searching for cube...',
+  'smartCube.connecting': 'Searching for cube',
   'smartCube.battery': 'Battery',
-  'smartCube.recalibrateGyro': 'Recalibrate Gyro',
-  'smartCube.resetFacelets': 'Reset Cube',
+  'smartCube.recalibrateGyro': 'Recenter gyroscope',
+  'smartCube.resetFacelets': 'Reset cube state',
   'smartCube.back': 'Back to menu',
   'smartCube.action.connect': 'Connect cube',
-  'smartCube.action.connecting': 'Connecting...',
+  'smartCube.action.connecting': 'Connecting',
   'smartCube.action.disconnect': 'Disconnect',
-  'smartCube.action.newScramble': 'New',
+  'smartCube.action.newScramble': 'New scramble',
   'smartCube.action.scramble': 'Scramble',
   'smartCube.action.inspect': 'Inspect',
-  'smartCube.action.recalibrate': 'Recalibrate 3D Gyro',
+  'smartCube.action.recalibrate': 'Recenter 3D view',
   'smartCube.action.recalibrateShort': 'Recenter',
   'smartCube.action.reset': 'Reset',
   'smartCube.action.copySequence': 'Copy sequence',
-  'smartCube.action.sequenceCopied': 'Copied!',
+  'smartCube.action.sequenceCopied': 'Sequence copied',
   'smartCube.action.clearTape': 'Clear',
   'smartCube.telemetry.gyroToggle': 'Gyroscope',
   'smartCube.telemetry.gyroActive': 'Active',
@@ -105,65 +105,96 @@ Object.assign(messages, {
   'smartCube.telemetry.liveTps': 'Live TPS',
   'smartCube.telemetry.finalTps': 'Final TPS',
   'smartCube.telemetry.moveTape': 'Move Sequence',
-  'smartCube.telemetry.waitingMove': 'Waiting for first move...',
+  'smartCube.telemetry.waitingMove': 'Waiting for the first move',
   'smartCube.timer.ready': 'Ready',
-  'smartCube.timer.scrambled': 'Scrambled — Turn to start',
+  'smartCube.timer.scrambled': 'Scramble complete — make a move to start',
   'smartCube.timer.inspecting': 'WCA Inspection',
-  'smartCube.timer.solving': 'Timer running',
-  'smartCube.timer.solved': 'Solved!',
+  'smartCube.timer.solving': 'Solve in progress',
+  'smartCube.timer.solved': 'Solve complete',
   'smartCube.timer.scrambling': 'Guided scramble in progress',
   'smartCube.action.trackScramble': 'Track scramble step by step',
   'smartCube.action.trackScrambleShort': 'Guide',
   'smartCube.action.skipScramble': 'Confirm',
   'smartCube.action.quitScramble': 'Quit',
-  'smartCube.action.quitScrambleDesc': 'Reset cube and generate a new scramble',
-  'smartCube.action.nextScramble': 'Scramble next',
-  'smartCube.scramble.readyBadge': 'Scrambled - Ready!',
-  'smartCube.scramble.wrongMove': 'Wrong move! Inverse added to scramble:',
+  'smartCube.action.quitScrambleDesc': 'Reset the cube and generate a new scramble.',
+  'smartCube.action.nextScramble': 'Next scramble',
+  'smartCube.scramble.readyBadge': 'Scramble complete',
+  'smartCube.scramble.wrongMove': 'Incorrect move. The inverse was added to the scramble:',
   'smartCube.cfop.title': 'Live CFOP phases',
   'smartCube.cfop.active': 'Phase',
   'smartCube.cfop.completed': '4/4 completed',
   'smartCube.cfop.waiting': 'Cross • F2L • OLL • PLL',
   'smartCube.cfop.inProgress': 'In progress',
-  'smartCube.analysis.title': 'Cube Station Analysis',
-  'smartCube.analysis.pauses': 'Hesitations (>450ms)',
-  'smartCube.analysis.noPauses': 'No pause detected (fluid)',
+  'smartCube.cfop.phase': 'Phase',
+  'smartCube.cfop.time': 'Time',
+  'smartCube.cfop.steps': 'Moves',
+  'smartCube.cfop.skipped': 'Skipped',
+  'smartCube.analysis.title': 'Solve analysis',
+  'smartCube.analysis.pauses': 'Pauses over 450 ms',
+  'smartCube.analysis.noPauses': 'No pauses detected',
+  'smartCube.analysis.regrips': 'Regrips detected',
+  'smartCube.analysis.noRegrips': 'No regrips detected',
+  'smartCube.analysis.recognition': 'Recognition',
+  'smartCube.analysis.execution': 'Execution',
+  'smartCube.replay.title': '3D solve replay',
+  'smartCube.replay.button': 'Play solve',
+  'smartCube.replay.openPage': '3D replay',
+  'smartCube.replay.share': 'Share',
+  'smartCube.replay.linkCopied': 'Link copied',
+  'smartCube.replay.sharedBadge': 'Shared solve',
+  'smartCube.replay.backToCube': 'Smart Cube',
+  'smartCube.replay.loading': 'Loading replay',
+  'smartCube.replay.invalidLinkTitle': 'Invalid replay link',
+  'smartCube.replay.invalidLinkDesc': 'This shared link is incomplete or invalid.',
+  'smartCube.replay.notFoundTitle': 'Solve not found',
+  'smartCube.replay.notFoundDesc': 'This solve is not available in this browser’s local history.',
+  'smartCube.replay.copy': 'Copy',
+  'smartCube.replay.copied': 'Copied',
+  'smartCube.history.import': 'Import JSON file',
+  'smartCube.import.success': 'Import complete: {{added}} solve(s) added, {{skipped}} duplicate(s) skipped.',
+  'smartCube.import.error': 'Unable to import the JSON file.',
+  'smartCube.export.json': 'Export as JSON',
+  'smartCube.export.csv': 'Export statistics as CSV',
+  'smartCube.export.cstimer': 'Export for csTimer',
   'smartCube.history.inspectSolve': 'View CFOP details',
-  'smartCube.stats.title': 'Session Analytics',
+  'smartCube.history.details': 'Details',
+  'smartCube.stats.title': 'Session statistics',
   'smartCube.stats.solves': 'Solves',
   'smartCube.stats.best': 'Best',
-  'smartCube.stats.worst': 'Worst',
+  'smartCube.stats.worst': 'Slowest',
   'smartCube.stats.mo3': 'Mo3',
   'smartCube.stats.ao5': 'Ao5',
   'smartCube.stats.ao12': 'Ao12',
+  'smartCube.stats.ao50': 'Ao50',
+  'smartCube.stats.ao100': 'Ao100',
   'smartCube.stats.avgTps': 'Avg TPS',
-  'smartCube.history.title': 'Solve History',
+  'smartCube.history.title': 'Solve history',
   'smartCube.history.empty': 'No solves recorded',
   'smartCube.history.export': 'Export',
   'smartCube.history.delete': 'Delete this solve',
   'smartCube.history.clear': 'Clear session',
-  'smartCube.history.confirmClear': 'Clear all session solves?',
+  'smartCube.history.confirmClear': 'Delete all solves in this session?',
   'smartCube.history.toggle': 'History',
-  'smartCube.history.solveNumber': 'Solve #{{number}}',
+  'smartCube.history.solveNumber': 'Solve no. {{number}}',
   'smartCube.history.penaltyOk': 'OK',
   'smartCube.history.penaltyPlus2': '+2',
   'smartCube.history.penaltyDnf': 'DNF',
-  'smartCube.view3d': 'Live 3D View',
-  'smartCube.action.changeMac': 'Change MAC',
-  'smartCube.macModal.title': 'GAN 16 ui MAC Address',
-  'smartCube.macModal.subtitle': 'Required to decrypt Bluetooth communication',
-  'smartCube.macModal.howToFind': 'How to find your cube MAC address:',
-  'smartCube.macModal.step1': 'Open a new browser tab: ',
-  'smartCube.macModal.step2': 'Locate your cube (e.g. GAN-16ui-MAX-...)',
-  'smartCube.macModal.step3': 'Copy the value from the "Address" column',
-  'smartCube.macModal.inputLabel': 'MAC Address (12 hexadecimal characters)',
-  'smartCube.macModal.errorInvalid': 'Expected format: XX:XX:XX:XX:XX:XX or 12 hex characters',
+  'smartCube.view3d': 'Live 3D view',
+  'smartCube.action.changeMac': 'Change MAC address',
+  'smartCube.macModal.title': 'GAN 16 UI MAC address',
+  'smartCube.macModal.subtitle': 'Required to decode Bluetooth data.',
+  'smartCube.macModal.howToFind': 'To find the MAC address:',
+  'smartCube.macModal.step1': 'Open a new browser tab, then: ',
+  'smartCube.macModal.step2': 'Find your cube (for example, GAN-16ui-MAX).',
+  'smartCube.macModal.step3': 'Copy the value in the “Address” column.',
+  'smartCube.macModal.inputLabel': 'MAC address (12 hexadecimal characters)',
+  'smartCube.macModal.errorInvalid': 'Enter 12 hexadecimal characters, with or without separators.',
   'smartCube.macModal.remember': 'Remember this MAC address on this device',
-  'smartCube.macModal.saveAndConnect': 'Save & Connect',
+  'smartCube.macModal.saveAndConnect': 'Save and connect',
   // Smart Cube Trends & Evolution Chart
-  'smartCube.history.modalTitle': 'History & Statistics',
+  'smartCube.history.modalTitle': 'History and statistics',
   'smartCube.history.tabDetails': 'Solve Details',
-  'smartCube.history.tabTrends': 'AO Trend',
+  'smartCube.history.tabTrends': 'Average trends',
   'smartCube.history.tabDistribution': 'Time Distribution',
   'smartCube.history.colTotal': 'Total',
   'smartCube.history.colSingle': 'Single Solve',
@@ -175,23 +206,25 @@ Object.assign(messages, {
   'smartCube.history.colActions': 'Actions',
   'smartCube.stats.periodDay': 'Day',
   'smartCube.stats.periodTotal': 'Total',
-  'smartCube.stats.colMetric': 'Metrics',
-  'smartCube.stats.colValue': 'Statistics',
+  'smartCube.stats.colMetric': 'Metric',
+  'smartCube.stats.colValue': 'Value',
   'smartCube.stats.avgTime': 'Mean Time',
   'smartCube.stats.pbLabel': 'PB',
   'smartCube.stats.countLabel': 'Count',
-  'smartCube.stats.avgSteps': 'AVG.Steps',
-  'smartCube.stats.avgTpsLabel': 'AVG.TPS',
-  'smartCube.stats.avgFluency': 'AVG.Fluency',
-  'smartCube.stats.avgPauses': 'Avg Pauses',
-  'smartCube.stats.bestAo5': 'AO5.Best',
-  'smartCube.stats.bestAo12': 'AO12.Best',
-  'smartCube.trends.title': 'Solve Times Evolution',
+  'smartCube.stats.avgSteps': 'Average moves',
+  'smartCube.stats.avgTpsLabel': 'Average TPS',
+  'smartCube.stats.avgFluency': 'Average fluency score',
+  'smartCube.stats.avgPauses': 'Average pauses',
+  'smartCube.stats.bestAo5': 'Best average of 5',
+  'smartCube.stats.bestAo12': 'Best average of 12',
+  'smartCube.stats.bestAo50': 'Best average of 50',
+  'smartCube.stats.bestAo100': 'Best average of 100',
+  'smartCube.trends.title': 'Solve time trends',
   'smartCube.trends.empty': 'Record at least 2 solves to display the evolution chart.',
   'smartCube.trends.notEnoughValid': 'Not enough valid solves',
-  'smartCube.trends.bySolve': '# Solve',
-  'smartCube.trends.byDate': 'Date / Time',
-  'smartCube.trends.single': 'Single',
+  'smartCube.trends.bySolve': 'By solve',
+  'smartCube.trends.byDate': 'Date and time',
+  'smartCube.trends.single': 'Single solve',
   'smartCube.trends.pb': 'PB',
   'smartCube.trends.ao5': 'AO5',
   'smartCube.trends.ao12': 'AO12',
@@ -199,17 +232,17 @@ Object.assign(messages, {
   'smartCube.trends.last100': 'Last 100',
   'smartCube.trends.last200': 'Last 200',
   'smartCube.trends.rangeAll': 'All',
-  'smartCube.trends.deltaPrev': 'vs previous',
-  'smartCube.trends.deltaPb': 'vs PB',
+  'smartCube.trends.deltaPrev': 'Change from previous',
+  'smartCube.trends.deltaPb': 'Change from personal best',
   'smartCube.trends.legend': 'Legend',
   'smartCube.trends.tooltipSolve': 'Solve #',
   'smartCube.trends.tooltipDate': 'Date',
   'smartCube.trends.tooltipScramble': 'Scramble',
   'smartCube.trends.tooltipTps': 'TPS',
   // Smart Cube PB Card Modal
-  'smartCube.pbCard.title': 'Smart Cube PB Card',
-  'smartCube.pbCard.button': 'PB Card',
-  'smartCube.pbCard.buttonTooltip': 'Share Smart Cube PB card',
+  'smartCube.pbCard.title': 'Smart Cube personal best card',
+  'smartCube.pbCard.button': 'Personal best card',
+  'smartCube.pbCard.buttonTooltip': 'Share the Smart Cube personal best card',
   'smartCube.pbCard.singlePb': 'PERSONAL BEST',
   'smartCube.pbCard.turns': 'Turns',
   'smartCube.pbCard.tps': 'TPS',
@@ -217,33 +250,35 @@ Object.assign(messages, {
   'smartCube.pbCard.f2lBreakdown': 'F2L Breakdown',
   'smartCube.pbCard.copyImage': 'Copy image',
   'smartCube.pbCard.downloadImage': 'Download PNG',
-  'smartCube.pbCard.copied': 'Image copied!',
+  'smartCube.pbCard.copied': 'Image copied',
   'smartCube.pbCard.copyText': 'Copy text',
-  'smartCube.pbCard.textCopied': 'Text copied!',
+  'smartCube.pbCard.textCopied': 'Text copied',
   // Smart Cube CFOP Algorithm Testing
-  'smartCube.algoTest.title': 'Smart Cube Algorithm Test',
+  'smartCube.algoTest.title': 'Smart Cube algorithm practice',
   'smartCube.algoTest.backToAlgos': 'Back to algorithms',
-  'smartCube.algoTest.setupTitle': 'Setup Scramble (Inverse)',
-  'smartCube.algoTest.setupDesc': 'Perform this guided scramble on your solved Smart Cube to set up the case:',
-  'smartCube.algoTest.skipScramble': 'Skip scramble (already scrambled)',
-  'smartCube.algoTest.statusScrambling': 'Perform the guided setup scramble step by step',
-  'smartCube.algoTest.statusWaitingStart': 'Ready — Turn a face to start the timer',
-  'smartCube.algoTest.statusSolving': 'Solving in progress...',
-  'smartCube.algoTest.statusCompleted': 'Stage completed!',
-  'smartCube.algoTest.stageF2L': 'Objective: Place F2L pair into its slot',
-  'smartCube.algoTest.stageOLL': 'Objective: Orient full yellow face',
-  'smartCube.algoTest.stagePLL': 'Objective: Fully solve the cube',
+  'smartCube.algoTest.setupTitle': 'Setup scramble',
+  'smartCube.algoTest.setupDesc': 'Follow this guided scramble on the solved cube to create the case:',
+  'smartCube.algoTest.skipScramble': 'Skip scramble (cube is already scrambled)',
+  'smartCube.algoTest.statusScrambling': 'Follow the setup scramble step by step.',
+  'smartCube.algoTest.statusWaitingStart': 'Ready — make a move to start the timer.',
+  'smartCube.algoTest.statusSolving': 'Solve in progress',
+  'smartCube.algoTest.statusCompleted': 'Stage complete',
+  'smartCube.algoTest.stageF2L': 'Objective: insert the F2L pair into its slot.',
+  'smartCube.algoTest.stageOLL': 'Objective: orient the last layer.',
+  'smartCube.algoTest.stagePLL': 'Objective: complete the solve.',
   'smartCube.algoTest.retry': 'Try again',
+  'smartCube.algoTest.bluetoothError': 'Bluetooth connection failed. Check that the cube is on and nearby.',
+  'smartCube.algoTest.directAlgorithm': 'Algorithm to perform:',
   'smartCube.algoTest.testOnSmartCube': 'Test on Smart Cube',
   // F2L Breakdown in Solve History
-  'smartCube.f2l.title': '4 F2L Pairs Detail',
+  'smartCube.f2l.title': 'Details for the four F2L pairs',
   'smartCube.f2l.pair': 'Pair',
   'smartCube.f2l.slot': 'Slot',
   'smartCube.f2l.duration': 'Time',
   'smartCube.f2l.split': 'Split',
   'app.play.timer.title': 'WCA timer',
   'app.play.timer.description': 'csTimer-style timer for your real cube',
-  'app.algos.eyebrow': 'Guides and practice',
+  'app.algos.eyebrow': 'Solving guides',
   'app.algos.title': 'Solving methods',
   'app.algos.description': 'Follow each method step by step or practise with specific cases.',
   'app.algos.simple2x2.tag': '2x2 · Beginner',
@@ -251,7 +286,7 @@ Object.assign(messages, {
   'app.algos.simple2x2.description': 'Solve the 2x2 in three clearly illustrated steps.',
   'app.algos.ortega2x2.tag': '2x2 · Intermediate',
   'app.algos.ortega2x2.title': 'Ortega method · 2x2',
-  'app.algos.ortega2x2.description': 'Build the first face, then learn 7 OLL and 5 PBL cases.',
+  'app.algos.ortega2x2.description': 'Build the first face, then review seven OLL cases and the PBL cases.',
   'app.algos.simple3x3.tag': '3x3 · Beginner',
   'app.algos.simple3x3.title': 'Beginner method · 3x3',
   'app.algos.simple3x3.description': 'A complete, illustrated guide in seven steps.',
@@ -269,7 +304,7 @@ Object.assign(messages, {
   'app.algos.yau4x4.description': 'Solve the centers and cross, pair edges 3-2-3, then handle parity.',
   'app.algos.professor5x5.tag': '5x5 · Advanced (Reduction)',
   'app.algos.professor5x5.title': 'Professor 5x5 Method',
-  'app.algos.professor5x5.description': 'Complete center and edge reduction according to Francocube Cyril.',
+  'app.algos.professor5x5.description': 'Build the centers, pair the edges, and solve the reduced 3x3.',
   'method.simple2x2.title': 'Beginner method · 2x2',
   'method.simple3x3.title': 'Beginner method · 3x3',
   'method.simple4x4.title': 'Beginner method · 4x4',
@@ -287,11 +322,13 @@ Object.assign(messages, {
   'common.backCubes': 'Cube selection',
   'common.backAlgos': 'Back to methods',
   'common.close': 'Close',
+  'common.delete': 'Delete',
   'common.case': 'Case',
+  'common.algorithm': 'Algorithm',
   'common.name': 'Name',
   'common.nameLabel': 'Name:',
-  'common.demo3d': '3D demo',
-  'common.test': 'Try it',
+  'common.demo3d': '3D demonstration',
+  'common.test': 'Practice',
   'common.learned': 'Learned',
   'common.markLearned': 'Mark as learned',
   'language.switchToEnglish': 'Switch to English',
@@ -306,11 +343,35 @@ Object.assign(messages, {
   'game.locked': 'Locked',
   'game.free': 'Free',
   'game.moves': 'Moves: {{count}}',
-  'game.caseSolved': 'Case solved!',
-  'game.cubeSolved': 'Cube solved!',
+  'game.caseSolved': 'Case solved',
+  'game.cubeSolved': 'Cube solved',
   'game.result': 'Time: {{time}} · Moves: {{count}}',
   'game.retryCase': 'Try this case again',
   'game.replay': 'Play again',
+  'game.history': 'History',
+  'game.htm': 'HTM',
+  'game.stm': 'STM',
+  'virtualHistory.title': '{{puzzle}} history',
+  'virtualHistory.solveNumber': 'Solve no. {{number}}',
+  'virtualHistory.empty': 'No solves recorded for {{puzzle}}.',
+  'virtualHistory.clearConfirm': 'Delete all solves from the {{puzzle}} session?',
+  'virtualHistory.back': 'Back',
+  'virtualHistory.finalTime': 'Final time',
+  'virtualHistory.copy': 'Copy',
+  'virtualHistory.copied': 'Copied',
+  'virtualHistory.noScramble': 'No scramble recorded',
+  'virtualHistory.movesSimplified': 'Simplified moves ({{count}} STM)',
+  'virtualHistory.rawMoves': 'Raw moves ({{count}})',
+  'virtualHistory.solves': 'Solves',
+  'virtualHistory.personalBest': 'Personal best',
+  'virtualHistory.averageHtm': 'Average HTM',
+  'virtualHistory.averageStm': 'Average STM',
+  'virtualHistory.exportJson': 'Export JSON',
+  'virtualHistory.exportCsv': 'Export CSV',
+  'virtualHistory.clear': 'Clear session',
+  'virtualHistory.time': 'Time',
+  'virtualHistory.date': 'Date',
+  'virtualHistory.actions': 'Actions',
   'timer.backToMenu': 'Back to menu',
   'timer.menu': 'Menu',
   'timer.session': 'Session',
@@ -329,13 +390,15 @@ Object.assign(messages, {
   'timer.pbCard.copyText': 'Copy text (Discord)',
   'timer.pbCard.copyImage': 'Copy image',
   'timer.pbCard.downloadImage': 'Download PNG',
-  'timer.pbCard.copied': 'Copied!',
+  'timer.pbCard.copied': 'Copied',
   'timer.current': 'Current',
   'timer.best': 'Best',
   'timer.metric.time': 'Time',
   'timer.metric.mo3': 'mo3',
   'timer.metric.ao5': 'ao5',
   'timer.metric.ao12': 'ao12',
+  'timer.metric.ao50': 'ao50',
+  'timer.metric.ao100': 'ao100',
   'timer.solves': 'Solves:',
   'timer.mean': 'Mean:',
   'timer.emptyHistory': 'No solves recorded yet',
@@ -347,7 +410,7 @@ Object.assign(messages, {
   'timer.hidePreview': 'Hide 2D preview',
   'timer.showPreview': 'Show 2D preview',
   'timer.hold': 'Keep holding…',
-  'timer.ready': 'Ready! Release to start',
+  'timer.ready': 'Ready — release to start',
   'timer.stopHint': 'Press Space or click to stop',
   'timer.startHint': 'Hold Space or left-click to start',
   'timer.plusTwo': '+2 sec',
@@ -381,31 +444,31 @@ Object.assign(messages, {
   'algo.notMarkedLearned': 'Mark as learned',
   'algo.selectMethod': 'All Ortega',
   'algo.filter.allYau': 'All Yau',
-  'quiz.modeTitle': 'Quiz Mode',
+  'quiz.modeTitle': 'Recognition practice',
   'quiz.title': 'Case Recognition',
-  'quiz.startTraining': 'Start recognition quiz',
+  'quiz.startTraining': 'Start recognition practice',
   'quiz.score': 'Score',
   'quiz.streak': 'Streak',
   'quiz.time': 'Time',
   'quiz.progress': 'Case {{current}} / {{total}}',
   'quiz.nextCase': 'Next case',
   'quiz.seeResults': 'View summary',
-  'quiz.finishedTitle': 'Quiz Complete!',
+  'quiz.finishedTitle': 'Practice complete',
   'quiz.finishedSubtitle': 'You reviewed all cases in this set without repetition.',
   'quiz.restart': 'Restart quiz',
   'quiz.accuracy': 'Accuracy',
   'quiz.bestStreak': 'Best streak',
   'quiz.avgTime': 'Average time',
   'quiz.testOnCube': 'Practice in 3D',
-  'bld.title': '3x3 blindfolded (Old Pochmann · Speffz)',
-  'bld.interactivePattern': 'Interactive Speffz lettering scheme (A to X)',
-  'bld.patternHelp': 'Select a letter to see its setup and 3D execution.',
+  'bld.title': '3x3 blindfolded solving · Old Pochmann and Speffz',
+  'bld.interactivePattern': 'Interactive Speffz notation (A to X)',
+  'bld.patternHelp': 'Select a letter to review its setup and 3D demonstration.',
   'bld.edges': 'Edges (buffer B → target D)',
   'bld.corners': 'Corners (buffer A → target P)',
   'bld.buffer': 'Buffer',
   'bld.target': 'Target',
   'bld.orientation': 'Orientation: white on top (U), green in front (F)',
-  'bld.coreAlgorithms': 'The three core algorithms (edges, corners, and parity)',
+  'bld.coreAlgorithms': 'Core algorithms for edges, corners, and parity',
   'bld.coreHelp': 'Blindfolded solving relies on these three algorithms derived from CFOP.',
   'bld.setups.edges': 'Edge setup table (buffer B → target D + T-perm)',
   'bld.setups.corners': 'Corner setup table (buffer A → target P + modified Y-perm)',
@@ -420,98 +483,98 @@ Object.assign(messages, {
   'bld.learnSetup': 'Mark setup as learned',
   'bld.edgesTab': 'Edges',
   'bld.cornersTab': 'Corners',
-  'bld.tabGuide': '1. Guide and Speffz scheme',
-  'bld.tabCore': '2. Algorithms (3)',
-  'bld.tabEdges': '3. Edge setups (target D)',
-  'bld.tabCorners': '4. Corner setups (target P)',
+  'bld.tabGuide': '1. Guide and Speffz notation',
+  'bld.tabCore': '2. Core algorithms',
+  'bld.tabEdges': '3. Edge setup moves',
+  'bld.tabCorners': '4. Corner setup moves',
   'bld.roleBuffer': 'BUFFER',
   'bld.roleTarget': 'TARGET'
 });
 
 const stepTranslations = {
   s2_step1: {
-    title: 'Step 1: Build the white face (the Elevator)',
-    subtitle: 'Build the first white layer and match the side colors.',
+    title: 'Step 1: Build the white face',
+    subtitle: 'Build the first white layer and align the side colors.',
     explanation: [
-      'The 2x2 has only eight corners. Choose a white corner and keep it at the front-left on the bottom; this is your reference point. Check its side color (for example, green). The corner to its right must have both white and green.',
-      'Place the white corner you want to insert directly above its slot at the front-right, then check which way its white sticker is facing:'
+      'A 2x2 has eight corners. Choose a white corner and place it at the bottom-front-left. Note its side color; the adjacent corner must have that color and white.',
+      'Place the white corner to insert directly above its slot at the front-right, then check the orientation of its white sticker:'
     ]
   },
   s2_step2: {
-    title: 'Step 2: Orient the yellow face (Sune)',
+    title: 'Step 2: Orient the yellow corners',
     subtitle: 'Turn all yellow stickers upward with one algorithm.',
     explanation: [
       'Use the Sune algorithm (R U R\' U R U2 R\') to turn all yellow corners upward.',
-      'Hold the cube as follows before performing the algorithm:\n• If one yellow corner faces up, place it at the front-left.\n• If no yellow corners face up, turn the top layer until a yellow sticker is on the left side.\n• If two yellow corners face up, turn the top layer until a yellow sticker faces you at the front-left.'
+      'Position the cube before performing the algorithm:\n• If one yellow corner faces up, place it at the front-left.\n• If none face up, turn the top layer until a yellow sticker is on the left side.\n• If two face up, turn the top layer until a yellow sticker is at the front-left.'
     ]
   },
   s2_step3: {
-    title: 'Step 3: Swap the final corners',
-    subtitle: 'Swap the last two corners to solve the cube.',
+    title: 'Step 3: Permute the final corners',
+    subtitle: 'Permute the final corners to complete the solve.',
     explanation: [
-      '1. Turn the top layer to match as many side colors as possible. Look for two adjacent corners with the same side color, forming a matching bar.',
-      '2. Place the matching bar on your left and perform the algorithm below to swap the two right-hand corners. If there is no matching bar, perform the algorithm once to create one.'
+      '1. Turn the top layer to align as many side colors as possible. Find two adjacent corners with matching side colors.',
+      '2. Place the matching pair on the left and perform the algorithm to permute the two right-hand corners. If no pair is aligned, perform the algorithm once first.'
     ]
   },
   step1_cross: {
-    title: 'Step 1: Make a daisy, then the white cross',
-    subtitle: 'Build the white cross by first arranging its edges around the yellow center.',
+    title: 'Step 1: Form the daisy and white cross',
+    subtitle: 'Align the white edges with the side centers.',
     explanation: [
-      '1. Make a daisy: put the yellow center on top. Find the four white edge pieces (the middle pieces with two colors) and place them around the yellow center to make four white petals.',
-      '2. Move each petal to the bottom: check the other color on a white edge (for example, green). Turn the top layer until that color matches its center, then turn that face twice (F2) to move the petal to the bottom.',
-      '3. Repeat for all four petals. The white cross should now be complete and aligned with the side centers. If an edge is flipped or stuck on the side, use one of the cases below.'
+      '1. Place the yellow center on top. Find the four white edges and arrange them around it to form a daisy.',
+      '2. To insert each edge in the cross, align its side color with the matching center, then turn that face 180 degrees (F2).',
+      '3. Repeat for all four edges. The white cross should align with the side centers. Use one of the cases below if an edge is flipped or stuck on the side.'
     ]
   },
   step2_corners: {
-    title: 'Step 2: Insert the four white corners (the Elevator)',
+    title: 'Step 2: Insert the four white corners',
     subtitle: 'Complete the white face and its first matching layer.',
     explanation: [
-      '1. Keep the white cross on the bottom. Find a top-layer corner with white, then check its other two colors (for example, green and red). Turn the top layer (U) to place it above the slot between the matching centers.',
-      '2. Check which way the white sticker faces: right, toward you, or up. Use the matching Elevator algorithm:'
+      '1. Place the white cross on the bottom. Find a white corner on the top layer and note its other two colors. Turn U to place it above the slot between the matching centers.',
+      '2. Check whether the white sticker faces right, front, or up, then use the corresponding insertion algorithm:'
     ]
   },
   step3_belge: {
-    title: 'Step 3: Solve the middle layer (the Belgian)',
-    subtitle: 'Insert the four middle-layer edges with a simple mnemonic.',
+    title: 'Step 3: Solve the second layer',
+    subtitle: 'Insert the four edges into their slots.',
     explanation: [
-      '1. Keep the white face on the bottom. Find a top-layer edge without yellow. Turn the top layer until its front color matches the center below it, forming a T.',
-      '2. Check whether the edge belongs on the right or left. Use this mnemonic:\n• The Belgian starts on the side opposite its destination.\n• His friends lift him up.\n• He returns, and his friends come back down with him.\n• Make one more turn, open the front face, restore the white corner, then close the face.'
+      '1. Keep the white face on the bottom. Find a top-layer edge without yellow. Turn U until its front color matches the corresponding center.',
+      '2. Identify whether the second color belongs in the right or left slot. Use the corresponding algorithm to insert the edge without disturbing solved pieces.'
     ]
   },
   step4_yellow_cross: {
-    title: 'Step 4: Make the yellow cross (the 9 o\'clock pattern)',
-    subtitle: 'Form a yellow cross on top with one short algorithm.',
+    title: 'Step 4: Form the yellow cross',
+    subtitle: 'Orient the last-layer edges.',
     explanation: [
-      'Look only at the yellow edges on top; ignore the corners for now. You will see a dot, an L shape, or a line.',
-      'The algorithm is always F (R U R\' U\') F\':\n1. Turn the front face to the right (F).\n2. Perform one Elevator sequence (R U R\' U\').\n3. Restore the front face (F\').\n\n• For the L shape, hold it like a 9 o\'clock angle, with the edges at the top and left.\n• For the line, hold it horizontally.'
+      'Look only at the yellow edges on the top face, ignoring the corners. The pattern is a dot, an L shape, or a line.',
+      'Use the algorithm F (R U R\' U\') F\':\n1. Turn the front face (F).\n2. Perform R U R\' U\'.\n3. Restore the front face (F\').\n\n• For the L shape, position the oriented edges at the top and left.\n• Hold the line horizontally.'
     ]
   },
   step5_yellow_edges: {
-    title: 'Step 5: Align the yellow cross (the Chair)',
+    title: 'Step 5: Permute the yellow edges',
     subtitle: 'Match each yellow-cross edge with its side center.',
     explanation: [
       '1. Turn the top layer (U). You can always match at least two edges with their centers.',
-      '2. If the two matching edges are adjacent, place them at the back and on the right. If they are opposite each other, perform the algorithm once from any position. Then use the Chair mnemonic:\n• He gets up from the chair (R).\n• He goes for a walk (U).\n• The chair falls over (R\').\n• He takes one more step (U).\n• He comes back and lifts the chair (R).\n• He runs back quickly (U2).\n• He sits down again (R\').' 
+      '2. If the correctly aligned edges are adjacent, place them at the back and on the right. If they are opposite each other, perform the algorithm once from any position. Then apply the Sune algorithm to permute the edges.'
     ]
   },
   step6_yellow_corners_pos: {
-    title: 'Step 6: Position the yellow corners (the Friends)',
+    title: 'Step 6: Position the yellow corners',
     subtitle: 'Put each corner in its correct slot, even if it is not oriented yet.',
     explanation: [
       '1. A corner is correctly positioned when its three colors match the surrounding faces, even if the yellow sticker does not face up yet.',
-      '2. If one corner is correctly positioned, keep it at the front-right. If none are, perform the algorithm once from any position. Then use the Friends mnemonic:\n• The right corner visits the left (U).\n• Its right-side friends lift it up (R).\n• It comes home (U\').\n• Its left-side friends lift it too (L\').\n• It turns back to greet them (U).\n• The right-side friends come down (R\').\n• It returns to its slot (U\'), and the left-side friends come down (L).'
+      '2. If one corner is correctly positioned, keep it at the front-right. If none are, perform the algorithm once from any position. Apply the algorithm again to permute the other three corners.'
     ]
   },
   step7_yellow_corners_orient: {
-    title: 'Step 7: Orient the final corners (the Double Chair)',
-    subtitle: 'The final step to solve the 3x3 Rubik\'s Cube.',
+    title: 'Step 7: Orient the final corners',
+    subtitle: 'Complete the solve.',
     explanation: [
-      'All the corners are in the correct slots. Now twist them in place so the yellow stickers face up.',
-      'Place the two corners to twist on your right, then perform the Double Chair:\n• First, the right-handed reverse Chair: (R U2 R\' U\' R U\' R\').\n• Then perform its mirror with the left hand: (L\' U2 L U L\' U L).'
+      'All corners are correctly positioned. Orient them in place so the yellow stickers face up.',
+      'Place the two corners to orient on the right, then perform the algorithm in two parts:\n• (R U2 R\' U\' R U\' R\')\n• (L\' U2 L U L\' U L).'
     ]
   },
   s4_step1_centers: {
-    title: 'Step 1: Build the six centers (2x2 blocks)',
+    title: 'Step 1: Build the six centers',
     subtitle: 'Group the four center pieces of each color without mixing them.',
     explanation: [
       '1. Why start with the centers? On a 4x4, centers are not fixed. Each center is a 2x2 block made of four small pieces. Build the white center first, then the yellow center opposite it.',
@@ -529,19 +592,19 @@ const stepTranslations = {
     ]
   },
   s4_step3_3x3: {
-    title: 'Step 3: Solve it like a 3x3',
+    title: 'Step 3: Solve the reduced cube',
     subtitle: 'Use only the outer faces (R, L, U, D, F, B).',
     explanation: [
-      'Great! The six centers are built and all 12 edge pairs are joined, so the 4x4 has been reduced to a large 3x3.',
-      'From this point on, do not turn inner slices (Uw, Rw, and so on) on their own. Follow the same steps as for a 3x3:\n• White cross on the bottom\n• Four white corners (Elevator)\n• Middle layer (Belgian)\n• Yellow cross and last layer; you may encounter parity in Step 4.'
+      'Once the six centers are built and the twelve edges are paired, the 4x4 is reduced to a 3x3.',
+      'From this point on, do not turn inner slices (Uw, Rw, and so on) independently. Follow the 3x3 solving steps:\n• White cross\n• First-layer corners\n• Second layer\n• Yellow cross and last layer. A parity case may occur; see Step 4.'
     ]
   },
   s4_step4_parity: {
-    title: 'Step 4: Handle the two 4x4 parity cases',
+    title: 'Step 4: Handle 4x4 parity cases',
     subtitle: 'Fix a flipped yellow edge (OLL parity) or a final edge swap (PLL parity).',
     explanation: [
-      'On a 4x4, you have a one-in-two chance of encountering a case that cannot happen on a 3x3:',
-      '• OLL parity: while making the yellow cross, three edges are oriented but the fourth is flipped. Hold the flipped edge at the front and perform the OLL parity algorithm.\n• PLL parity: at the end, everything is solved except two opposite edges (or two corners) that need to swap. Perform the short PLL parity algorithm.'
+      'A 4x4 can produce parity cases that do not occur on a 3x3:',
+      '• OLL parity: while forming the yellow cross, one edge may remain flipped. Hold it at the front and perform the OLL parity algorithm.\n• PLL parity: at the end of the solve, two opposite edges or two corners may need to be swapped. Perform the corresponding PLL parity algorithm.'
     ]
   },
   bld_step1: {
@@ -581,11 +644,11 @@ const stepTranslations = {
     title: '5. A complete solve, from start to finish',
     subtitle: 'Follow this order to memorize and execute without missing a step.',
     content: [
-      '1. Memorize the corners first. Group the letters in pairs (for example, K - B as “Koala Bear”) and make a vivid story to help you remember them.',
-      '2. Memorize the edges next, using quick syllables or words for short-term memory.',
+      '1. Memorize the corners first. Group the letters in pairs and associate them with images or words.',
+      '2. Memorize the edges next using syllables or words.',
       '3. Put on the blindfold and solve the edges while they are still fresh: setup + T-perm + setup undo.',
       '4. If the number of letters was odd, perform the parity algorithm (Ra-perm).',
-      '5. Finish by solving the corners from your memorized story: setup + modified Y-perm + setup undo.'
+      '5. Finish by solving the corners from the memorized sequence: setup + modified Y-perm + setup undo.'
     ]
   }
 };
@@ -602,72 +665,76 @@ for (const [id, step] of Object.entries(stepTranslations)) {
 
 const caseTranslations = {
   s2_c1_right: {
-    name: 'White facing right',
-    description: 'The Elevator goes up (R), the corner goes in (U), and the Elevator comes back down (R\').'
+    name: 'White sticker facing right',
+    description: 'Perform R U R\' to insert the corner into its slot.'
   },
   s2_c1_front: {
-    name: 'White facing you',
-    description: 'Move the corner aside (U), raise the Elevator (R), insert the corner (U\'), then lower the Elevator (R\').'
+    name: 'White sticker facing front',
+    description: 'Perform U R U\' R\' to insert the corner into its slot.'
   },
   s2_c1_up: {
-    name: 'White facing up (three Elevators)',
-    description: 'Repeat three times: raise the Elevator (R), turn the top (U), lower the Elevator (R\'), and restore the top (U\').'
+    name: 'White sticker facing up',
+    description: 'Repeat the sequence R U R\' U\' three times.'
   },
   s2_sune: {
-    name: 'The Chair (Sune)',
-    description: 'He gets up (R), walks away (U), the chair falls (R\'), he takes a step (U), lifts the chair (R), hurries back (U2), and sits down again (R\').'
+    name: 'Sune',
+    description: 'Orients the last-layer corners.'
   },
   s2_niklas_swap: {
     name: 'Swap the two right-hand corners',
     description: 'Keep the solved bar on the left and swap the two right-hand corners.'
   },
   s3_cross_flip: {
-    name: 'Flip a white petal',
-    description: 'Use this when the white edge is in the correct slot but its white sticker faces forward instead of up.'
+    name: 'Reorient a white edge',
+    description: 'Use this case when the white edge is in the correct slot but its white sticker faces forward instead of up.'
   },
   s3_cross_insert: {
-    name: 'Bring an edge out of the middle layer',
-    description: 'Moves the edge on the right up without disturbing the petals already in place.'
+    name: 'Extract an edge from the second layer',
+    description: 'Moves the edge on the right up without disturbing the edges already inserted.'
   },
   s3_c1_right: {
-    name: 'White facing right (direct Elevator)',
-    description: 'Raise the right-side Elevator (R), insert the corner (U), then lower the Elevator (R\').'
+    name: 'White sticker facing right',
+    description: 'Perform R U R\' to insert the corner into its slot.'
   },
   s3_c1_front: {
     name: 'White facing you',
-    description: 'Move the corner left (U), raise the Elevator (R), insert the corner (U\'), then lower the Elevator (R\').'
+    description: 'Perform U R U\' R\' to insert the corner into its slot.'
   },
   s3_c1_up: {
-    name: 'White facing up (three Elevators)',
-    description: 'Repeat three times: raise the Elevator (R), turn the top (U), lower the Elevator (R\'), and restore the top (U\').'
+    name: 'White sticker facing up',
+    description: 'Repeat the sequence R U R\' U\' three times.'
   },
   s3_belge_droite: {
-    name: 'The Belgian goes right',
-    description: 'To go right, he starts on the left (U). The right side goes up (R), he comes back (U\'), the right side comes down (R\'), then restore the white corner (U\' F\' U F).'
+    name: 'Insert to the right',
+    description: 'Insert the edge into the right-hand slot.'
   },
   s3_belge_gauche: {
-    name: 'The Belgian goes left',
-    description: 'To go left, he starts on the right (U\'). The left side goes up (L\'), he comes back (U), the left side comes down (L), then restore the white corner (U F U\' F\').'
+    name: 'Insert to the left',
+    description: 'Insert the edge into the left-hand slot.'
   },
   s3_yc_line: {
     name: 'From the horizontal line',
-    description: 'Hold the line horizontally, from left to right, and perform the algorithm once.'
+    description: 'Hold the line horizontally and perform the algorithm once.'
   },
   s3_yc_l: {
-    name: 'From the 9 o\'clock L shape',
-    description: 'Hold the yellow L at the top-left (9 o\'clock) and perform the two Elevator sequences in the middle.'
+    name: 'From the L-shaped pattern',
+    description: 'Place the L-shaped pattern at the top-left, then perform the algorithm twice.'
+  },
+  s3_yc_dot: {
+    name: 'From the dot pattern',
+    description: 'From the dot, perform the algorithm twice: first to create the L shape, then to form the cross.'
   },
   s3_chair: {
-    name: 'The Chair',
+    name: 'Sune with final adjustment',
     description: 'Swaps the two front and left edges while leaving the back and right edges in place.'
   },
   s3_friends: {
-    name: 'The Friends (Niklas)',
-    description: 'Cycles three corners while keeping the front-right corner fixed.'
+    name: 'Niklas',
+    description: 'Permutes three corners while keeping the front-right corner in place.'
   },
   s3_double_chair: {
-    name: 'The Double Chair',
-    description: 'Twists the two right-hand corners in place without disturbing anything else.'
+    name: 'Orient the final two corners',
+    description: 'Orients the two right-hand corners without moving the other pieces.'
   },
   s4_center_swap: {
     name: 'Insert a bar without breaking the other centers',
@@ -675,7 +742,7 @@ const caseTranslations = {
   },
   s4_center_last: {
     name: 'Swap two pieces between the top and front centers',
-    description: 'This is the Chair (Sune) with a wide turn (Rw), useful for finishing the last two centers.'
+    description: 'Use this wide-turn variant of Sune to exchange center pieces.'
   },
   s4_edge_pair_basic: {
     name: 'Pair two edges (slice, replace, restore)',
@@ -686,12 +753,12 @@ const caseTranslations = {
     description: 'For the final two edge pairs, place them opposite each other on the same line and perform this algorithm.'
   },
   s4_3x3_belge: {
-    name: 'Reminder: the Belgian goes right on a 4x4',
+    name: '3x3 edge insertion on a 4x4',
     description: 'The two pieces of the edge move together as one 3x3 edge.'
   },
   s4_oll_parity: {
     name: 'OLL parity (flip one yellow edge)',
-    description: 'Hold the misoriented edge facing you and follow the rhythm: only U2 half-turns between Rw/Lw moves.'
+    description: 'Hold the misoriented edge at the front. The algorithm alternates U2 turns with Rw and Lw moves.'
   },
   s4_pll_parity: {
     name: 'PLL parity (swap two opposite edges)',
@@ -762,8 +829,8 @@ const caseTranslations = {
     description: 'Solves the last two edges, which sit opposite each other in the front-right and front-left slots.'
   },
   yau_oll_lucas: {
-    name: 'Lucas parity (standard speed algorithm)',
-    description: 'A fast OLL parity algorithm used in competition, with Rw/U2 finger tricks.'
+    name: 'Lucas parity (standard algorithm)',
+    description: 'An OLL parity variant using Rw and U2 moves.'
   },
   yau_oll_pure: {
     name: 'Pure OLL parity (double flip)',
@@ -780,6 +847,42 @@ const caseTranslations = {
   yau_pll_diag_corners: {
     name: 'Swap two adjacent corners (T-perm + parity)',
     description: 'Swaps only the two right-hand corners (PLL parity combined with a T-perm).'
+  },
+  prof_center_bar: {
+    name: 'Insert a center bar',
+    description: 'Move the side bar to the top with Rw, offset it with U2, then restore the slice with Rw\'.'
+  },
+  prof_center_swap: {
+    name: 'Swap center pieces (Rw-Sune)',
+    description: 'Exchange selected pieces between the top (U) and front (F) centers without affecting opposite centers.'
+  },
+  prof_center_comm: {
+    name: 'Center-corner commutator',
+    description: 'Exchange one isolated center-corner piece between the top and side centers.'
+  },
+  prof_edge_pair: {
+    name: 'Pair a wing with the center edge',
+    description: 'Turn Uw\' to pair the wing with the center edge, move the pair to the top with R U R\', then restore the centers with Uw.'
+  },
+  prof_edge_flip: {
+    name: 'Flip an edge in place',
+    description: 'Flip the right edge so its colors align with the opposite edge before pairing.'
+  },
+  prof_last_edge_wings: {
+    name: 'Swap the two remaining edge wings',
+    description: 'Place the two incomplete edges opposite each other on the left and right slices, then flip and restore the centers.'
+  },
+  prof_last_edge_inner: {
+    name: 'Swap wings with the inner slice (2R)',
+    description: 'Swap two edge wings between the front-left and front-right positions using 2R turns.'
+  },
+  prof_parity_edge: {
+    name: 'Center-edge parity (Francocube)',
+    description: 'Place the affected edge at UF. This algorithm flips the center edge without moving the wings or centers.'
+  },
+  prof_3x3_sune: {
+    name: 'Final-layer orientation (Sune)',
+    description: 'Use the standard OLL and PLL algorithms to complete the solve.'
   },
   bld_edge_tperm: {
     name: 'Edge swap (T-perm)',
@@ -802,21 +905,21 @@ for (const [id, fields] of Object.entries(caseTranslations)) {
 }
 
 const groupTranslations = {
-  'data.group.ortega.FACE1.title': 'Step 1: Build a face (no need to solve the layer)',
-  'data.group.ortega.FACE1.description': 'In Ortega, the first face (usually white) does not need to be solved as a layer. The corners can be permuted incorrectly, which lets you build the face in just three to five moves.',
-  'data.group.ortega.OLL.title': 'Step 2: OLL on the 2x2 (orient the opposite face: 7 cases)',
-  'data.group.ortega.OLL.description': 'Orient all yellow corners in one algorithm using one of these seven cases:',
-  'data.group.ortega.PBL.title': 'Step 3: PBL (permute both layers at once)',
+  'data.group.ortega.FACE1.title': 'Step 1: Build the first face',
+  'data.group.ortega.FACE1.description': 'In Ortega, the first face (usually white) is built without solving the layer. The corners can be permuted later.',
+  'data.group.ortega.OLL.title': 'Step 2: OLL on the 2x2',
+  'data.group.ortega.OLL.description': 'Orient the yellow corners using the algorithm for the corresponding case:',
+  'data.group.ortega.PBL.title': 'Step 3: PBL — permute both layers',
   'data.group.ortega.PBL.description': 'Count the matching color bars on the top (U) and bottom (D) layers:',
-  'data.group.yau.CENTERS_CROSS.title': 'Steps 1 and 2: Two opposite centers and three cross edges',
-  'data.group.yau.CENTERS_CROSS.description': 'With Yau, solve the white and yellow centers, then place three white cross edges in their final positions on the D face, leaving one slot open to work with.',
-  'data.group.yau.LAST_CENTERS.title': 'Step 3: The last four centers (half-centers and commutators)',
-  'data.group.yau.LAST_CENTERS.description': 'Using only the Rw slice and U face, solve the four side centers without disturbing the three cross edges, taking advantage of the open cross slot.',
-  'data.group.yau.PAIRING_323.title': 'Step 4: Finish the cross and pair edges in a 3-2-3 sequence',
-  'data.group.yau.PAIRING_323.description': 'Once the fourth cross edge is in place on the bottom, pair the last eight edges in three quick passes (three, then two, then three) using Uw / Uw\'. Then move straight on to F2L.',
+  'data.group.yau.CENTERS_CROSS.title': 'Steps 1 and 2: Opposite centers and three cross edges',
+  'data.group.yau.CENTERS_CROSS.description': 'Build the white and yellow centers, then place three white cross edges in their final positions on D. Leave one slot open for the next steps.',
+  'data.group.yau.LAST_CENTERS.title': 'Step 3: Build the last four centers',
+  'data.group.yau.LAST_CENTERS.description': 'Use the Rw slice and U face to build the four side centers while preserving the three cross edges and the open slot.',
+  'data.group.yau.PAIRING_323.title': 'Step 4: Complete the cross and pair edges 3-2-3',
+  'data.group.yau.PAIRING_323.description': 'After placing the fourth cross edge, pair the remaining eight edges in three sequences (three, two, then three) using Uw and Uw\'. Then continue to F2L.',
   'data.group.yau.OLL_PARITY.title': 'Step 5: OLL parity (Lucas parity)',
   'data.group.yau.OLL_PARITY.description': 'After F2L, if an odd number of yellow edges are oriented (one or three), perform the standard Lucas parity algorithm.',
-  'data.group.yau.PLL_PARITY.title': 'Step 6: PLL parity and combinations',
+  'data.group.yau.PLL_PARITY.title': 'Step 6: PLL parity and related cases',
   'data.group.yau.PLL_PARITY.description': '4x4 last-layer permutation cases: swap two opposite or adjacent edges, or two corners.',
   'data.group.cfop.PLL.0': 'Edge-only permutations',
   'data.group.cfop.PLL.1': 'Corner-only permutations',
@@ -852,17 +955,33 @@ const groupTranslations = {
   'data.section.ortega.ALL': 'All Ortega cases',
   'data.section.ortega.FACE1': '1. First face',
   'data.section.ortega.OLL': '2. OLL (7 cases)',
-  'data.section.ortega.PBL': '3. PBL (5 + 2 cases)',
+  'data.section.ortega.PBL': '3. PBL',
   'data.section.yau.ALL': 'All Yau cases',
   'data.section.yau.CENTERS_CROSS': '1. Centers and three cross edges',
   'data.section.yau.LAST_CENTERS': '2. Last four centers',
   'data.section.yau.PAIRING_323': '3. 3-2-3 edge pairing',
   'data.section.yau.OLL_PARITY': '4. OLL parity',
   'data.section.yau.PLL_PARITY': '5. PLL parity',
-  'data.section.bld.GUIDE': '1. Guide and Speffz scheme',
-  'data.section.bld.CORE_ALGOS': '2. Core algorithms (3)',
-  'data.section.bld.EDGES_SETUP': '3. Edge setups (target D)',
-  'data.section.bld.CORNERS_SETUP': '4. Corner setups (target P)',
+  'data.section.professor.ALL': '5x5 overview',
+  'data.section.professor.CENTERS': '1. Six centers',
+  'data.section.professor.EDGES': '2. Edge pairing',
+  'data.section.professor.LAST_EDGES': '3. Last two edges',
+  'data.section.professor.PARITY': '4. 5x5 parity',
+  'data.section.professor.REDUCTION_3X3': '5. Reduce to 3x3',
+  'data.section.bld.GUIDE': '1. Guide and Speffz notation',
+  'data.section.bld.CORE_ALGOS': '2. Core algorithms',
+  'data.section.bld.EDGES_SETUP': '3. Edge setup moves',
+  'data.section.bld.CORNERS_SETUP': '4. Corner setup moves',
+  'data.group.professor.CENTERS.title': 'Step 1: Build the six centers with 1x3 bars',
+  'data.group.professor.CENTERS.description': 'Each 5x5 center contains nine pieces: one fixed center, four center corners, and four center edges. Build three 1x3 bars per face, starting with the middle bar.',
+  'data.group.professor.EDGES.title': 'Step 2: Pair the twelve edges in groups of three',
+  'data.group.professor.EDGES.description': 'Each 5x5 edge has three pieces: one center edge and two wings. Use the Slice-Flip-Slice technique to pair the wings with their center edge.',
+  'data.group.professor.LAST_EDGES.title': 'Step 3: Solve the last two edges',
+  'data.group.professor.LAST_EDGES.description': 'Once ten edges are paired, place the two remaining edges opposite each other on the front face and solve them.',
+  'data.group.professor.PARITY.title': 'Step 4: 5x5 parity — flipped center edge',
+  'data.group.professor.PARITY.description': 'On a 5x5, the parity case occurs when the two wings are oriented but the center edge is flipped. Use the corresponding algorithm.',
+  'data.group.professor.REDUCTION_3X3.title': 'Step 5: Solve the reduced 3x3',
+  'data.group.professor.REDUCTION_3X3.description': 'After building all six centers and pairing all twelve edges, solve the reduced 5x5 as a standard 3x3 using the cross, F2L, OLL, and PLL.',
   'data.section.cfop.F2L': 'F2L',
   'data.section.cfop.2-LOOK OLL': '2-LOOK OLL',
   'data.section.cfop.OLL': 'OLL (57)',
@@ -893,6 +1012,11 @@ const categoryTranslations = {
   '4x4 Simple - Étape 2': '4x4 beginner - step 2',
   '4x4 Simple - Étape 3': '4x4 beginner - step 3',
   '4x4 Simple - Étape 4': '4x4 beginner - step 4',
+  'Centres 5x5': '5x5 centers',
+  'Arêtes 5x5': '5x5 edges',
+  'Dernières arêtes': 'Last edges',
+  'Parité 5x5': '5x5 parity',
+  'Étape 3x3': '3x3 stage',
   'Ortega - Face 1': 'Ortega - first face',
   'Ortega - OLL': 'Ortega - OLL',
   'Ortega - PBL': 'Ortega - PBL',

@@ -8,10 +8,10 @@ export const BLD_ALGOS = {
 };
 
 export const BLD_TABS = [
-  { id: 'GUIDE', label: '1. Cours & Patron Speffz' },
-  { id: 'CORE_ALGOS', label: '2. Algorithmes (3)' },
-  { id: 'EDGES_SETUP', label: '3. Setups Arêtes (Cible D)' },
-  { id: 'CORNERS_SETUP', label: '4. Setups Coins (Cible P)' }
+  { id: 'GUIDE', label: '1. Guide et notation Speffz' },
+  { id: 'CORE_ALGOS', label: '2. Algorithmes fondamentaux' },
+  { id: 'EDGES_SETUP', label: '3. Mouvements de mise en place — arêtes' },
+  { id: 'CORNERS_SETUP', label: '4. Mouvements de mise en place — coins' }
 ];
 
 // Configuration des 6 faces du Patron Speffz (sens horaire en partant d'en haut à gauche)
@@ -61,7 +61,7 @@ export const BLD_CORE_CASES = [
     view: 'top',
     maskMode: 'bld_swap',
     yellowTop: false,
-    description: "À exécuter après les arêtes et avant les coins uniquement si vous avez mémorisé un nombre IMPAIR de lettres.",
+    description: 'À exécuter après les arêtes et avant les coins uniquement si le nombre de lettres mémorisées est impair.',
     arrows: [
       { from: [0, 1], to: [1, 0], bi: true },
       { from: [0, 2], to: [2, 2], bi: true }
@@ -180,51 +180,51 @@ export const CORNER_SETUPS = RAW_CORNER_SETUPS.map(item => ({
 export const BLD_GUIDE_STEPS = [
   {
     id: 'bld_step1',
-    title: '1. Les Bases : Orientation et Notation Speffz',
-    subtitle: 'Comprendre la numérotation universelle de A à X sur les 6 faces',
+    title: '1. Orientation du cube et notation Speffz',
+    subtitle: 'Repérer les positions de A à X sur les six faces',
     content: [
-      "Orientation fixe obligatoire : tenez toujours votre cube avec le centre BLANC en haut (U) et le centre VERT face à vous (F). Ainsi, l'Orange est à gauche (L), le Rouge à droite (R), le Bleu derrière (B) et le Jaune en bas (D).",
+      "Conservez une orientation fixe : placez le centre blanc en haut (U) et le centre vert face à vous (F). L’orange se trouve à gauche (L), le rouge à droite (R), le bleu derrière (B) et le jaune en bas (D).",
       "Le système Speffz attribue 4 lettres par face dans le sens des aiguilles d'une montre en commençant toujours par le coin/arête en haut à gauche de la face :\n• Haut (U - Blanc) : A, B, C, D\n• Gauche (L - Orange) : E, F, G, H\n• Face (F - Vert) : I, J, K, L\n• Droite (R - Rouge) : M, N, O, P\n• Arrière (B - Bleu) : Q, R, S, T\n• Bas (D - Jaune) : U, V, W, X"
     ]
   },
   {
     id: 'bld_step2',
-    title: '2. Buffers, Cibles et Algorithmes d’Exécution',
-    subtitle: 'Échanger une seule pièce à la fois grâce au principe [Setup + Algo + Undo Setup]',
+    title: '2. Buffers, cibles et algorithmes',
+    subtitle: 'Résoudre les pièces avec la séquence mise en place, algorithme et annulation',
     content: [
       "En méthode Old Pochmann, on résout les pièces une par une depuis une position de départ fixe (le Buffer) vers une position d'arrivée fixe (la Cible) :\n• Pour les ARÊTES : le Buffer est en B (facette blanche de l'arête UR) et la Cible est en D (facette blanche de l'arête UL). On les échange avec la T-Perm.\n• Pour les COINS : le Buffer est en A (facette blanche du coin UBL) et la Cible est en P (facette rouge du coin DFR en bas à droite). On les échange avec la Y-Perm modifiée.",
-      "La règle d'or : pour envoyer le Buffer vers n'importe quelle lettre du cube :\n1. Faites le Setup Move de la lettre pour amener cette étiquette sur la Cible (sans déranger le Buffer).\n2. Exécutez l'algorithme d'échange (T-Perm pour une arête, Y-Perm modifiée pour un coin).\n3. Annulez exactement le Setup Move (Undo Setup) !"
+      "Pour résoudre une pièce cible :\n1. Appliquez son mouvement de mise en place afin de l’amener sur la cible sans déplacer le buffer.\n2. Exécutez l’algorithme d’échange (T-Perm pour une arête, Y-Perm modifiée pour un coin).\n3. Annulez le mouvement de mise en place."
     ]
   },
   {
     id: 'bld_step3',
-    title: '3. Tracing, Mémorisation & Cycle Breaks',
-    subtitle: 'Comment construire sa suite de lettres et gérer les cycles fermés',
+    title: '3. Suivi, mémorisation et ruptures de cycle',
+    subtitle: 'Construire la séquence de lettres et traiter les cycles fermés',
     content: [
       "Le Tracing (Suivi) : regardez quelle étiquette se trouve actuellement dans votre Buffer (B pour les arêtes, A pour les coins). Notez la lettre où cette étiquette doit aller. Regardez ensuite quelle étiquette se trouve à cet endroit-là, notez sa lettre, et continuez ainsi de suite.",
-      "Cycle Break (Casser un cycle) : si vous tombez sur une pièce appartenant au Buffer (lettres B ou M pour les arêtes ; lettres A, E ou R pour les coins) alors que le cube n'est pas terminé, le cycle est fermé ! Choisissez n'importe quelle lettre d'une pièce non résolue pour l'envoyer dans le Buffer et poursuivez jusqu'à revenir sur cette même pièce.",
+      "Rupture de cycle : si le suivi revient à une pièce du buffer (B ou M pour les arêtes ; A, E ou R pour les coins) avant la fin de la résolution, choisissez une lettre d’une pièce non résolue et poursuivez le suivi à partir de cette pièce.",
       "Pièce retournée sur place (Flip / Twist) : si une arête est déjà à sa place mais inversée, résolvez-la en ajoutant ses 2 lettres (ex: C puis I). Même principe pour un coin tordu sur place (2 lettres pour le remettre droit)."
     ]
   },
   {
     id: 'bld_step4',
-    title: '4. La Parité (Nombre impair de lettres)',
-    subtitle: 'Corriger l’échange des 2 coins/arêtes quand la mémorisation est impaire',
+    title: '4. Parité',
+    subtitle: 'Corriger les échanges supplémentaires liés à une séquence impaire',
     content: [
       "Chaque T-Perm échange à la fois votre arête cible ET les deux coins de droite. Si vous avez un nombre PAIR de lettres à exécuter, ces échanges parasites s'annulent tout seuls.",
-      "En revanche, si vous avez mémorisé un nombre IMPAIR de lettres pour les arêtes (et donc aussi un nombre impair pour les coins), vous avez une Parité ! Il suffit d'exécuter une seule fois la PLL Ra juste après avoir fini toutes vos arêtes et avant de commencer vos coins."
+      "Si le nombre de lettres mémorisées pour les arêtes est impair, le cas de parité apparaît également pour les coins. Exécutez une fois la Ra-Perm après les arêtes et avant de commencer les coins."
     ]
   },
   {
     id: 'bld_step5',
-    title: '5. Déroulement d’un Solve Complet de A à Z',
-    subtitle: 'L’ordre optimal de mémorisation et d’exécution pour ne rien oublier',
+    title: '5. Ordre de mémorisation et d’exécution',
+    subtitle: 'Organiser les étapes d’une résolution complète',
     content: [
-      "1. Mémorisez les COINS en premier : regroupez vos lettres par paires (ex: K - B → « Koala Bleu ») et créez une petite histoire visuelle pour la mémoire à long terme.",
-      "2. Mémorisez les ARÊTES en second : utilisez des syllabes ou des mots rapides (mémoire court terme).",
-      "3. Baissez le bandeau et résolvez les ARÊTES immédiatement pendant qu'elles sont fraîches en tête (Setup + T-Perm + Undo Setup).",
-      "4. Si le nombre de lettres était impair, exécutez l'algorithme de PARITÉ (Ra-Perm).",
-      "5. Terminez par l'exécution des COINS grâce à votre histoire mémorisée (Setup + Y-Perm modifiée + Undo Setup) !"
+      "1. Mémorisez les coins en premier. Regroupez les lettres par paires et associez-les à des images ou des mots.",
+      "2. Mémorisez ensuite les arêtes à l’aide de syllabes ou de mots.",
+      "3. Résolvez les arêtes avec la séquence mouvement de mise en place, T-Perm et annulation du mouvement.",
+      "4. Si le nombre de lettres est impair, exécutez l’algorithme de parité (Ra-Perm).",
+      "5. Terminez par les coins avec la séquence mouvement de mise en place, Y-Perm modifiée et annulation du mouvement."
     ]
   }
 ];

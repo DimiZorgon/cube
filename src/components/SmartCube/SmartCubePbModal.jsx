@@ -1,8 +1,10 @@
 // src/components/SmartCube/SmartCubePbModal.jsx
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Cross, Paper, Check, ArrowDownBox, Sparkles } from '@getpapillon/papicons';
 import { formatSolveTime } from '../../utils/smartCube/chartStats';
+import '../../styles/pbCardModal.css';
 
 /**
  * Formats duration in milliseconds to seconds with 2 decimals (e.g. 1.25s).
@@ -264,6 +266,18 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
     }
   }, [isOpen, pbSolve, drawCard]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !pbSolve) return null;
 
   const handleCopyText = async () => {
@@ -326,8 +340,14 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
     a.click();
   };
 
-  return (
-    <div className="algo-modal-backdrop" onClick={onClose}>
+  const modalContent = (
+    <div
+      className="pb-card-modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('smartCube.pbCard.title', 'Carte de Record Smart Cube')}
+      onClick={onClose}
+    >
       <div className="pb-card-modal-content" onClick={e => e.stopPropagation()}>
         {/* Header */}
         <div className="pb-card-modal-header">
@@ -335,7 +355,13 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
             <Sparkles size={20} className="pb-card-sparkle-icon" />
             <h3>{t('smartCube.pbCard.title', 'Carte de Record Smart Cube')}</h3>
           </div>
-          <button className="algo-modal-close-btn" onClick={onClose} title={t('common.close', 'Fermer')}>
+          <button
+            type="button"
+            className="pb-card-modal-close"
+            onClick={onClose}
+            aria-label={t('common.close', 'Fermer')}
+            title={t('common.close', 'Fermer')}
+          >
             <Cross size={18} />
           </button>
         </div>
@@ -442,6 +468,10 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(modalContent, document.body)
+    : modalContent;
 }
 
 export default SmartCubePbModal;

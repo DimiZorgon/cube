@@ -1,20 +1,20 @@
 // src/data/professor5x5Data.js
 // Méthode de réduction du 5x5 (Professor's Cube) inspirée de la référence Francocube (Cyril).
 export const PROFESSOR_SECTIONS = [
-  { id: 'ALL', label: 'Tout (5x5)' },
-  { id: 'CENTERS', label: '1. Les 6 Centres' },
-  { id: 'EDGES', label: '2. Arêtes (3 par 3)' },
-  { id: 'LAST_EDGES', label: '3. 2 Dernières Arêtes' },
-  { id: 'PARITY', label: '4. Parité 5x5' },
-  { id: 'REDUCTION_3X3', label: '5. Résolution 3x3' }
+  { id: 'ALL', label: '5×5 : vue d’ensemble' },
+  { id: 'CENTERS', label: '1. Six centres' },
+  { id: 'EDGES', label: '2. Appariement des arêtes' },
+  { id: 'LAST_EDGES', label: '3. Deux dernières arêtes' },
+  { id: 'PARITY', label: '4. Parité du 5×5' },
+  { id: 'REDUCTION_3X3', label: '5. Réduction en 3×3' }
 ];
 
 export const PROFESSOR_DATA = [
   {
     section: 'CENTERS',
-    group: 'Étape 1 : Construire les 6 centres en barres de 1x3',
+    group: 'Étape 1 : Construire les six centres en barres 1×3',
     description:
-      "Sur le 5x5, chaque centre mesure 3x3 pièces (1 pièce centrale fixe + 4 coins de centre + 4 arêtes de centre). La méthode reine consiste à fabriquer 3 barres de 1x3 pour chaque face : la barre centrale d'abord, puis les 2 barres latérales !",
+      "Chaque centre du 5×5 comprend neuf pièces : une pièce centrale fixe, quatre coins et quatre arêtes. Assemblez trois barres 1×3 pour chaque face, en commençant par la barre centrale.",
     cases: [
       {
         id: 'prof_center_bar',
@@ -24,7 +24,7 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'centers',
         yellowTop: true,
-        description: "Monte la barre latérale sur la face supérieure (Rw), décale-la avec U2 pour échanger de place, et redescends (Rw') pour restaurer les centres déjà faits."
+        description: "Déplacez la barre latérale vers la face supérieure avec Rw, décalez-la avec U2, puis restaurez la tranche avec Rw'."
       },
       {
         id: 'prof_center_swap',
@@ -34,7 +34,7 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'centers',
         yellowTop: true,
-        description: "Permet d'échanger des pièces spécifiques entre le centre du haut (U) et le centre de devant (F) sans affecter les centres opposés."
+        description: "Échange des pièces entre les centres supérieur (U) et avant (F) sans déplacer les centres opposés."
       },
       {
         id: 'prof_center_comm',
@@ -44,15 +44,15 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'centers',
         yellowTop: true,
-        description: "Technique de précision pour échanger un seul petit coin de centre isolé entre la face supérieure et la face latérale."
+        description: "Échange une pièce de coin de centre isolée entre le centre supérieur et un centre latéral."
       }
     ]
   },
   {
     section: 'EDGES',
-    group: 'Étape 2 : Assembler les 12 arêtes par groupe de 3 (Arête centrale + 2 Ailes)',
+    group: 'Étape 2 : Assembler les douze arêtes par groupes de trois',
     description:
-      'Chaque arête du 5x5 contient 3 pièces : 1 arête centrale et 2 ailes (wings). On utilise la technique du décalage de tranche (Slice-Flip-Slice) pour regrouper les ailes autour de leur arête centrale.',
+      'Chaque arête du 5×5 comprend trois pièces : une arête centrale et deux ailes. La technique Slice-Flip-Slice permet d’apparier les ailes à leur pièce centrale.',
     cases: [
       {
         id: 'prof_edge_pair',
@@ -62,7 +62,7 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'edges_4x4',
         yellowTop: true,
-        description: "On glisse la double tranche supérieure (Uw') pour accoupler l'aile avec l'arête centrale, on évacue le bloc en haut avec R U R', puis on rétablit les centres avec Uw."
+        description: "Tournez Uw' pour apparier l’aile à l’arête centrale, déplacez la paire vers le haut avec R U R', puis rétablissez les centres avec Uw."
       },
       {
         id: 'prof_edge_flip',
@@ -72,15 +72,15 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'edges_4x4',
         yellowTop: true,
-        description: "Formule clé pour retourner l'arête de droite sur place afin que ses couleurs s'alignent avec l'arête opposée avant de glisser."
+        description: "Retourne l’arête de droite sur place afin d’aligner ses couleurs avec celles de l’arête opposée avant l’appariement."
       }
     ]
   },
   {
     section: 'LAST_EDGES',
-    group: 'Étape 3 : Résoudre les 2 dernières arêtes',
+    group: 'Étape 3 : Résoudre les deux dernières arêtes',
     description:
-      'Quand 10 arêtes sont terminées et stockées, il ne reste plus d\'arêtes non faites à échanger. On résout alors les 2 dernières arêtes en les manipulant face à face sur la face avant.',
+      'Après l’appariement de dix arêtes, résolvez les deux dernières en les plaçant face à face sur la face avant.',
     cases: [
       {
         id: 'prof_last_edge_wings',
@@ -90,7 +90,7 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'edges_4x4',
         yellowTop: true,
-        description: "Place les 2 arêtes incomplètes en face l'une de l'autre sur les tranches gauche et droite, puis applique le retournement avant de réaligner les centres."
+        description: "Placez les deux arêtes incomplètes sur les tranches gauche et droite, puis appliquez le retournement avant de réaligner les centres."
       },
       {
         id: 'prof_last_edge_inner',
@@ -100,15 +100,15 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'edges_4x4',
         yellowTop: true,
-        description: "Permute directement 2 ailes spécifiques entre l'avant-gauche et l'avant-droite en utilisant des quarts de tour de la tranche 2R."
+        description: "Permute deux ailes entre les positions avant gauche et avant droite à l’aide de la tranche 2R."
       }
     ]
   },
   {
     section: 'PARITY',
-    group: 'Étape 4 : La Parité du 5x5 (Arête centrale inversée)',
+    group: 'Étape 4 : Parité du 5×5 — arête centrale inversée',
     description:
-      "Sur le 5x5, il n'y a AUCUNE parité de PLL ni de centres. La seule parité possible survient lorsque les deux ailes d'une arête sont bien orientées mais que l'arête centrale est retournée sur elle-même. Voici la formule officielle Francocube Cyril !",
+      "Sur le 5×5, la parité concerne uniquement l’orientation d’une arête centrale : ses deux ailes sont orientées, mais la pièce centrale est retournée. Utilisez l’algorithme correspondant.",
     cases: [
       {
         id: 'prof_parity_edge',
@@ -118,15 +118,15 @@ export const PROFESSOR_DATA = [
         view: 'iso',
         maskMode: 'edges_4x4',
         yellowTop: true,
-        description: "Place l'arête à parité en face supérieure avant (UF). Cette formule retourne l'arête centrale de 180° sans toucher aux ailes ni aux 6 centres !"
+        description: "Placez l’arête concernée en position supérieure avant (UF). L’algorithme retourne la pièce centrale de 180° sans déplacer les ailes ni les centres."
       }
     ]
   },
   {
     section: 'REDUCTION_3X3',
-    group: 'Étape 5 : Résolution finale en 3x3',
+    group: 'Étape 5 : Résoudre le cube réduit en 3×3',
     description:
-      'Félicitations ! Avec les 6 centres complets et les 12 arêtes triples formées, votre 5x5 se résout exactement comme un Rubik\'s Cube 3x3 standard (Croix, F2L, OLL et PLL).',
+      'Une fois les six centres construits et les douze arêtes assemblées, résolvez le 5×5 réduit comme un 3×3 (croix, F2L, OLL et PLL).',
     cases: [
       {
         id: 'prof_3x3_sune',
@@ -136,7 +136,7 @@ export const PROFESSOR_DATA = [
         view: 'top',
         maskMode: 'oll',
         yellowTop: true,
-        description: "Appliquez vos algorithmes OLL et PLL classiques pour terminer le cube !"
+        description: 'Appliquez les algorithmes OLL et PLL habituels pour terminer la résolution.'
       }
     ]
   }

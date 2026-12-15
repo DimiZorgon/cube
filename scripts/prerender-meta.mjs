@@ -8,10 +8,14 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANGS, METHODS, PUZZLES, listIndexableRoutes, paths } from '../src/routes/routeConfig.js';
-import { buildHead, hasSeoEntry } from '../src/routes/seo.js';
+import { listCases, seoCaseName } from '../src/routes/caseLookup.js';
+import { buildHead, hasSeoEntry, methodName } from '../src/routes/seo.js';
+import frMessages from '../src/i18n/fr.js';
+import enMessages from '../src/i18n/en.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = join(rootDir, 'dist');
+const CASE_MESSAGES = { fr: frMessages, en: enMessages };
 
 function escapeHtmlAttr(value) {
   return String(value)
@@ -81,6 +85,44 @@ function outputFilePaths(routePath, lang) {
   ];
 }
 
+function listTrainingRoutes() {
+  const routes = new Map();
+  for (const method of METHODS) {
+    for (const { item, sectionId } of listCases(method.key)) {
+      const path = paths.training(method, item.id);
+      if (routes.has(path)) continue;
+      routes.set(path, {
+        path,
+        seoKey: 'trainingIndexable',
+        vars: Object.fromEntries(
+          LANGS.map(lang => [
+            lang,
+            {
+              caseName: seoCaseName(
+                method.key,
+                item,
+                sectionId,
+                CASE_MESSAGES[lang][`data.case.${item.id}.name`] || item.name
+              ),
+              methodName: methodName(method.key, lang)
+            }
+          ])
+        )
+      });
+    }
+  }
+  return [...routes.values()];
+}
+
+function buildRouteHead(route, lang) {
+  return buildHead({
+    key: route.seoKey,
+    lang,
+    path: route.path,
+    vars: route.vars?.[lang]
+  });
+}
+
 function buildSitemapXml(routes) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
@@ -89,7 +131,7 @@ function buildSitemapXml(routes) {
 
   for (const route of routes) {
     for (const lang of LANGS) {
-      const head = buildHead({ key: route.seoKey, lang, path: route.path });
+      const head = buildRouteHead(route, lang);
       lines.push('  <url>');
       lines.push(`    <loc>${escapeHtmlText(head.canonical)}</loc>`);
       lines.push(`    <xhtml:link rel="alternate" hreflang="fr" href="${escapeHtmlAttr(head.alternates.fr)}" />`);
@@ -104,7 +146,7 @@ function buildSitemapXml(routes) {
 }
 
 async function main() {
-  const routes = listIndexableRoutes();
+  const routes = [...listIndexableRoutes(), ...listTrainingRoutes()];
 
   for (const route of routes) {
     for (const lang of LANGS) {
@@ -135,7 +177,7 @@ async function main() {
   let htmlCount = 0;
   for (const lang of LANGS) {
     for (const route of [...routes, ...redirectFallbackRoutes]) {
-      const head = buildHead({ key: route.seoKey, lang, path: route.path });
+      const head = buildRouteHead(route, lang);
       const html = injectHeadIntoHtml(templates[lang], head);
       const targets = outputFilePaths(route.path, lang);
       for (const target of targets) {
