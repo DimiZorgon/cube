@@ -432,6 +432,8 @@ export function SmartCubePage() {
   const finalTps = useSmartCubeStore(state => state.finalTps);
   const moveHistory = useSmartCubeStore(state => state.moveHistory);
   const scramble = useSmartCubeStore(state => state.scramble);
+  const scrambleGenerationStatus = useSmartCubeStore(state => state.scrambleGenerationStatus);
+  const scrambleGenerationError = useSmartCubeStore(state => state.scrambleGenerationError);
   const scrambleMoves = useSmartCubeStore(state => state.scrambleMoves);
   const scrambleIndex = useSmartCubeStore(state => state.scrambleIndex);
   const scrambleSubStep = useSmartCubeStore(state => state.scrambleSubStep);
@@ -460,7 +462,10 @@ export function SmartCubePage() {
   const openMacModal = useSmartCubeStore(state => state.openMacModal);
   const closeMacModal = useSmartCubeStore(state => state.closeMacModal);
   const setMacAddress = useSmartCubeStore(state => state.setMacAddress);
+  const clearMac = useSmartCubeStore(state => state.clearMac);
+  const macAddress = useSmartCubeStore(state => state.macAddress);
   const errorMessage = useSmartCubeStore(state => state.errorMessage);
+  const persistenceError = useSmartCubeStore(state => state.persistenceError);
 
   const [isCopied, setIsCopied] = useState(false);
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
@@ -524,6 +529,12 @@ export function SmartCubePage() {
     if (st.timerStatus === 'idle') {
       st.startScrambleTracking(st.scramble, { autoInspect: true });
     }
+    return () => {
+      const current = useSmartCubeStore.getState();
+      if (current.connectionStatus !== 'connected') {
+        current.cancelPendingScramble();
+      }
+    };
   }, []);
 
   const handleConnectClick = () => {
@@ -534,14 +545,15 @@ export function SmartCubePage() {
       if (!cached) {
         openMacModal();
       } else {
-        connect();
+        void connect().catch(() => {});
       }
     }
   };
 
   const handleSaveMacAndConnect = (mac, remember) => {
+    if (!remember) clearMac();
     setMacAddress(mac, remember);
-    connect(null, mac);
+    void connect(null, mac).catch(() => {});
   };
 
   const handleStartNextGuidedScramble = () => {
@@ -919,6 +931,12 @@ export function SmartCubePage() {
         </div>
       </header>
 
+      {persistenceError && (
+        <div role="alert" className="mx-3 mt-2 shrink-0 rounded-lg border border-rose-700/60 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
+          {t('smartCube.history.persistenceError', 'Unable to save solve history on this device. Export your solves to avoid losing them.')}
+        </div>
+      )}
+
       {/* Alertes compactes si navigateur non supporté ou erreur BLE */}
       {!isBluetoothSupported && (
         <div className="mx-3 mt-2 shrink-0 flex items-center gap-2.5 px-3 py-2 rounded-lg bg-amber-950/70 border border-amber-600/70 text-amber-200 text-xs">
@@ -948,7 +966,7 @@ export function SmartCubePage() {
               {t('smartCube.action.changeMac', 'MAC')}
             </button>
             <button
-              onClick={() => connect()}
+              onClick={() => void connect().catch(() => {})}
               className="px-2 py-0.5 text-[11px] font-semibold rounded bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-white cursor-pointer"
             >
               {t('common.retry', 'Réessayer')}
@@ -963,8 +981,13 @@ export function SmartCubePage() {
           <div className="flex items-center justify-between gap-2 mb-1.5 text-[11px]">
             <div className="flex items-center gap-2">
               <span className="font-bold uppercase tracking-wider text-[#9eb5aa]">
-                {t('smartCube.telemetry.scramble', 'Mélange WCA')}
+                {t('smartCube.telemetry.scramble', 'Mélange random-state')}
               </span>
+              {scrambleGenerationStatus === 'loading' && (
+                <span role="status" aria-live="polite">
+                  {t('smartCube.scramble.generating', 'Génération du mélange…')}
+                </span>
+              )}
               {timerStatus === 'scrambling' && (
                 <span className="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold bg-[#252b2e] border border-[#41494c] text-slate-300">
                   {activeScrambleIndex}/{activeScrambleMoves.length}
@@ -983,7 +1006,8 @@ export function SmartCubePage() {
                   <button
                     type="button"
                     onClick={handleQuitScramble}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-rose-900/60 text-[11px] font-semibold text-rose-300 hover:border-rose-500 hover:text-rose-200 cursor-pointer"
+                    disabled={scrambleGenerationStatus === 'loading'}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-rose-900/60 text-[11px] font-semibold text-rose-300 hover:border-rose-500 hover:text-rose-200 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                     title={t('smartCube.action.quitScrambleDesc', 'Réinitialiser le cube et générer un nouveau mélange')}
                   >
                     <QuitIcon className="w-3 h-3" />
@@ -992,7 +1016,8 @@ export function SmartCubePage() {
                   <button
                     type="button"
                     onClick={() => newScramble(scramble, { autoInspect: true })}
-                    className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-[#41494c] text-[11px] font-semibold text-slate-300 hover:border-[#9eb5aa] hover:text-white cursor-pointer"
+                    disabled={!scramble || scrambleGenerationStatus === 'loading'}
+                    className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-[#41494c] text-[11px] font-semibold text-slate-300 hover:border-[#9eb5aa] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <EyeIcon className="w-3 h-3" />
                     <span>{t('smartCube.action.inspect', 'Passer')}</span>
@@ -1002,7 +1027,8 @@ export function SmartCubePage() {
               <button
                 type="button"
                 onClick={handleStartNextGuidedScramble}
-                className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-[11px] font-semibold text-[#f0f1ed] cursor-pointer"
+                disabled={scrambleGenerationStatus === 'loading'}
+                className="inline-flex items-center gap-1 px-2.5 min-h-9 sm:min-h-7 rounded bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] disabled:opacity-50 disabled:cursor-not-allowed text-[11px] font-semibold text-[#f0f1ed] cursor-pointer"
               >
                 <Sparkles size={11} />
                 <span>
@@ -1013,6 +1039,12 @@ export function SmartCubePage() {
               </button>
             </div>
           </div>
+
+          {scrambleGenerationError && (
+            <div role="alert" className="mb-1.5 rounded-lg border border-rose-900/70 bg-[#2f2224] px-2.5 py-1 text-xs text-rose-200">
+              {t('smartCube.scramble.generationError', 'Impossible de générer le mélange. Réessayez.')}
+            </div>
+          )}
 
           {/* Alerte d'erreur si une mauvaise face est tournée */}
           {timerStatus === 'scrambling' && scrambleError && (
@@ -1097,8 +1129,16 @@ export function SmartCubePage() {
           </div>
         </div>
 
-        <div className="w-full h-full touch-none overflow-hidden" aria-label={t('smartCube.view3d', 'Vue 3D temps réel')}>
-          <Canvas camera={{ position: [3.8, 4.2, 5.5], fov: 62 }}>
+        <div
+          className="w-full h-full touch-none overflow-hidden"
+          role="group"
+          aria-label={t('smartCube.view3d', 'Vue 3D temps réel')}
+        >
+          <Canvas
+            role="img"
+            aria-label={t('smartCube.view3d', 'Vue 3D temps réel')}
+            camera={{ position: [3.8, 4.2, 5.5], fov: 62 }}
+          >
             <ambientLight intensity={1.1} />
             <directionalLight position={[10, 10, 10]} intensity={1} />
             <SmartCube3DScene controlsRef={controlsRef} />
@@ -1112,17 +1152,48 @@ export function SmartCubePage() {
         {/* ÉTAT A : En cours de mélange */}
         {(timerStatus === 'scrambling' || timerStatus === 'idle') && (
           <div className="p-3 rounded-xl bg-[#202629] border border-[#394144] flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 sm:gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-[#9eb5aa] shrink-0" />
-              <div className="truncate">
-                <div className="text-xs sm:text-sm font-bold text-white">
-                  {t('smartCube.timer.scrambling', 'Effectuez le mélange sur le cube')}
+            {!scramble ? (
+              scrambleGenerationError ? (
+                <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+                  <span className="w-2 h-2 rounded-full bg-rose-400 shrink-0" />
+                  <div className="text-xs sm:text-sm font-bold text-rose-200" role="alert">
+                    {t('smartCube.scramble.generationError', 'Impossible de générer le mélange. Réessayez.')}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleStartNextGuidedScramble}
+                    disabled={scrambleGenerationStatus === 'loading'}
+                    className="px-2.5 py-1 rounded-md bg-[#252b2e] border border-[#9eb5aa] text-[11px] font-bold text-white hover:bg-[#303a37] disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    {t('common.retry', 'Réessayer')}
+                  </button>
                 </div>
-                <div className="text-[11px] text-[#94a3b8]">
-                  {t('smartCube.timer.ready', 'L’inspection démarrera dès la fin du mélange')}
+              ) : (
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+                  <div className="truncate">
+                    <div className="text-xs sm:text-sm font-bold text-white">
+                      {t('smartCube.scramble.generating', 'Génération du mélange…')}
+                    </div>
+                    <div className="text-[11px] text-[#94a3b8]">
+                      {t('common.loading', 'Chargement en cours…')}
+                    </div>
+                  </div>
+                </div>
+              )
+            ) : (
+              <div className="flex items-center gap-2.5 min-w-0">
+                <span className="w-2 h-2 rounded-full bg-[#9eb5aa] shrink-0" />
+                <div className="truncate">
+                  <div className="text-xs sm:text-sm font-bold text-white">
+                    {t('smartCube.timer.scrambling', 'Effectuez le mélange sur le cube')}
+                  </div>
+                  <div className="text-[11px] text-[#94a3b8]">
+                    {t('smartCube.timer.ready', 'L’inspection démarrera dès la fin du mélange')}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <button
               type="button"
@@ -1251,7 +1322,7 @@ export function SmartCubePage() {
                 </span>
                 {postSolveAnalysis && (
                   <span>
-                    Fluence <strong className="text-slate-200">{postSolveAnalysis.fluency}</strong>
+                    {t('smartCube.history.colFluency', 'Fluence')} <strong className="text-slate-200">{postSolveAnalysis.fluency}</strong>
                   </span>
                 )}
               </div>
@@ -1310,7 +1381,8 @@ export function SmartCubePage() {
               <button
                 type="button"
                 onClick={handleStartNextGuidedScramble}
-                className="min-h-11 sm:min-h-9 py-2 px-3.5 rounded-lg bg-[#9eb5aa] hover:bg-[#b0c6bc] text-xs font-bold text-[#1b2023] cursor-pointer"
+                disabled={scrambleGenerationStatus === 'loading'}
+                className="min-h-11 sm:min-h-9 py-2 px-3.5 rounded-lg bg-[#9eb5aa] hover:bg-[#b0c6bc] disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold text-[#1b2023] cursor-pointer"
               >
                 {t('smartCube.action.scramble', 'Suivant')}
               </button>
@@ -1345,16 +1417,16 @@ export function SmartCubePage() {
                   </div>
                 )}
 
-                <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap shrink-0 justify-end">
+                <div className="relative flex items-center gap-1 sm:gap-1.5 flex-wrap min-w-0 max-w-full justify-start sm:justify-end">
                   {pbSolve && !modalSolveAnalysis && (
                     <button
                       type="button"
                       onClick={() => setIsPbModalOpen(true)}
-                      className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer max-w-full"
                       title={t('smartCube.pbCard.buttonTooltip', 'Partager la carte de record Smart Cube')}
                     >
-                      <Sparkles size={14} />
-                      <span>{t('smartCube.pbCard.button', 'Carte PB')}</span>
+                      <Sparkles size={14} className="shrink-0" />
+                      <span className="truncate">{t('smartCube.pbCard.button', 'Carte PB')}</span>
                     </button>
                   )}
                   {!modalSolveAnalysis && (
@@ -1369,27 +1441,27 @@ export function SmartCubePage() {
                       <button
                         type="button"
                         onClick={() => importInputRef.current?.click()}
-                        className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer max-w-full"
                         title={t('smartCube.history.import', 'Importer JSON')}
                       >
-                        <ArrowUpBox size={14} />
-                        <span>{t('smartCube.history.import', 'Importer JSON')}</span>
+                        <ArrowUpBox size={14} className="shrink-0" />
+                        <span className="truncate">{t('smartCube.history.import', 'Importer JSON')}</span>
                       </button>
                     </>
                   )}
                   {sessionSolves.length > 0 && !modalSolveAnalysis && (
-                    <div className="relative">
+                    <div className="sm:relative">
                       <button
                         type="button"
                         onClick={() => setIsExportMenuOpen(prev => !prev)}
-                        className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer shrink-0"
+                        className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer max-w-full"
                         title={t('smartCube.history.export', 'Exporter')}
                       >
-                        <ArrowDownBox size={14} />
-                        <span>{t('smartCube.history.export', 'Exporter')}</span>
+                        <ArrowDownBox size={14} className="shrink-0" />
+                        <span className="truncate">{t('smartCube.history.export', 'Exporter')}</span>
                       </button>
                       {isExportMenuOpen && (
-                        <div className="absolute right-0 mt-1 w-44 rounded-lg bg-[#202629] border border-[#41494c] shadow-xl z-50 overflow-hidden">
+                        <div className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1 w-44 max-w-[calc(100vw-1.5rem)] rounded-lg bg-[#202629] border border-[#41494c] shadow-xl z-50 overflow-hidden">
                           <button
                             type="button"
                             onClick={() => handleExport('json')}
@@ -1524,7 +1596,7 @@ export function SmartCubePage() {
                         </div>
                       </div>
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
-                        <div className="text-[10px] text-[#94a3b8] uppercase font-bold">Fluence</div>
+                        <div className="text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.history.colFluency', 'Fluence')}</div>
                         <div className="text-sm font-mono font-bold text-slate-200">{modalSolveAnalysis.fluency}</div>
                       </div>
                     </div>
@@ -1624,7 +1696,7 @@ export function SmartCubePage() {
                   {/* Mélange utilisé */}
                   <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                      {t('smartCube.telemetry.scramble', 'Mélange WCA')}
+                      {t('smartCube.telemetry.scramble', 'Mélange random-state')}
                     </span>
                     <div className="font-mono text-xs sm:text-sm text-slate-200 select-text break-words">
                       {modalSolveAnalysis.solve.scramble || scramble}
@@ -2179,9 +2251,10 @@ export function SmartCubePage() {
       {/* MAC Address Modal */}
       <MacAddressModal
         isOpen={isMacModalOpen}
-        initialMac={loadCachedMac() || ''}
+        initialMac={macAddress ?? (loadCachedMac() || '')}
         onClose={closeMacModal}
         onSaveAndConnect={handleSaveMacAndConnect}
+        onForget={clearMac}
       />
     </div>
   );

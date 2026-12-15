@@ -1,6 +1,6 @@
 # 🧊 Cube Studio — 3D Rubik's Cube & Speedcubing Platform
 
-Plateforme web moderne de simulation 3D de Rubik's Cube, hub d'apprentissage méthodique et chronomètre de speedcubing conforme aux standards WCA.
+Plateforme web de simulation 3D de Rubik's Cube, d'apprentissage et de speedcubing. Le chronomètre applique des règles d'inspection et de pénalité inspirées de la WCA; l'application n'est ni affiliée ni certifiée par la WCA.
 
 [![React 19](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev)
 [![Three.js](https://img.shields.io/badge/Three.js-0.186-black?logo=three.js)](https://threejs.org)
@@ -8,7 +8,6 @@ Plateforme web moderne de simulation 3D de Rubik's Cube, hub d'apprentissage mé
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind-4.3-38B2AC?logo=tailwind-css&logoColor=white)](https://tailwindcss.com)
 [![Zustand](https://img.shields.io/badge/Zustand-5.0-764ABC)](https://zustand.docs.pmnd.rs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg)](LICENSE)
-[![WCA Scrambles](https://img.shields.io/badge/WCA-Compliant-blue)](#-chronomètre-speedcubing-wca)
 
 ---
 
@@ -68,7 +67,7 @@ cube/
 
 ## ⚡ Fonctionnalités Clés
 
-### 🎲 Simulateur 3D Multi-Puzzles (2x2, 3x3, 4x4)
+### 🎲 Simulateur 3D Multi-Puzzles (2x2 à 5x5)
 - **Rendu Three.js optimisé** : Géométrie modulaire, cubies biseautés réalistes, masquage automatique des cœurs internes pour des performances optimales (60 FPS constants).
 - **Notation WCA complète** :
   - Mouvements simples : `R, L, U, D, F, B` et inverses (`'`).
@@ -103,11 +102,11 @@ cube/
 
 ---
 
-### ⏱️ Chronomètre Speedcubing WCA
-- **Générateur WCA certifié** : Scrambles pseudo-aléatoires sans mouvements inverses successifs (2x2 : 11 coups, 3x3 : 20 coups, 4x4 : 40 coups).
-- **Phase d'inspection WCA 15s** : Avertissements sonores et visuels avec pénalités réglementaires (+2s à 15s, DNF au-delà de 17s).
+### ⏱️ Chronomètre de speedcubing
+- **Scrambles random-state** : états aléatoires générés avec [cubing.js](https://github.com/cubing/cubing.js) pour les puzzles 2x2 à 5x5. Ces scrambles ne sont pas certifiés ni fournis par la WCA.
+- **Phase d'inspection de 15 s** : avertissements sonores et visuels, avec pénalités (+2 s à 15 s, DNF au-delà de 17 s).
 - **Visualiseur 2D du mélange** : Patron déplié complet permettant la vérification physique du cube avant résolution.
-- **Statistiques de session** : Calcul en temps réel des métriques WCA : Single, Best, **ao5** (moyenne élaguée sur 5), **ao12** et moyenne globale.
+- **Statistiques de session** : calcul en temps réel de temps simples, moyennes élaguées (ao5, ao12, ao50, ao100) et moyenne globale; ces résultats servent à l’entraînement et ne constituent pas des résultats de compétition WCA.
 - **Export & Intégration** :
   - Export compatible csTimer (format JSON).
   - Copie instantanée du résumé de session dans le presse-papier.
@@ -167,6 +166,7 @@ cube/
 
 - **Front-End** : [React 19](https://react.dev), [JSX](https://react.dev/learn/writing-markup-with-jsx), [ES Modules](https://developer.mozilla.org/fr/docs/Web/JavaScript/Guide/Modules)
 - **Moteur 3D** : [Three.js](https://threejs.org), [@react-three/fiber](https://r3f.docs.pmnd.rs), [@react-three/drei](https://drei.docs.pmnd.rs)
+- **Scrambles random-state** : [cubing.js 0.55](https://github.com/cubing/cubing.js), sous licence MPL-2.0 (voir `public/third-party-notices.txt`)
 - **Gestion d'état** : [Zustand 5](https://zustand.docs.pmnd.rs) (avec persistance `localStorage`)
 - **Styles & Design** : [Tailwind CSS 4](https://tailwindcss.com), CSS modulaire, [@getpapillon/papicons](https://github.com/thepapillonapp/papicons)
 - **Internationalisation** : [i18next](https://www.i18next.com) & [react-i18next](https://react.i18next.com) (FR / EN)
@@ -177,7 +177,7 @@ cube/
 ## 🚀 Installation & Démarrage
 
 ### Prérequis
-- [Node.js](https://nodejs.org) >= 18.0.0
+- [Node.js](https://nodejs.org) `^20.19.0` ou `>=22.12.0` (prérequis Vite 8)
 - `npm`
 
 ### Installation
@@ -188,7 +188,7 @@ git clone https://github.com/DimiZorgon/cube.git
 cd cube
 
 # 2. Installer les dépendances
-npm install
+npm install --legacy-peer-deps
 
 # 3. Démarrer le serveur de développement
 npm run dev
@@ -232,4 +232,4 @@ route {
 
 ## 📄 Licence
 
-Projet distribué sous licence [MIT](LICENSE).
+Le code du projet est distribué sous licence [MIT](LICENSE). `cubing.js` reste distribué sous sa licence MPL-2.0; voir les [notices tierces](public/third-party-notices.txt) et la [licence MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/).

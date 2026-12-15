@@ -390,7 +390,7 @@ export function SmartCubeReplayPage() {
         <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-              {t('smartCube.telemetry.scramble', 'Mélange WCA')}
+              {t('smartCube.telemetry.scramble', 'Mélange random-state')}
             </span>
             <button
               type="button"

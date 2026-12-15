@@ -1,5 +1,6 @@
 // src/components/SmartCube/SolveReplayPlayer.jsx
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
@@ -197,6 +198,7 @@ export function SolveReplayPlayer({
   enableKeyboardShortcuts = false,
   rightPanelHeader = null
 }) {
+  const { t } = useTranslation();
   const cameraSpeed = useSettingsStore(state => state.cameraSpeed);
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const steps = useMemo(() => parseSolveSteps(solve), [solve]);
@@ -435,7 +437,7 @@ export function SolveReplayPlayer({
       return [
         {
           key: 'solve',
-          label: 'Reconstruction',
+          label: t('smartCube.replay.reconstructionLabel', 'Reconstruction'),
           phase: 'solve',
           startIndex: 0,
           endIndex: steps.length - 1,
@@ -444,7 +446,7 @@ export function SolveReplayPlayer({
       ];
     }
     return [];
-  }, [reconstruction.segments, steps]);
+  }, [reconstruction.segments, steps, t]);
 
   const copyText = useMemo(() => {
     if (reconstruction.text) return reconstruction.text;
@@ -470,7 +472,7 @@ export function SolveReplayPlayer({
   if (!solve || steps.length === 0) {
     return (
       <div className="rounded-xl bg-[#202629] border border-[#394144] p-4 text-center text-xs text-[#94a3b8]">
-        Aucun mouvement disponible pour rejouer cette résolution.
+        {t('smartCube.replay.noMoves', 'Aucun mouvement disponible pour rejouer cette résolution.')}
       </div>
     );
   }
@@ -507,7 +509,9 @@ export function SolveReplayPlayer({
         <div className="absolute top-2.5 left-2.5 right-2.5 z-10 flex items-center justify-between gap-2 pointer-events-none">
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#202629]/90 border border-[#394144] text-[11px] font-semibold text-[#9eb5aa]">
             <Globe size={13} />
-            <span className="hidden min-[380px]:inline">Glisser pour orienter</span>
+            <span className="hidden min-[380px]:inline">
+              {t('smartCube.replay.dragToRotate', 'Glisser pour orienter')}
+            </span>
           </span>
           <div className="flex items-center gap-1.5">
             <span className="px-2.5 py-1 rounded-full bg-[#202629]/90 border border-[#394144] font-mono tabular-nums text-[11px] font-bold text-[#f0f1ed]">
@@ -555,7 +559,10 @@ export function SolveReplayPlayer({
                     activeSegmentKey === seg.key ? 'opacity-100' : 'opacity-70 hover:opacity-100'
                   } ${focusClass}`}
                   title={`${seg.label} (${count})`}
-                  aria-label={`Aller à ${seg.label}`}
+                  aria-label={t('smartCube.replay.jumpToSegment', {
+                    label: seg.label,
+                    defaultValue: `Aller à ${seg.label}`
+                  })}
                 />
               );
             })}
@@ -568,7 +575,7 @@ export function SolveReplayPlayer({
           max={steps.length}
           value={stepIndex}
           onChange={e => seekToStep(Number(e.target.value), true)}
-          aria-label="Position de la lecture"
+          aria-label={t('smartCube.replay.seekLabel', 'Position de la lecture')}
           className={`w-full accent-[#9eb5aa] cursor-pointer h-6 ${focusClass}`}
         />
 
@@ -602,11 +609,11 @@ export function SolveReplayPlayer({
           onClick={() => seekToStep(0, true)}
           disabled={stepIndex === 0 && !activeAnim}
           className={`min-h-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
-          title="Début"
-          aria-label="Début"
+          title={t('smartCube.replay.start', 'Début')}
+          aria-label={t('smartCube.replay.start', 'Début')}
         >
           <ArrowLeftBox size={16} />
-          <span className="hidden sm:inline">Début</span>
+          <span className="hidden sm:inline">{t('smartCube.replay.start', 'Début')}</span>
         </button>
 
         <button
@@ -614,8 +621,8 @@ export function SolveReplayPlayer({
           onClick={triggerStepBackward}
           disabled={stepIndex <= 0}
           className={`min-h-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
-          title="Précédent (-1)"
-          aria-label="Mouvement précédent"
+          title={t('smartCube.replay.prevTitle', 'Précédent (-1)')}
+          aria-label={t('smartCube.replay.prevAria', 'Mouvement précédent')}
         >
           <ChevronLeft size={16} />
           <span>-1</span>
@@ -625,11 +632,19 @@ export function SolveReplayPlayer({
           type="button"
           onClick={handlePlayPause}
           className={`min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#9eb5aa] border border-[#b9c9bf] hover:bg-[#b9c9bf] text-xs font-bold text-[#1b2023] cursor-pointer ${focusClass}`}
-          aria-label={isPlaying ? 'Pause' : 'Lecture'}
+          aria-label={
+            isPlaying
+              ? t('smartCube.replay.pause', 'Pause')
+              : t('smartCube.replay.play', 'Lecture')
+          }
         >
           {isPlaying ? <Pause size={16} /> : <Play size={16} />}
           <span className="hidden min-[400px]:inline">
-            {isPlaying ? 'Pause' : stepIndex >= steps.length ? 'Rejouer' : 'Lire'}
+            {isPlaying
+              ? t('smartCube.replay.pause', 'Pause')
+              : stepIndex >= steps.length
+              ? t('smartCube.replay.replay', 'Rejouer')
+              : t('smartCube.replay.playAction', 'Lire')}
           </span>
         </button>
 
@@ -641,8 +656,8 @@ export function SolveReplayPlayer({
           }}
           disabled={stepIndex >= steps.length}
           className={`min-h-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
-          title="Suivant (+1)"
-          aria-label="Mouvement suivant"
+          title={t('smartCube.replay.nextTitle', 'Suivant (+1)')}
+          aria-label={t('smartCube.replay.nextAria', 'Mouvement suivant')}
         >
           <span>+1</span>
           <ChevronRight size={16} />
@@ -653,10 +668,10 @@ export function SolveReplayPlayer({
           onClick={() => seekToStep(steps.length, true)}
           disabled={stepIndex >= steps.length && !activeAnim}
           className={`min-h-[44px] inline-flex items-center justify-center gap-1 rounded-lg bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
-          title="Fin"
-          aria-label="Fin"
+          title={t('smartCube.replay.end', 'Fin')}
+          aria-label={t('smartCube.replay.end', 'Fin')}
         >
-          <span className="hidden sm:inline">Fin</span>
+          <span className="hidden sm:inline">{t('smartCube.replay.end', 'Fin')}</span>
           <ArrowRightBox size={16} />
         </button>
       </div>
@@ -686,7 +701,11 @@ export function SolveReplayPlayer({
           className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#9eb5aa] cursor-pointer ${focusClass}`}
         >
           <Clock size={14} />
-          <span>{timingMode === 'realtime' ? 'Temps réel' : 'Uniforme'}</span>
+          <span>
+            {timingMode === 'realtime'
+              ? t('smartCube.replay.timingRealtime', 'Temps réel')
+              : t('smartCube.replay.timingUniform', 'Uniforme')}
+          </span>
         </button>
       </div>
 
@@ -694,9 +713,9 @@ export function SolveReplayPlayer({
         <div className="hidden sm:flex flex-wrap items-center gap-3 text-[11px] text-[#94a3b8] pt-1 border-t border-[#394144]/60">
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-[#1b2023] border border-[#394144] font-mono text-[10px] text-[#cbd5e1]">
-              Espace
+              {t('smartCube.replay.shortcutSpaceKey', 'Espace')}
             </kbd>{' '}
-            Lecture / Pause
+            {t('smartCube.replay.shortcutPlayPause', 'Lecture / Pause')}
           </span>
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-[#1b2023] border border-[#394144] font-mono text-[10px] text-[#cbd5e1]">
@@ -706,9 +725,9 @@ export function SolveReplayPlayer({
           </span>
           <span>
             <kbd className="px-1.5 py-0.5 rounded bg-[#1b2023] border border-[#394144] font-mono text-[10px] text-[#cbd5e1]">
-              Début / Fin
+              {t('smartCube.replay.shortcutHomeEndKey', 'Début / Fin')}
             </kbd>{' '}
-            Aller aux extrémités
+            {t('smartCube.replay.shortcutHomeEndDesc', 'Aller aux extrémités')}
           </span>
         </div>
       )}
@@ -719,7 +738,7 @@ export function SolveReplayPlayer({
     <div className="rounded-xl bg-[#202629] border border-[#394144] p-3 sm:p-4 flex flex-col gap-2.5 text-[#f0f1ed]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-[#9eb5aa]">
-          Reconstruction CFOP
+          {t('smartCube.replay.reconstructionTitle', 'Reconstruction CFOP')}
         </span>
         <button
           type="button"
@@ -728,7 +747,11 @@ export function SolveReplayPlayer({
           className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
         >
           {copied ? <Check size={14} /> : <Paper size={14} />}
-          <span>{copied ? 'Copié' : 'Copier'}</span>
+          <span>
+            {copied
+              ? t('smartCube.replay.copied', 'Copié')
+              : t('smartCube.replay.copy', 'Copier')}
+          </span>
         </button>
       </div>
 

@@ -18,7 +18,7 @@ const TEXTS = {
     },
     play: {
       title: 'Simulateurs de Rubik’s Cube en 3D',
-      description: 'Choisissez un simulateur de 2×2 à 5×5 ou utilisez le chronomètre de speedcubing avec mélanges WCA.'
+      description: 'Choisissez un simulateur de 2×2 à 5×5 ou utilisez le chronomètre de speedcubing avec scrambles random-state.'
     },
     'game.2x2': {
       title: 'Simulateur de Rubik’s Cube 2×2 en ligne',
@@ -34,7 +34,7 @@ const TEXTS = {
     },
     'game.5x5': {
       title: 'Simulateur de Rubik’s Cube 5×5 en ligne',
-      description: 'Résolvez un cube 5×5 en 3D avec les mouvements de tranches, un mélange WCA et un chronomètre.'
+      description: 'Résolvez un cube 5×5 en 3D avec les mouvements de tranches, un scramble random-state et un chronomètre.'
     },
     smartCube: {
       title: 'Smart Cube GAN – Suivi 3D et chronométrage',
@@ -45,8 +45,8 @@ const TEXTS = {
       description: 'Consultez une résolution Smart Cube en 3D, avec ses étapes CFOP, ses temps F2L et sa séquence de mouvements.'
     },
     timer: {
-      title: 'Chronomètre de speedcubing avec mélanges WCA',
-      description: 'Chronomètre avec mélanges WCA, inspection de 15 secondes, moyennes ao5 et ao12 et export csTimer pour 2×2, 3×3 et 4×4.'
+      title: 'Chronomètre de speedcubing avec scrambles random-state',
+      description: 'Chronomètre avec scrambles random-state, inspection de 15 secondes, moyennes ao5 et ao12 et export csTimer pour 2×2 à 5×5.'
     },
     settings: {
       title: 'Paramètres du cube',
@@ -206,7 +206,7 @@ const TEXTS = {
     },
     play: {
       title: "3D Rubik's Cube simulators",
-      description: "Choose a 2x2 to 5x5 simulator or use the speedcubing timer with WCA scrambles."
+      description: "Choose a 2x2 to 5x5 simulator or use the speedcubing timer with random-state scrambles."
     },
     'game.2x2': {
       title: "Online 2x2 Rubik's Cube Simulator",
@@ -222,7 +222,7 @@ const TEXTS = {
     },
     'game.5x5': {
       title: "Online 5x5 Rubik's Cube simulator",
-      description: "Solve a 5x5 cube in 3D with wide moves, WCA scrambles, and a timer."
+      description: "Solve a 5x5 cube in 3D with wide moves, random-state scrambles, and a timer."
     },
     smartCube: {
       title: 'GAN Smart Cube – 3D tracking and timer',
@@ -233,8 +233,8 @@ const TEXTS = {
       description: 'Review a Smart Cube solve in 3D, including its CFOP stages, F2L splits, and move sequence.'
     },
     timer: {
-      title: 'Speedcubing timer with WCA scrambles',
-      description: 'Timer with WCA scrambles, 15-second inspection, ao5 and ao12 averages, and csTimer export for 2x2, 3x3, and 4x4.'
+      title: 'Speedcubing timer with random-state scrambles',
+      description: 'Timer with random-state scrambles, 15-second inspection, ao5 and ao12 averages, and csTimer export for 2x2 to 5x5.'
     },
     settings: {
       title: 'Cube Settings',

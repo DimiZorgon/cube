@@ -4,7 +4,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Clock } from '@getpapillon/papicons';
-import { MiniCube } from '../components/MiniCube';
+import { DeferredMiniCube } from '../components/DeferredMiniCube';
 import { PUZZLES, paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
 
@@ -42,7 +42,7 @@ export function PlayMenuPage() {
       <nav className="main-menu-buttons">
         {PUZZLES.map(size => (
           <Link key={size} className="menu-btn cube-select-card" to={paths.game(size)}>
-            <MiniCube size={Number(size[0])} />
+            <DeferredMiniCube size={Number(size[0])} />
             <div className="menu-card-Meta">
               <span className="menu-card-title">{t(`app.play.${size}.title`)}</span>
               <span className="menu-card-sub">{t(`app.play.${size}.description`)}</span>

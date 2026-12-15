@@ -1,18 +1,18 @@
 # Cube Studio
 
-> Interactive 3D Rubik's Cube web application (2x2, 3x3, 4x4, 5x5) with WCA speed timer, GAN Smart Cube Web Bluetooth support (CFOP phase analysis, F2L 1-4 breakdown, 3D solve replay, CSV/JSON/csTimer exports), and interactive algorithm guides in French and English.
+> Interactive 3D Rubik's Cube web application (2x2 to 5x5) with a speed timer using cubing.js random-state scrambles, GAN Smart Cube Web Bluetooth support (CFOP phase analysis, F2L 1-4 breakdown, 3D solve replay, CSV/JSON/csTimer exports), and interactive algorithm guides in French and English. Cube Studio is not affiliated with or certified by the WCA.
 
 ## Play & Simulators
 
 - [Home (FR)](https://cube.noullez.com/): Main hub for 3D simulators, algorithm guides, and settings
 - [Home (EN)](https://cube.noullez.com/en/): English version of Cube Studio
-- [Play Menu](https://cube.noullez.com/play): Choose between 2x2, 3x3, 4x4, 5x5, Smart Cube, and WCA Timer
+- [Play Menu](https://cube.noullez.com/play): Choose between 2x2, 3x3, 4x4, 5x5, Smart Cube, and speed timer
 - [2x2 Simulator](https://cube.noullez.com/play/2x2): Interactive 3D 2x2 cube with solve history and HTM/STM metrics
 - [3x3 Simulator](https://cube.noullez.com/play/3x3): Interactive 3D 3x3 cube with solve history and HTM/STM metrics
 - [4x4 Simulator](https://cube.noullez.com/play/4x4): Interactive 3D 4x4 cube with wide moves and parity support
 - [5x5 Simulator](https://cube.noullez.com/play/5x5): Interactive 3D 5x5 Professor's Cube simulator
-- [Smart Cube (GAN Bluetooth)](https://cube.noullez.com/play/smart-cube): Real-time 3D sync, guided WCA scramble, CFOP splits, regrips, and 3D replay
-- [WCA Speed Timer](https://cube.noullez.com/timer): csTimer-style speed timer with Mo3, Ao5, Ao12, Ao50, Ao100, and 2D scramble preview
+- [Smart Cube (GAN Bluetooth)](https://cube.noullez.com/play/smart-cube): Real-time 3D sync, guided random-state scramble, CFOP splits, regrips, and 3D replay
+- [Speed Timer](https://cube.noullez.com/timer): csTimer-style speed timer with random-state scrambles, Mo3, Ao5, Ao12, Ao50, Ao100, and 2D scramble preview
 
 ## Algorithm Guides
 

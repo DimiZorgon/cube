@@ -7,6 +7,12 @@ import { localizedPath } from '../../routes/routeConfig.js';
 
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+const MAX_ENCODED_PAYLOAD_LENGTH = 90000;
+const MAX_REPLAY_PAYLOAD_BYTES = 64 * 1024;
+const MAX_REPLAY_MOVES = 1000;
+const MAX_SCRAMBLE_LENGTH = 512;
+const MAX_SOLVE_DURATION_MS = 24 * 60 * 60 * 1000;
+const MOVE_NOTATION = /^(?:[2-5]?[URFDLB](?:w)?|[urfdlb]|[MESxyz])(?:2|')?$/;
 
 function bytesToBase64Url(bytes) {
   let binary = '';
@@ -44,8 +50,31 @@ async function decompressDeflateRaw(bytes) {
     throw new Error('DecompressionStream is not supported in this environment.');
   }
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  const buf = await new Response(stream).arrayBuffer();
-  return new Uint8Array(buf);
+  const reader = stream.getReader();
+  const chunks = [];
+  let totalLength = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      totalLength += value.length;
+      if (totalLength > MAX_REPLAY_PAYLOAD_BYTES) {
+        throw new Error('Replay payload exceeds the allowed size.');
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    await reader.cancel().catch(() => {});
+    throw error;
+  }
+
+  const output = new Uint8Array(totalLength);
+  let offset = 0;
+  for (const chunk of chunks) {
+    output.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return output;
 }
 
 function extractMovesAndDeltas(solve) {
@@ -99,8 +128,19 @@ export async function encodeReplayPayload(solve) {
   if (moves.length === 0) {
     throw new Error('Aucun mouvement à encoder pour ce replay.');
   }
+  if (
+    moves.length > MAX_REPLAY_MOVES ||
+    moves.some(move => !MOVE_NOTATION.test(move)) ||
+    String(solve.scramble || '').length > MAX_SCRAMBLE_LENGTH
+  ) {
+    throw new Error('Les données du replay dépassent les limites autorisées.');
+  }
 
-  const elapsedMs = Math.max(1, Math.round(Number(solve.elapsedMs ?? solve.timeMs) || 0));
+  const rawElapsedMs = Number(solve.elapsedMs ?? solve.timeMs);
+  const elapsedMs = Math.round(rawElapsedMs);
+  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0 || elapsedMs > MAX_SOLVE_DURATION_MS) {
+    throw new Error('Durée de résolution invalide pour le partage.');
+  }
   const penalty = solve.penalty === '+2' || solve.penalty === 'dnf' ? solve.penalty : (solve.isDnf ? 'dnf' : 'none');
   const timestamp = Number(solve.timestamp ?? solve.date) || Date.now();
 
@@ -121,6 +161,9 @@ export async function encodeReplayPayload(solve) {
   }
 
   const rawBytes = textEncoder.encode(JSON.stringify(payload));
+  if (rawBytes.length > MAX_REPLAY_PAYLOAD_BYTES) {
+    throw new Error('Replay payload exceeds the allowed size.');
+  }
   const { compressed, bytes } = await compressDeflateRaw(rawBytes);
   const b64 = bytesToBase64Url(bytes);
   return compressed ? b64 : `u.${b64}`;
@@ -136,10 +179,16 @@ export async function decodeReplayPayload(encoded) {
   }
 
   const token = encoded.trim();
+  if (token.length > MAX_ENCODED_PAYLOAD_LENGTH) {
+    throw new Error('Replay payload exceeds the allowed size.');
+  }
   let jsonStr;
 
   if (token.startsWith('u.')) {
     const rawBytes = base64UrlToBytes(token.slice(2));
+    if (rawBytes.length > MAX_REPLAY_PAYLOAD_BYTES) {
+      throw new Error('Replay payload exceeds the allowed size.');
+    }
     jsonStr = textDecoder.decode(rawBytes);
   } else {
     const compressedBytes = base64UrlToBytes(token);
@@ -156,20 +205,34 @@ export async function decodeReplayPayload(encoded) {
   if (movesArr.length === 0) {
     throw new Error('Séquence de mouvements vide.');
   }
+  if (movesArr.length > MAX_REPLAY_MOVES || movesArr.some(move => !MOVE_NOTATION.test(move))) {
+    throw new Error('Séquence de mouvements invalide ou trop longue.');
+  }
 
   const scramble = typeof payload.s === 'string' ? payload.s.trim() : '';
-  const elapsedMs = Math.max(1, Math.round(Number(payload.e) || 1));
+  if (scramble.length > MAX_SCRAMBLE_LENGTH || /[^\s]/.test(scramble) && scramble.split(/\s+/).some(move => !MOVE_NOTATION.test(move))) {
+    throw new Error('Mélange de replay invalide.');
+  }
+  const elapsedMs = Number(payload.e);
+  if (!Number.isFinite(elapsedMs) || elapsedMs <= 0 || elapsedMs > MAX_SOLVE_DURATION_MS) {
+    throw new Error('Durée de résolution invalide.');
+  }
+  const roundedElapsedMs = Math.round(elapsedMs);
   const penalty = payload.p === '+2' || payload.p === 'dnf' ? payload.p : 'none';
   const baseTs = Number(payload.d) || Date.now();
   const hasDeltas = Array.isArray(payload.t) && payload.t.length === movesArr.length;
-  const fallbackStep = movesArr.length > 1 ? Math.round(elapsedMs / movesArr.length) : elapsedMs;
+  const fallbackStep = movesArr.length > 1 ? Math.round(roundedElapsedMs / movesArr.length) : roundedElapsedMs;
 
   const moveTimings = [];
   let runningRelMs = 0;
 
   for (let i = 0; i < movesArr.length; i++) {
+    const rawStepTime = hasDeltas ? Number(payload.t[i]) : null;
+    if (hasDeltas && (!Number.isFinite(rawStepTime) || rawStepTime < 0 || rawStepTime > MAX_SOLVE_DURATION_MS)) {
+      throw new Error('Chronométrage de replay invalide.');
+    }
     const stepTime = hasDeltas
-      ? Math.max(0, Math.round(Number(payload.t[i]) || 0))
+      ? Math.round(rawStepTime)
       : (i === 0 ? 0 : fallbackStep);
 
     runningRelMs = i === 0 ? stepTime : runningRelMs + stepTime;
@@ -204,7 +267,7 @@ export async function decodeReplayPayload(encoded) {
     const entry = moveTimings[i];
     sim.applyMove(entry.move);
     const isLast = i === moveTimings.length - 1;
-    const stepElapsed = isLast ? Math.max(entry.relMs, elapsedMs) : entry.relMs;
+    const stepElapsed = isLast ? Math.max(entry.relMs, roundedElapsedMs) : entry.relMs;
 
     phaseState = advanceSolvePhases({
       currentPhase: phaseState.currentPhase,
@@ -230,7 +293,7 @@ export async function decodeReplayPayload(encoded) {
     phaseState = advanceSolvePhases({
       currentPhase: phaseState.currentPhase,
       facelets: sim.getFaceletString(),
-      elapsedMs: Math.max(runningRelMs, elapsedMs),
+      elapsedMs: Math.max(runningRelMs, roundedElapsedMs),
       currentMoveCount: moveTimings.length,
       lastPhaseSplitMs: phaseState.lastPhaseSplitMs,
       lastPhaseMoves: phaseState.lastPhaseMoves,
@@ -243,21 +306,21 @@ export async function decodeReplayPayload(encoded) {
       lastF2LSplitMs: phaseState.lastF2LSplitMs,
       lastF2LMoves: phaseState.lastF2LMoves,
       moveHistory: moveTimings,
-      timestamp: baseTs + elapsedMs
+      timestamp: baseTs + roundedElapsedMs
     });
   }
 
   const pauses = analyzeSolvePauses(moveTimings, phaseState.phaseSplits);
   const regrips = detectRegrips(moveTimings, [], phaseState.phaseSplits);
-  const tps = safeTps(moveTimings.length, elapsedMs);
+  const tps = safeTps(moveTimings.length, roundedElapsedMs);
 
   return {
     id: `shared-${baseTs}-${moveTimings.length}`,
     solveNumber: typeof payload.n === 'number' && Number.isInteger(payload.n) && payload.n > 0 ? payload.n : null,
     timestamp: baseTs,
     date: baseTs,
-    elapsedMs,
-    timeMs: elapsedMs,
+    elapsedMs: roundedElapsedMs,
+    timeMs: roundedElapsedMs,
     moveCount: moveTimings.length,
     tps,
     scramble,

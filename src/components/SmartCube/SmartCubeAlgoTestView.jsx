@@ -20,6 +20,7 @@ import {
   processScrambleTurn
 } from '../../store/useSmartCubeStore';
 import { ganBleDriver as defaultGanBleDriver } from '../../utils/smartCube/ganBleDriver';
+import { loadCachedMac } from '../../utils/smartCube/macAddressUtils';
 import { createCaseCubies, invertAlgo, mapPhysicalToLogicalAlgoMove, mapRelativeGyroToYellowTopOrientation } from '../../utils/algoParser';
 import {
   CubeStateSimulator,
@@ -189,6 +190,7 @@ export function SmartCubeAlgoTestView({
   const openMacModal = useSmartCubeStore(state => state.openMacModal);
   const closeMacModal = useSmartCubeStore(state => state.closeMacModal);
   const setMacAddress = useSmartCubeStore(state => state.setMacAddress);
+  const clearMac = useSmartCubeStore(state => state.clearMac);
   const macAddress = useSmartCubeStore(state => state.macAddress);
 
   const lastLiveGyroRef = useRef(null);
@@ -547,7 +549,7 @@ export function SmartCubeAlgoTestView({
       if (!macAddress) {
         openMacModal();
       } else {
-        connect();
+        void connect().catch(() => {});
       }
     }
   };
@@ -842,7 +844,7 @@ export function SmartCubeAlgoTestView({
               </div>
               {timerState === 'solving' && moveCount > 0 && (
                 <span className="text-xs font-mono font-bold text-slate-400">
-                  {moveCount} {moveCount === 1 ? 'coup' : 'coups'}
+                  {moveCount} {t(moveCount === 1 ? 'smartCube.algoTest.moveSingular' : 'smartCube.algoTest.movePlural')}
                 </span>
               )}
             </div>
@@ -879,11 +881,14 @@ export function SmartCubeAlgoTestView({
       {/* MAC Address Modal (if user connects for the first time) */}
       <MacAddressModal
         isOpen={isMacModalOpen}
+        initialMac={macAddress ?? (loadCachedMac() || '')}
         onClose={closeMacModal}
         onSaveAndConnect={(mac, remember) => {
+          if (!remember) clearMac();
           setMacAddress(mac, remember);
-          connect(null, mac);
+          void connect(null, mac).catch(() => {});
         }}
+        onForget={clearMac}
       />
     </div>
   );

@@ -11,7 +11,7 @@
       "displayName": "Cube Studio Documentation & Sitemap",
       "type": "text/markdown",
       "url": "https://cube.noullez.com/llms.txt",
-      "description": "Overview and links to all Cube Studio 3D Rubik's Cube simulators, Smart Cube tools, WCA timer, and algorithm guides (FR/EN).",
+      "description": "Overview and links to all Cube Studio 3D Rubik's Cube simulators, Smart Cube tools, speed timer, and algorithm guides (FR/EN).",
       "representativeQueries": [
         "3D Rubik's Cube simulator 2x2 3x3 4x4 5x5",
         "CFOP OLL PLL F2L algorithms guide",

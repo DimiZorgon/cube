@@ -1,0 +1,8 @@
+Third-party software notices
+
+cubing.js 0.55.0
+Copyright (c) js.cubing.net contributors
+Licensed under the Mozilla Public License 2.0 (MPL-2.0).
+License text: https://www.mozilla.org/en-US/MPL/2.0/
+Source code: https://github.com/cubing/cubing.js/tree/v0.55.0
+

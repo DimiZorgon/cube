@@ -62,7 +62,7 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
     ctx.fillStyle = '#ffffff';
     ctx.font = '600 13px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${puzzle} WCA`, width - 85, 45);
+    ctx.fillText(`${puzzle}`, width - 85, 45);
     ctx.textAlign = 'left';
 
     // Ligne séparatrice
@@ -245,7 +245,7 @@ export function PbCardModal({ isOpen, onClose, puzzle, stats, latestSolve }) {
           <div className="pb-card-visual">
             <div className="pb-card-visual-top">
               <span className="pb-card-brand">CUBE STUDIO</span>
-              <span className="pb-card-badge">{puzzle} WCA</span>
+              <span className="pb-card-badge">{puzzle}</span>
             </div>
 
             <div className="pb-card-main-stat">

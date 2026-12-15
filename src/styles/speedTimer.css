@@ -395,7 +395,54 @@
   justify-content: center;
 }
 
-.cstimer-wca-badge {
+.cstimer-storage-alert {
+  margin-top: 0.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #9f3c45;
+  border-radius: 6px;
+  background: #2b2123;
+  color: #fecaca;
+  font-size: 0.78rem;
+}
+
+.cstimer-scramble-error {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid #9f3c45;
+  border-radius: 6px;
+  background: #2b2123;
+  color: #fecaca;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.cstimer-retry-btn {
+  background: #252b2e;
+  color: #f8fafc;
+  border: 1px solid #9eb5aa;
+  border-radius: 5px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+
+.cstimer-retry-btn:hover:not(:disabled) {
+  background: #303a37;
+  border-color: #b9c9bf;
+}
+
+.cstimer-retry-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cstimer-scramble-source-badge {
   background: #303a37;
   color: #b9c9bf;
   border: 1px solid #4b5a53;
@@ -622,7 +669,7 @@
   }
 
   .cstimer-desktop-only-btn,
-  .cstimer-wca-badge,
+  .cstimer-scramble-source-badge,
   .cstimer-net-preview-box {
     display: none !important;
   }

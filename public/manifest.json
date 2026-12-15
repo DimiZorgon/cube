@@ -1,7 +1,7 @@
 {
   "name": "Cube Studio - Simulateur 3D et Algorithmes",
   "short_name": "Cube Studio",
-  "description": "Simulateur de Rubik's cube 3D interactif, chronomètre WCA et guides d'apprentissage complets.",
+  "description": "Simulateur de Rubik's cube 3D interactif, chronomètre de speedcubing et guides d'apprentissage.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

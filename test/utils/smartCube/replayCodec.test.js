@@ -43,6 +43,22 @@ describe('replayCodec', () => {
 
     await expect(encodeReplayPayload(null)).rejects.toThrow();
     await expect(encodeReplayPayload({ elapsedMs: 500, moves: [] })).rejects.toThrow();
+    await expect(encodeReplayPayload({ elapsedMs: 0.4, moves: ['R'] })).rejects.toThrow(
+      /Durée de résolution invalide/
+    );
     await expect(decodeReplayPayload('')).rejects.toThrow();
+  });
+
+  it('refuse les séquences excessives et les notations de mouvement invalides', async () => {
+    const oversizedMoves = Array.from({ length: 1001 }, () => 'R').join(' ');
+    const payload = btoa(JSON.stringify({ v: 1, m: oversizedMoves, e: 1000 }))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=+$/, '');
+
+    await expect(decodeReplayPayload(`u.${payload}`)).rejects.toThrow(/trop longue/);
+    await expect(
+      encodeReplayPayload({ elapsedMs: 1000, moves: ['not-a-move'] })
+    ).rejects.toThrow(/limites autorisées/);
   });
 });

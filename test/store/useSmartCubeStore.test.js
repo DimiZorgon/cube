@@ -30,7 +30,7 @@ describe('useSmartCubeStore', () => {
     });
   });
 
-  it('expose les constantes CFOP et les helpers de scramble', () => {
+  it('expose les constantes CFOP et les helpers de scramble', async () => {
     expect(CFOP_PHASE_ORDER).toEqual(['cross', 'f2l', 'oll', 'pll']);
     expect(CFOP_PHASE_NAMES.cross).toBe('Cross');
     expect(PAUSE_THRESHOLD_MS).toBe(450);
@@ -46,8 +46,8 @@ describe('useSmartCubeStore', () => {
     const tracking = buildScrambleTracking(['R', 'U'], 2);
     expect(tracking.isComplete).toBe(true);
 
-    const rnd = generateRandomScramble();
-    expect(rnd.split(' ')).toHaveLength(20);
+    const rnd = await generateRandomScramble();
+    expect(rnd).toMatch(/\S/);
   });
 
   it('suit l avancement et les erreurs du scramble via processScrambleTurn', () => {

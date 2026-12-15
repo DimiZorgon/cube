@@ -73,4 +73,75 @@ describe('Intégration Cube + useCubeStore', () => {
     expect(onMove).toHaveBeenCalledTimes(1);
     expect(onMove).toHaveBeenCalledWith('r');
   });
+
+  it('annule le mouvement si le pointeur quitte le bouton avant le relâchement', () => {
+    const onMove = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MoveButton label="R" onMove={onMove} />
+      </I18nextProvider>
+    );
+
+    const btnR = screen.getByRole('button', { name: /R/i });
+    fireEvent.pointerDown(btnR);
+    fireEvent.pointerLeave(btnR);
+    fireEvent.pointerUp(btnR);
+
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it('active un mouvement au clavier', () => {
+    const onMove = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MoveButton label="R" onMove={onMove} />
+      </I18nextProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /R/i }));
+    expect(onMove).toHaveBeenCalledWith('R');
+  });
+
+  it('n avale pas le clic suivant après un pointerdown/pointerup sans clic synthétique', () => {
+    const onMove = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MoveButton label="R" onMove={onMove} />
+      </I18nextProvider>
+    );
+
+    const btnR = screen.getByRole('button', { name: /R/i });
+    // 1) Geste pointerdown/pointerup sans événement click synthétique
+    fireEvent.pointerDown(btnR);
+    fireEvent.pointerUp(btnR);
+    expect(onMove).toHaveBeenCalledTimes(1);
+
+    // 2) Nouveau geste propre (pointerdown suivi d'un clic) : ne doit pas être avalé
+    fireEvent.pointerDown(btnR);
+    fireEvent.click(btnR, { detail: 1 });
+    expect(onMove).toHaveBeenCalledTimes(2);
+    expect(onMove).toHaveBeenNthCalledWith(1, 'R');
+    expect(onMove).toHaveBeenNthCalledWith(2, 'R');
+  });
+
+  it('ne déclenche qu un seul mouvement sur un tap complet pointerdown -> pointerup -> click', () => {
+    const onMove = vi.fn();
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MoveButton label="R" onMove={onMove} />
+      </I18nextProvider>
+    );
+
+    const btnR = screen.getByRole('button', { name: /R/i });
+    fireEvent.pointerDown(btnR);
+    fireEvent.pointerUp(btnR);
+    fireEvent.click(btnR, { detail: 1 });
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+    expect(onMove).toHaveBeenCalledWith('R');
+  });
 });

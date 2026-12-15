@@ -3,7 +3,7 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Play, Bookmark, Gears } from '@getpapillon/papicons';
-import { MiniCube } from '../components/MiniCube';
+import { DeferredMiniCube } from '../components/DeferredMiniCube';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
@@ -24,7 +24,7 @@ export function HomePage() {
       <nav className="main-menu-buttons">
         <Link className="menu-btn primary-pole-card" to={paths.play()}>
           <div className="pole-preview-wrapper">
-            <MiniCube size={3} />
+            <DeferredMiniCube size={3} />
           </div>
           <div className="pole-card-footer">
             <div className="pole-icon-badge">

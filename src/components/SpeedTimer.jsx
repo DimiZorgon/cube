@@ -19,7 +19,7 @@ import { createCaseCubies, getStickerColor } from '../utils/algoParser';
 import { playTimerBeep } from '../utils/audioSystem';
 import { PbCardModal } from './PbCardModal';
 import { formatTimerValue } from '../utils/timerUtils';
-import { PUZZLE_TYPES, generateWcaScramble } from '../utils/scrambleGenerator';
+import { PUZZLE_TYPES, generateRandomStateScramble } from '../utils/scrambleGenerator';
 
 const STORAGE_KEY = 'rubiks_cstimer_sessions_v1';
 
@@ -72,7 +72,7 @@ function ScrambleNetPreview({ size, scramble }) {
 
   const outer = (size - 1) / 2;
   const coords = Array.from({ length: size }, (_, i) => i - outer);
-  const cell = size === 4 ? 11 : size === 2 ? 20 : 14;
+  const cell = size === 5 ? 9 : size === 4 ? 11 : size === 2 ? 20 : 14;
   const facePx = size * cell;
   const gap = 4;
 
@@ -153,23 +153,40 @@ export function SpeedTimer({ onBack }) {
   const [isPbModalOpen, setIsPbModalOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
-  // Historique des mélanges pour supporter "last / next scramble" comme sur csTimer
-  const [scrambleHistory, setScrambleHistory] = useState(() => [generateWcaScramble('3x3x3')]);
-  const [scrambleIdx, setScrambleIdx] = useState(0);
-  const currentScramble = scrambleHistory[scrambleIdx] || '';
-
-  // Sessions sauvegardées dans localStorage
-  const [allSessions, setAllSessions] = useState(() => {
+  const [sessionLoadResult] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
-      return saved;
-    } catch {
-      return {};
+      return { sessions: JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'), error: false };
+    } catch (error) {
+      console.error('Unable to read timer sessions from local storage:', error);
+      return { sessions: {}, error: true };
     }
   });
+  // Historique des mélanges pour supporter "last / next scramble" comme sur csTimer
+  const [scrambleState, setScrambleState] = useState({ history: [], index: 0 });
+  const scrambleHistory = scrambleState.history;
+  const scrambleIdx = scrambleState.index;
+  const currentScramble = scrambleHistory[scrambleIdx] || '';
+  const [isScrambleLoading, setIsScrambleLoading] = useState(true);
+  const [hasScrambleError, setHasScrambleError] = useState(false);
+  const scrambleRequestIdRef = useRef(0);
+
+  // Sessions sauvegardées dans localStorage
+  const [allSessions, setAllSessions] = useState(sessionLoadResult.sessions);
+  const [sessionStorageError, setSessionStorageError] = useState(sessionLoadResult.error);
+  const hasMountedSessionsRef = useRef(false);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(allSessions));
+    if (!hasMountedSessionsRef.current) {
+      hasMountedSessionsRef.current = true;
+      return;
+    }
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(allSessions));
+      setSessionStorageError(false);
+    } catch (error) {
+      console.error('Unable to save timer sessions to local storage:', error);
+      setSessionStorageError(true);
+    }
   }, [allSessions]);
 
   const sessionKey = `${puzzleId}_s${sessionId}`;
@@ -192,25 +209,55 @@ export function SpeedTimer({ onBack }) {
   const justStoppedRef = useRef(false);
   const activePointerIdRef = useRef(null);
 
-  const nextScramble = useCallback(
-    (targetPuzzle = puzzleId) => {
-      if (scrambleIdx < scrambleHistory.length - 1 && targetPuzzle === puzzleId) {
-        setScrambleIdx(idx => idx + 1);
+  const requestScramble = useCallback(async (targetPuzzle, replaceHistory = false) => {
+    const requestId = ++scrambleRequestIdRef.current;
+    setIsScrambleLoading(true);
+    setHasScrambleError(false);
+    try {
+      const scramble = await generateRandomStateScramble(targetPuzzle);
+      if (requestId !== scrambleRequestIdRef.current) return;
+      if (replaceHistory) {
+        setScrambleState({ history: [scramble], index: 0 });
       } else {
-        const newScr = generateWcaScramble(targetPuzzle);
-        setScrambleHistory(prev => [...prev, newScr]);
-        setScrambleIdx(scrambleHistory.length);
+        setScrambleState(prev => {
+          const nextHistory = [...prev.history, scramble];
+          return { history: nextHistory, index: nextHistory.length - 1 };
+        });
       }
-    },
-    [puzzleId, scrambleIdx, scrambleHistory.length]
-  );
+    } catch (error) {
+      console.error('Unable to generate a random-state timer scramble:', error);
+      if (requestId === scrambleRequestIdRef.current) {
+        setHasScrambleError(true);
+      }
+    } finally {
+      if (requestId === scrambleRequestIdRef.current) setIsScrambleLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void requestScramble('3x3x3', true);
+    return () => {
+      scrambleRequestIdRef.current += 1;
+    };
+  }, [requestScramble]);
+
+  const nextScramble = useCallback(() => {
+    if (isScrambleLoading) return;
+    if (scrambleIdx < scrambleHistory.length - 1) {
+      setScrambleState(prev => ({
+        ...prev,
+        index: Math.min(prev.history.length - 1, prev.index + 1)
+      }));
+      return;
+    }
+    void requestScramble(puzzleId);
+  }, [isScrambleLoading, puzzleId, requestScramble, scrambleIdx, scrambleHistory.length]);
 
   const handlePuzzleChange = newPuzzleId => {
     setPuzzleId(newPuzzleId);
-    const firstScr = generateWcaScramble(newPuzzleId);
-    setScrambleHistory([firstScr]);
-    setScrambleIdx(0);
+    setScrambleState({ history: [], index: 0 });
     setDisplayTime(0);
+    void requestScramble(newPuzzleId, true);
   };
 
   // Boucle de rafraîchissement haute précision pendant la résolution
@@ -248,12 +295,11 @@ export function SpeedTimer({ onBack }) {
     }));
 
     // Génère automatiquement le mélange suivant
-    const newScr = generateWcaScramble(puzzleId);
-    setScrambleHistory(prev => [...prev, newScr]);
-    setScrambleIdx(prev => prev + 1);
-  }, [currentScramble, puzzleId, sessionKey, updateTimerStatus]);
+    void requestScramble(puzzleId);
+  }, [currentScramble, puzzleId, requestScramble, sessionKey, updateTimerStatus]);
 
   const beginHold = useCallback(() => {
+    if (isScrambleLoading || !currentScramble) return;
     if (statusRef.current === 'running') {
       stopTimer();
       return;
@@ -272,7 +318,7 @@ export function SpeedTimer({ onBack }) {
         updateTimerStatus('ready');
       }
     }, 300);
-  }, [stopTimer, updateTimerStatus]);
+  }, [currentScramble, isScrambleLoading, stopTimer, updateTimerStatus]);
 
   const releaseHold = useCallback(() => {
     clearTimeout(holdTimeoutRef.current);
@@ -313,7 +359,7 @@ export function SpeedTimer({ onBack }) {
       if (isPbModalOpen) return;
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
 
-      if (statusRef.current === 'running') {
+      if (statusRef.current === 'running' && e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         stopTimer();
         return;
@@ -369,6 +415,7 @@ export function SpeedTimer({ onBack }) {
   };
 
   const clearCurrentSession = () => {
+    if (!window.confirm(t('timer.clearConfirm'))) return;
     setAllSessions(prev => ({
       ...prev,
       [sessionKey]: []
@@ -438,7 +485,8 @@ export function SpeedTimer({ onBack }) {
   const latestSolve = solves[0] || null;
 
   const handleCopyScramble = () => {
-    navigator.clipboard.writeText(currentScramble);
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText || !currentScramble) return;
+    navigator.clipboard?.writeText(currentScramble)?.catch(() => {});
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
@@ -709,10 +757,13 @@ export function SpeedTimer({ onBack }) {
               <ArrowLeft size={16} />
             </button>
 
-            <span className="cstimer-wca-badge">WCA</span>
+            <span className="cstimer-scramble-source-badge" title={t('timer.randomStateGenerator')}>
+              {t('timer.randomStateBadge')}
+            </span>
             <select
               className="cstimer-select"
               value={puzzleId}
+              disabled={isScrambleLoading || timerStatus !== 'idle'}
               onChange={e => handlePuzzleChange(e.target.value)}
             >
               {PUZZLE_TYPES.map(p => (
@@ -725,8 +776,10 @@ export function SpeedTimer({ onBack }) {
             <div className="cstimer-scramble-nav">
               <button
                 className="cstimer-nav-link"
-                disabled={scrambleIdx <= 0}
-                onClick={() => setScrambleIdx(i => Math.max(0, i - 1))}
+                disabled={scrambleIdx <= 0 || isScrambleLoading}
+                onClick={() =>
+                  setScrambleState(prev => ({ ...prev, index: Math.max(0, prev.index - 1) }))
+                }
                 title={t('timer.previousScramble')}
               >
                 <ChevronLeft size={15} />
@@ -736,6 +789,7 @@ export function SpeedTimer({ onBack }) {
               <button
                 className="cstimer-nav-link accent"
                 onClick={() => nextScramble()}
+                disabled={isScrambleLoading}
                 title={t('timer.nextScramble')}
               >
                 <span className="cstimer-nav-label">{t('timer.nextScramble')}</span>
@@ -746,6 +800,7 @@ export function SpeedTimer({ onBack }) {
             <button
               className="cstimer-mini-icon-btn"
               onClick={handleCopyScramble}
+              disabled={isScrambleLoading || !currentScramble}
               title={t('timer.copyScramble')}
             >
               {copied ? <Check size={15} /> : <Paper size={15} />}
@@ -770,7 +825,30 @@ export function SpeedTimer({ onBack }) {
             </button>
           </div>
 
-          <div className="cstimer-scramble-text">{currentScramble}</div>
+          <div className="cstimer-scramble-text" aria-busy={isScrambleLoading}>
+            {currentScramble || (isScrambleLoading ? t('timer.scrambleLoading') : '')}
+          </div>
+          {hasScrambleError && (
+            <div className="cstimer-scramble-error" role="alert" aria-live="assertive">
+              <span>{t('timer.scrambleError')}</span>
+              <button
+                type="button"
+                className="cstimer-retry-btn"
+                onClick={() => void requestScramble(puzzleId, true)}
+                disabled={isScrambleLoading}
+              >
+                {t('timer.retryScramble')}
+              </button>
+            </div>
+          )}
+          {sessionStorageError && (
+            <div className="cstimer-storage-alert" role="alert" aria-live="assertive">
+              {t('timer.storageError')}
+            </div>
+          )}
+          <div className="sr-only" role="status" aria-live="polite">
+            {isScrambleLoading ? t('timer.scrambleLoading') : ''}
+          </div>
         </header>
 
         {/* Zone interactive du chronomètre (Cliquer/Maintenir ou Barre Espace) */}

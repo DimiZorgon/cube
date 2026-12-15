@@ -1,15 +1,60 @@
 // src/components/SmartCube/MacAddressModal.jsx
-import { useState, useId } from 'react';
+import { useState, useId, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cross, Info, Check } from '@getpapillon/papicons';
 import { isValidMacAddress, formatMacAddress } from '../../utils/smartCube/macAddressUtils.js';
 
-export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndConnect }) {
+export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndConnect, onForget }) {
   const { t } = useTranslation();
   const inputId = useId();
+  const dialogRef = useRef(null);
+  const inputRef = useRef(null);
   const [macInput, setMacInput] = useState(initialMac);
-  const [remember, setRemember] = useState(true);
+  const [remember, setRemember] = useState(false);
   const [touched, setTouched] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setMacInput(initialMac || '');
+    setTouched(false);
+    setRemember(false);
+  }, [isOpen, initialMac]);
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const previousFocus = document.activeElement;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+
+      const focusable = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled])'
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    inputRef.current?.focus();
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+        previousFocus.focus();
+      }
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -33,7 +78,10 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
       aria-modal="true"
       aria-labelledby="mac-modal-title"
     >
-      <div className="relative w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-6 rounded-xl bg-[#202629] border border-[#394144] text-[#f0f1ed] flex flex-col gap-4">
+      <div
+        ref={dialogRef}
+        className="relative w-full max-w-md max-h-[calc(100dvh-1.5rem)] overflow-y-auto p-4 sm:p-6 rounded-xl bg-[#202629] border border-[#394144] text-[#f0f1ed] flex flex-col gap-4"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -85,6 +133,7 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
               <input
                 id={inputId}
                 type="text"
+                ref={inputRef}
                 value={macInput}
                 onChange={(e) => {
                   setMacInput(e.target.value.toUpperCase());
@@ -101,6 +150,8 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
                 autoFocus
                 autoComplete="off"
                 spellCheck="false"
+                aria-invalid={showError}
+                aria-describedby={showError ? `${inputId}-error` : undefined}
               />
               {isValid && (
                 <div className="absolute right-3 top-3 text-emerald-400 pointer-events-none">
@@ -109,7 +160,7 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
               )}
             </div>
             {showError && (
-              <span className="text-[11px] text-rose-400">
+              <span id={`${inputId}-error`} role="alert" className="text-[11px] text-rose-400">
                 {t('smartCube.macModal.errorInvalid', 'Format attendu : XX:XX:XX:XX:XX:XX ou 12 caractères hexadécimaux')}
               </span>
             )}
@@ -124,9 +175,24 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
             />
             <span>{t('smartCube.macModal.remember', 'Mémoriser cette adresse sur cet appareil')}</span>
           </label>
+          <p className="text-[11px] text-slate-400">
+            {t('smartCube.macModal.privacy', 'L’adresse reste sur cet appareil et ne sera pas synchronisée.')}
+          </p>
 
           {/* Buttons */}
           <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#394144]">
+            {initialMac && onForget && (
+              <button
+                type="button"
+                onClick={() => {
+                  onForget();
+                  setMacInput('');
+                }}
+                className="mr-auto px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#252b2e] border border-[#41494c] text-rose-300 hover:border-rose-500 transition-colors cursor-pointer"
+              >
+                {t('smartCube.macModal.forget', 'Oublier')}
+              </button>
+            )}
             <button
               type="button"
               onClick={onClose}

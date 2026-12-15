@@ -7,8 +7,44 @@ import { fileURLToPath } from 'node:url'
 // https://vite.dev/config/
 const rootDir = fileURLToPath(new URL('.', import.meta.url))
 
+function cubingWorkerFixPlugin() {
+  return {
+    name: 'cubing-worker-fix',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      const normalizedId = id.replace(/\\/g, '/')
+      if (!normalizedId.includes('/node_modules/cubing/')) return null
+
+      let updated = code
+      if (updated.includes('import.meta.resolve("./search-worker-entry.js")')) {
+        updated =
+          'import __cubingSearchWorkerUrl from "./search-worker-entry.js?worker&url";\n' +
+          updated.replace(
+            'import.meta.resolve("./search-worker-entry.js")',
+            '__cubingSearchWorkerUrl'
+          )
+      }
+      if (updated.includes('new URL("twsearch_wasm_bg.wasm", import.meta.url)')) {
+        updated = updated.replace(
+          'new URL("twsearch_wasm_bg.wasm", import.meta.url)',
+          'new URL(/* @vite-ignore */ "twsearch_wasm_bg.wasm", import.meta.url)'
+        )
+      }
+      return updated === code ? null : { code: updated, map: null }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [tailwindcss(), react()],
+  plugins: [tailwindcss(), react(), cubingWorkerFixPlugin()],
+  optimizeDeps: {
+    exclude: ['cubing'],
+  },
+  worker: {
+    format: 'es',
+    plugins: () => [cubingWorkerFixPlugin()],
+  },
   build: {
     rolldownOptions: {
       input: {

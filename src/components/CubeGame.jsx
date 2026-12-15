@@ -26,7 +26,7 @@ import { CameraMapper } from './CameraMapper';
 import { CustomLockControls } from './LockCamera';
 import { VirtualCubeHistoryModal } from './VirtualCubeHistoryModal';
 import { createCaseCubies, getMoveParams } from '../utils/algoParser';
-import { generateWcaScramble } from '../utils/scrambleGenerator';
+import { generateRandomStateScramble } from '../utils/scrambleGenerator';
 import { computeMoveMetrics, rotationToCanonicalMove } from '../utils/virtualMoveMetrics';
 import { safeTps } from '../utils/smartCube/wcaStats';
 import confetti from 'canvas-confetti';
@@ -43,6 +43,7 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
   const rafRef = useRef(null);
   const currentScrambleRef = useRef('');
   const hasRecordedSolveRef = useRef(false);
+  const shuffleRequestIdRef = useRef(0);
 
   const initCube = useCubeStore(state => state.initCube);
   const setCustomCubies = useCubeStore(state => state.setCustomCubies);
@@ -65,6 +66,8 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
   const highScoreKey = `rubiksHighScore_${puzzleKey}`;
   const [highScore, setHighScore] = useState(() => localStorage.getItem(highScoreKey) || null);
   const [hasShuffled, setHasShuffled] = useState(false);
+  const [isGeneratingScramble, setIsGeneratingScramble] = useState(false);
+  const [scrambleGenerationError, setScrambleGenerationError] = useState(false);
   const [moveCount, setMoveCount] = useState(0);
   const [moveLog, setMoveLog] = useState([]);
   const liveMetrics = useMemo(() => computeMoveMetrics(moveLog), [moveLog]);
@@ -92,6 +95,15 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
   }, [trainingCase, size, setCustomCubies, customColors]);
 
   useEffect(() => {
+    return () => {
+      shuffleRequestIdRef.current += 1;
+    };
+  }, []);
+
+  useEffect(() => {
+    shuffleRequestIdRef.current += 1;
+    setIsGeneratingScramble(false);
+    setScrambleGenerationError(false);
     setHighScore(localStorage.getItem(highScoreKey) || null);
     if (trainingCase) {
       initTrainingPattern();
@@ -308,13 +320,32 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [keyboardMapping, handleMove, isHistoryOpen]);
 
-  const handleShuffle = () => {
+  const handleShuffle = async () => {
     if (trainingCase) {
+      shuffleRequestIdRef.current += 1;
+      setIsGeneratingScramble(false);
+      setScrambleGenerationError(false);
       initTrainingPattern();
       return;
     }
+    if (isGeneratingScramble) return;
+    const requestId = ++shuffleRequestIdRef.current;
+    setIsGeneratingScramble(true);
+    setScrambleGenerationError(false);
+    let scramble;
+    try {
+      scramble = await generateRandomStateScramble(`${size}x${size}x${size}`);
+    } catch (error) {
+      if (shuffleRequestIdRef.current !== requestId) return;
+      console.error('Unable to generate a random-state scramble:', error);
+      setScrambleGenerationError(true);
+      setIsGeneratingScramble(false);
+      return;
+    }
+
+    if (shuffleRequestIdRef.current !== requestId) return;
+
     initCube(size);
-    const scramble = generateWcaScramble(`${size}x${size}x${size}`);
     currentScrambleRef.current = scramble;
     hasRecordedSolveRef.current = false;
     startTimeRef.current = 0;
@@ -327,12 +358,14 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
         handleMoveAction(params.axis, params.value, params.direction);
       }
     }
+    useCubeStore.getState().snapQueue(0);
 
     setTime(0);
     setMoveCount(0);
     setMoveLog([]);
     setIsRunning(false);
     setHasShuffled(true);
+    setIsGeneratingScramble(false);
   };
 
   const formatTime = (t) => {
@@ -369,7 +402,7 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
           )}
         </div>
         <div className="header-center" style={{ gap: '0.75rem', display: 'flex', flexWrap: 'wrap' }}>
-          <button className="shuffle-btn" onClick={handleShuffle}>
+          <button className="shuffle-btn" onClick={handleShuffle} disabled={isGeneratingScramble}>
             {trainingCase ? (
               <>
                 <ArrowLeftBox size={16} />
@@ -378,10 +411,26 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
             ) : (
               <>
                 <Sparkles size={16} />
-                <span>{t('game.shuffle')}</span>
+                <span>{isGeneratingScramble ? t('game.generatingScramble') : t('game.shuffle')}</span>
               </>
             )}
           </button>
+          {scrambleGenerationError && (
+            <span
+              role="alert"
+              style={{
+                padding: '0.35rem 0.65rem',
+                border: '1px solid #9f3c45',
+                borderRadius: '6px',
+                background: '#2b2123',
+                color: '#fecaca',
+                fontSize: '0.82rem',
+                fontWeight: 600
+              }}
+            >
+              {t('game.scrambleGenerationError')}
+            </span>
+          )}
           {trainingCase && (
             <button
               className={`shuffle-btn ${showAlgo ? 'active-toggle' : ''}`}
@@ -397,11 +446,11 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
             <button
               className="shuffle-btn"
               onClick={() => setIsHistoryOpen(true)}
-              title={`Historique (${sessionSolves.length})`}
+              title={`${t('game.history')} (${sessionSolves.length})`}
             >
               <Clock size={16} />
               <span>
-                <span className="header-btn-label-sm">Historique </span>
+                <span className="header-btn-label-sm">{t('game.history')} </span>
                 ({sessionSolves.length})
               </span>
             </button>
@@ -433,7 +482,9 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
 
       <main className="main-area">
         <div className="stats-container">
-          <div className="timer">{formatTime(time)}</div>
+          <div className="timer" aria-label={t('game.currentTime', { time: formatTime(time) })}>
+            {formatTime(time)}
+          </div>
           <div className="moves-count">
             {t('game.moves', { count: moveCount })} · HTM {liveMetrics.htm} · STM {liveMetrics.stm}
           </div>
@@ -446,7 +497,7 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
         )}
 
         {isSolved && !isRunning && (time > 0 || moveCount > 0) && (
-          <div className="solved-banner-modal">
+          <div className="solved-banner-modal" role="status" aria-live="polite">
             <div className="solved-banner-icon">
               <Check size={36} />
             </div>
@@ -461,22 +512,42 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
               {!trainingCase && time > 0 ? ` · ${safeTps(liveMetrics.htm, time).toFixed(2)} TPS` : ''}
             </p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem', justifyContent: 'center' }}>
-              <button className="shuffle-btn primary-action" onClick={handleShuffle}>
+              <button
+                className="shuffle-btn primary-action"
+                onClick={handleShuffle}
+                disabled={isGeneratingScramble}
+              >
                 <ArrowLeftBox size={16} />
-                <span>{trainingCase ? t('game.retryCase') : t('game.replay')}</span>
+                <span>
+                  {isGeneratingScramble
+                    ? t('game.generatingScramble')
+                    : trainingCase ? t('game.retryCase') : t('game.replay')}
+                </span>
               </button>
               {!trainingCase && (
                 <button className="shuffle-btn" onClick={() => setIsHistoryOpen(true)}>
                   <Clock size={16} />
-                  <span>Historique</span>
+                  <span>{t('game.history')}</span>
                 </button>
               )}
             </div>
           </div>
         )}
 
-        <div className="cube-container">
-          <Canvas camera={{ position: size === 5 ? [5.6, 6.0, 7.8] : size === 4 ? [4.6, 5.0, 6.5] : [3.8, 4.2, 5.5], fov: isMobile ? 82 : 66 }}>
+        <div
+          className="cube-container"
+          role="group"
+          aria-label={t('game.cubeCanvasLabel', { size })}
+          aria-describedby="cube-canvas-help"
+        >
+          <p id="cube-canvas-help" className="sr-only">
+            {t('game.cubeCanvasHelp')}
+          </p>
+          <Canvas
+            role="img"
+            aria-label={t('game.cubeCanvasLabel', { size })}
+            camera={{ position: size === 5 ? [5.6, 6.0, 7.8] : size === 4 ? [4.6, 5.0, 6.5] : [3.8, 4.2, 5.5], fov: isMobile ? 82 : 66 }}
+          >
             <ambientLight intensity={1.1} />
             <directionalLight position={[10, 10, 10]} intensity={1} />
             <RubiksCube

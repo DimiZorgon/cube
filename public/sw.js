@@ -1,8 +1,10 @@
 // public/sw.js - Cube Studio Service Worker for offline support & PWA
-const CACHE_NAME = 'cube-studio-v3';
+const CACHE_NAME = 'cube-studio-v5';
 const PRECACHE_URLS = [
   '/',
   '/index.html',
+  '/en/',
+  '/en/index.html',
   '/rubik.svg',
   '/rubik.png',
   '/favicon.svg',
@@ -64,8 +66,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Hashed static assets in /assets/ and static icons: Cache-first
-  if (url.pathname.startsWith('/assets/') || url.pathname.match(/\.(png|svg|ico|woff2?)$/)) {
+  // Hashed static assets in /assets/ and static icons/wasm: Cache-first
+  if (url.pathname.startsWith('/assets/') || url.pathname.match(/\.(png|svg|ico|woff2?|wasm)$/)) {
     event.respondWith(
       caches.match(req).then(cached => {
         if (cached) return cached;

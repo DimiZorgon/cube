@@ -184,7 +184,23 @@
 .mini-cube-container {
   width: 180px;
   height: 180px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   pointer-events: none;
+}
+
+.mini-cube-placeholder {
+  width: 62px;
+  height: 62px;
+  border: 2px solid #d9e3dd;
+  border-radius: 6px;
+  background:
+    linear-gradient(90deg, transparent 31%, #1b2023 31% 35%, transparent 35% 65%, #1b2023 65% 69%, transparent 69%),
+    linear-gradient(0deg, transparent 31%, #1b2023 31% 35%, transparent 35% 65%, #1b2023 65% 69%, transparent 69%),
+    linear-gradient(135deg, #f8fafc 0 33%, #facc15 33% 66%, #4ade80 66%);
+  box-shadow: 9px 9px 0 -2px #303a37, 9px 9px 0 0 #d9e3dd;
+  transform: rotate(-8deg);
 }
 
 .timer-menu-preview {

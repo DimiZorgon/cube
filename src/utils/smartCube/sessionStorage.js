@@ -229,7 +229,7 @@ export async function loadSmartCubeSolvesAsync(customStore = null) {
   if (!store) {
     const legacy = loadSmartCubeSolves();
     const { solves, nextSolveNumber } = assignMissingSolveNumbers(legacy, 1);
-    return { solves, nextSolveNumber };
+    return { solves, nextSolveNumber, storageError: false };
   }
 
   try {
@@ -263,7 +263,7 @@ export async function loadSmartCubeSolvesAsync(customStore = null) {
         }
       }
 
-      return { solves, nextSolveNumber };
+      return { solves, nextSolveNumber, storageError: false };
     }
 
     const rawSolves = Array.isArray(existingIdbSolves) ? existingIdbSolves : [];
@@ -284,11 +284,11 @@ export async function loadSmartCubeSolvesAsync(customStore = null) {
       ]);
     }
 
-    return { solves, nextSolveNumber };
+    return { solves, nextSolveNumber, storageError: false };
   } catch {
     const legacy = loadSmartCubeSolves();
     const { solves, nextSolveNumber } = assignMissingSolveNumbers(legacy, 1);
-    return { solves, nextSolveNumber };
+    return { solves, nextSolveNumber, storageError: true };
   }
 }
 

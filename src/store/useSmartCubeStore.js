@@ -13,7 +13,7 @@ import { playCubeTurnSound } from '../utils/audioSystem.js';
 import { CubeStateSimulator } from '../utils/cubeMath.js';
 import { safeTps } from '../utils/smartCube/wcaStats.js';
 import { detectSolvePhase, detectF2LSlots, F2L_SLOT_NAMES } from '../utils/smartCube/solvePhaseDetector.js';
-import { generateWcaScramble } from '../utils/scrambleGenerator.js';
+import { generateRandomStateScramble } from '../utils/scrambleGenerator.js';
 import {
   SESSIONS_STORAGE_KEY,
   loadSmartCubeSolves,
@@ -453,7 +453,11 @@ export const FIXED_SMART_CUBE_MAPPING = Object.freeze({
 
 export { SESSIONS_STORAGE_KEY };
 export const loadSessionSolves = loadSmartCubeSolves;
-export const saveSessionSolves = saveSmartCubeSolves;
+export function saveSessionSolves(solves) {
+  const result = saveSmartCubeSolves(solves);
+  if (!result.ok) console.error('Unable to persist Smart Cube solves:', result.error);
+  return result;
+}
 export const POST_CONNECT_GAP_MS = 120;
 const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -561,8 +565,8 @@ function buildSolveRecord({
   };
 }
 
-export function generateRandomScramble(_moveCount = 20) {
-  return generateWcaScramble('3x3x3');
+export function generateRandomScramble() {
+  return generateRandomStateScramble('3x3x3');
 }
 
 export function applyMoveTo3D(moveNotation) {
@@ -595,8 +599,7 @@ export function applyMoveTo3D(moveNotation) {
 export class SmartCubeStore {
   constructor(driver = null) {
     this.driver = driver || new GanBleDriver();
-    const initialScramble = generateWcaScramble('3x3x3');
-    const initialMoves = parseScramble(initialScramble);
+    const initialMoves = [];
 
     this.state = {
       connectionStatus: 'disconnected',
@@ -618,12 +621,14 @@ export class SmartCubeStore {
       finalTps: null,
       moveHistory: [],
       sessionSolves: loadSessionSolves(),
-      scramble: initialScramble,
+      scramble: '',
       scrambleMoves: initialMoves,
       scrambleIndex: initialMoves.length,
       scrambleSubStep: 0,
       scrambleError: null,
       scrambleTracking: buildScrambleTracking(initialMoves, initialMoves.length, 0, null),
+      scrambleGenerationStatus: 'idle',
+      scrambleGenerationError: false,
       currentPhase: 'cross',
       activeCrossFace: 'auto',
       phaseSplits: {},
@@ -643,6 +648,7 @@ export class SmartCubeStore {
     this._gyroSamples = [];
     this._lastGyroSampleWallMs = 0;
     this._autoInspectOnScrambleEnd = false;
+    this._scrambleRequestId = 0;
 
     this.cubeSimulator = new CubeStateSimulator();
     this._bindDriver();
@@ -734,11 +740,15 @@ export class SmartCubeStore {
   }
 
   disconnect() {
+    this._scrambleRequestId += 1;
     this.driver.disconnect();
     this.state.connectionStatus = 'disconnected';
     this.state.deviceName = null;
     this.state.batteryLevel = null;
     this.state.errorMessage = null;
+    if (this.state.scrambleGenerationStatus === 'loading') {
+      this.state.scrambleGenerationStatus = 'idle';
+    }
     this._lastSerial = null;
     this._droppedPackets = 0;
     this._gyroSamples = [];
@@ -747,16 +757,65 @@ export class SmartCubeStore {
 
   startInspection() {
     if (this.state.timerStatus === 'scrambled' || this.state.timerStatus === 'scrambling') {
+      this._scrambleRequestId += 1;
+      if (this.state.scrambleGenerationStatus === 'loading') {
+        this.state.scrambleGenerationStatus = 'idle';
+      }
       this.state.timerStatus = 'inspecting';
       this.state.inspectionStartTime = Date.now();
     }
   }
 
+  cancelPendingScramble() {
+    this._scrambleRequestId += 1;
+    if (this.state.scrambleGenerationStatus === 'loading') {
+      this.state.scrambleGenerationStatus = 'idle';
+    }
+  }
+
   startScrambleTracking(scrambleString, options = {}) {
-    const scramble = scrambleString || generateRandomScramble(20);
+    if (!scrambleString) {
+      const requestId = ++this._scrambleRequestId;
+      this.state.scrambleGenerationStatus = 'loading';
+      this.state.scrambleGenerationError = false;
+      return generateRandomScramble()
+        .then(scramble => {
+          if (requestId !== this._scrambleRequestId) return null;
+          const st = this.state.timerStatus;
+          if (st === 'solving' || st === 'inspecting') {
+            if (this.state.scrambleGenerationStatus === 'loading') {
+              this.state.scrambleGenerationStatus = 'idle';
+            }
+            return null;
+          }
+          if (!scramble) {
+            this.state.scrambleGenerationStatus = 'error';
+            this.state.scrambleGenerationError = true;
+            return null;
+          }
+          return this.startScrambleTracking(scramble, options);
+        })
+        .catch(error => {
+          console.error('Unable to generate a Smart Cube scramble:', error);
+          if (requestId === this._scrambleRequestId) {
+            const st = this.state.timerStatus;
+            if (st === 'solving' || st === 'inspecting') {
+              this.state.scrambleGenerationStatus = 'idle';
+            } else {
+              this.state.scrambleGenerationStatus = 'error';
+              this.state.scrambleGenerationError = true;
+            }
+          }
+          return null;
+        });
+    }
+    this._scrambleRequestId += 1;
+    const scramble = scrambleString;
     const moves = parseScramble(scramble);
     this._autoInspectOnScrambleEnd = Boolean(options.autoInspect);
     this.state.scramble = scramble;
+    this.state.scrambleGenerationStatus = 'idle';
+    this.state.scrambleGenerationError = false;
     this.state.scrambleMoves = moves;
     this.state.scrambleIndex = 0;
     this.state.scrambleSubStep = 0;
@@ -870,6 +929,10 @@ export class SmartCubeStore {
     let startTime = this.state.timerStartTime;
 
     if (currentTimerStatus === 'scrambled' || currentTimerStatus === 'inspecting') {
+      this._scrambleRequestId += 1;
+      if (this.state.scrambleGenerationStatus === 'loading') {
+        this.state.scrambleGenerationStatus = 'idle';
+      }
       const baseNow = explicitTimestamp ?? Date.now();
       currentTimerStatus = 'solving';
       startTime = baseNow;
@@ -1040,12 +1103,50 @@ export class SmartCubeStore {
   }
 
   newScramble(customScramble, options = {}) {
-    const scramble = customScramble || generateRandomScramble(20);
+    if (!customScramble) {
+      const requestId = ++this._scrambleRequestId;
+      this.state.scrambleGenerationStatus = 'loading';
+      this.state.scrambleGenerationError = false;
+      return generateRandomScramble()
+        .then(scramble => {
+          if (requestId !== this._scrambleRequestId) return null;
+          const st = this.state.timerStatus;
+          if (st === 'solving' || st === 'inspecting') {
+            if (this.state.scrambleGenerationStatus === 'loading') {
+              this.state.scrambleGenerationStatus = 'idle';
+            }
+            return null;
+          }
+          if (!scramble) {
+            this.state.scrambleGenerationStatus = 'error';
+            this.state.scrambleGenerationError = true;
+            return null;
+          }
+          return this.newScramble(scramble, options);
+        })
+        .catch(error => {
+          console.error('Unable to generate a Smart Cube scramble:', error);
+          if (requestId === this._scrambleRequestId) {
+            const st = this.state.timerStatus;
+            if (st === 'solving' || st === 'inspecting') {
+              this.state.scrambleGenerationStatus = 'idle';
+            } else {
+              this.state.scrambleGenerationStatus = 'error';
+              this.state.scrambleGenerationError = true;
+            }
+          }
+          return null;
+        });
+    }
+    this._scrambleRequestId += 1;
+    const scramble = customScramble;
     if (options?.trackScramble) {
       return this.startScrambleTracking(scramble, options);
     }
     const moves = parseScramble(scramble);
     this.state.scramble = scramble;
+    this.state.scrambleGenerationStatus = 'idle';
+    this.state.scrambleGenerationError = false;
     this.state.scrambleMoves = moves;
     this.state.scrambleIndex = moves.length;
     this.state.scrambleSubStep = 0;
@@ -1094,6 +1195,14 @@ export class SmartCubeStore {
   }
 
   resetSolve() {
+    this._scrambleRequestId += 1;
+    const currentScramble = this.state.scramble;
+    if (!currentScramble) {
+      return this.startScrambleTracking(null, { autoInspect: true });
+    }
+    if (this.state.scrambleGenerationStatus === 'loading') {
+      this.state.scrambleGenerationStatus = 'idle';
+    }
     this.state.timerStatus = 'idle';
     this.state.timerStartTime = 0;
     this.state.wallStartTime = 0;
@@ -1174,13 +1283,29 @@ let zustandDroppedPackets = 0;
 let zustandGyroSamples = [];
 let zustandLastGyroSampleWallMs = 0;
 let zustandAutoInspect = true;
+let zustandScrambleRequestId = 0;
 
-const defaultScramble = generateWcaScramble('3x3x3');
-const defaultMoves = parseScramble(defaultScramble);
+const defaultScramble = '';
+const defaultMoves = [];
 const initialLocalSession = assignMissingSolveNumbers(loadSessionSolves(), 1);
 let hydrationPromise = null;
 
 const rawZustandStore = create((set, get) => {
+  const persistSolveList = async (solves, nextSolveNumber) => {
+    try {
+      const result = await saveSmartCubeSolvesAsync(solves, nextSolveNumber);
+      if (!result.ok) {
+        console.error('Unable to persist Smart Cube solves:', result.error);
+      }
+      set({ persistenceError: !result.ok });
+      return result;
+    } catch (error) {
+      console.error('Unable to persist Smart Cube solves:', error);
+      set({ persistenceError: true });
+      return { ok: false, error };
+    }
+  };
+
   defaultGanBleDriver.onStatusChange = (status, error) => {
     set({
       connectionStatus: status,
@@ -1238,7 +1363,7 @@ const rawZustandStore = create((set, get) => {
     gyroZeroQuaternion: null,
 
     // Par défaut, démarre directement en mode guide de mélange interactif
-    timerStatus: 'scrambling',
+    timerStatus: 'idle',
     timerStartTime: 0,
     wallStartTime: 0,
     inspectionStartTime: 0,
@@ -1250,12 +1375,15 @@ const rawZustandStore = create((set, get) => {
     sessionSolves: initialLocalSession.solves,
     nextSolveNumber: initialLocalSession.nextSolveNumber,
     isHistoryHydrated: typeof indexedDB === 'undefined',
+    persistenceError: false,
     scramble: defaultScramble,
     scrambleMoves: defaultMoves,
     scrambleIndex: 0,
     scrambleSubStep: 0,
     scrambleError: null,
     scrambleTracking: buildScrambleTracking(defaultMoves, 0, 0, null),
+    scrambleGenerationStatus: 'idle',
+    scrambleGenerationError: false,
     currentPhase: 'cross',
     activeCrossFace: 'auto',
     phaseSplits: {},
@@ -1317,7 +1445,10 @@ const rawZustandStore = create((set, get) => {
         });
 
         // Lance automatiquement le guide de mélange à la connexion si inactif ou terminé
-        if (get().timerStatus === 'idle' || get().timerStatus === 'solved') {
+        if (
+          (get().timerStatus === 'idle' || get().timerStatus === 'solved') &&
+          get().scrambleGenerationStatus !== 'loading'
+        ) {
           get().startScrambleTracking(get().scramble, { autoInspect: true });
         }
 
@@ -1345,21 +1476,63 @@ const rawZustandStore = create((set, get) => {
     },
 
     disconnect: () => {
+      zustandScrambleRequestId += 1;
       defaultGanBleDriver.disconnect();
       zustandLastSerial = null;
       zustandDroppedPackets = 0;
       zustandGyroSamples = [];
       zustandLastGyroSampleWallMs = 0;
-      set({
+      set(s => ({
         connectionStatus: 'disconnected',
         deviceName: null,
         batteryLevel: null,
-        errorMessage: null
-      });
+        errorMessage: null,
+        ...(s.scrambleGenerationStatus === 'loading' ? { scrambleGenerationStatus: 'idle' } : {})
+      }));
+    },
+
+    cancelPendingScramble: () => {
+      zustandScrambleRequestId += 1;
+      if (get().scrambleGenerationStatus === 'loading') {
+        set({ scrambleGenerationStatus: 'idle' });
+      }
     },
 
     startScrambleTracking: (scrambleString, options = {}) => {
-      const scramble = scrambleString || generateRandomScramble(20);
+      if (!scrambleString) {
+        const requestId = ++zustandScrambleRequestId;
+        set({ scrambleGenerationStatus: 'loading', scrambleGenerationError: false });
+        return generateRandomScramble()
+          .then(scramble => {
+            if (requestId !== zustandScrambleRequestId) return null;
+            const st = get().timerStatus;
+            if (st === 'solving' || st === 'inspecting') {
+              if (get().scrambleGenerationStatus === 'loading') {
+                set({ scrambleGenerationStatus: 'idle' });
+              }
+              return null;
+            }
+            if (!scramble) {
+              set({ scrambleGenerationStatus: 'error', scrambleGenerationError: true });
+              return null;
+            }
+            return get().startScrambleTracking(scramble, options);
+          })
+          .catch(error => {
+            console.error('Unable to generate a Smart Cube scramble:', error);
+            if (requestId === zustandScrambleRequestId) {
+              const st = get().timerStatus;
+              if (st === 'solving' || st === 'inspecting') {
+                set({ scrambleGenerationStatus: 'idle' });
+              } else {
+                set({ scrambleGenerationStatus: 'error', scrambleGenerationError: true });
+              }
+            }
+            return null;
+          });
+      }
+      zustandScrambleRequestId += 1;
+      const scramble = scrambleString;
       const moves = parseScramble(scramble);
       zustandCubeSimulator = new CubeStateSimulator();
       zustandSubStepDir = null;
@@ -1382,6 +1555,8 @@ const rawZustandStore = create((set, get) => {
       }
       set({
         scramble,
+        scrambleGenerationStatus: 'idle',
+        scrambleGenerationError: false,
         scrambleMoves: moves,
         scrambleIndex: 0,
         scrambleSubStep: 0,
@@ -1407,10 +1582,12 @@ const rawZustandStore = create((set, get) => {
     startInspection: () => {
       const st = get().timerStatus;
       if (st === 'scrambled' || st === 'scrambling') {
-        set({
+        zustandScrambleRequestId += 1;
+        set(s => ({
           timerStatus: 'inspecting',
-          inspectionStartTime: Date.now()
-        });
+          inspectionStartTime: Date.now(),
+          ...(s.scrambleGenerationStatus === 'loading' ? { scrambleGenerationStatus: 'idle' } : {})
+        }));
       }
     },
 
@@ -1491,6 +1668,10 @@ const rawZustandStore = create((set, get) => {
       let phaseSteps = state.phaseSteps;
 
       if (currentTimerStatus === 'scrambled' || currentTimerStatus === 'inspecting') {
+        zustandScrambleRequestId += 1;
+        if (state.scrambleGenerationStatus === 'loading') {
+          set({ scrambleGenerationStatus: 'idle' });
+        }
         const baseNow = explicitTimestamp ?? Date.now();
         currentTimerStatus = 'solving';
         startTime = baseNow;
@@ -1597,7 +1778,7 @@ const rawZustandStore = create((set, get) => {
             solveNumber: assignedNumber
           });
           nextSessionSolves = [...nextSessionSolves, solveRecord];
-          saveSmartCubeSolvesAsync(nextSessionSolves, nextNum).catch(() => {});
+          void persistSolveList(nextSessionSolves, nextNum);
           set({
             timerStatus: currentTimerStatus,
             timerStartTime: startTime,
@@ -1688,7 +1869,7 @@ const rawZustandStore = create((set, get) => {
         solveNumber: assignedNumber
       });
       const nextSessionSolves = [...state.sessionSolves, solveRecord];
-      saveSmartCubeSolvesAsync(nextSessionSolves, nextNum).catch(() => {});
+      void persistSolveList(nextSessionSolves, nextNum);
       set({
         timerStatus: 'solved',
         elapsedMs: elapsed,
@@ -1704,7 +1885,40 @@ const rawZustandStore = create((set, get) => {
     },
 
     newScramble: (customScramble, options = {}) => {
-      const scramble = customScramble || generateRandomScramble(20);
+      if (!customScramble) {
+        const requestId = ++zustandScrambleRequestId;
+        set({ scrambleGenerationStatus: 'loading', scrambleGenerationError: false });
+        return generateRandomScramble()
+          .then(scramble => {
+            if (requestId !== zustandScrambleRequestId) return null;
+            const st = get().timerStatus;
+            if (st === 'solving' || st === 'inspecting') {
+              if (get().scrambleGenerationStatus === 'loading') {
+                set({ scrambleGenerationStatus: 'idle' });
+              }
+              return null;
+            }
+            if (!scramble) {
+              set({ scrambleGenerationStatus: 'error', scrambleGenerationError: true });
+              return null;
+            }
+            return get().newScramble(scramble, options);
+          })
+          .catch(error => {
+            console.error('Unable to generate a Smart Cube scramble:', error);
+            if (requestId === zustandScrambleRequestId) {
+              const st = get().timerStatus;
+              if (st === 'solving' || st === 'inspecting') {
+                set({ scrambleGenerationStatus: 'idle' });
+              } else {
+                set({ scrambleGenerationStatus: 'error', scrambleGenerationError: true });
+              }
+            }
+            return null;
+          });
+      }
+      zustandScrambleRequestId += 1;
+      const scramble = customScramble;
       if (options?.trackScramble) {
         return get().startScrambleTracking(scramble, options);
       }
@@ -1725,6 +1939,8 @@ const rawZustandStore = create((set, get) => {
       zustandLastGyroSampleWallMs = 0;
       set({
         scramble,
+        scrambleGenerationStatus: 'idle',
+        scrambleGenerationError: false,
         scrambleMoves: moves,
         scrambleIndex: moves.length,
         scrambleSubStep: 0,
@@ -1760,7 +1976,12 @@ const rawZustandStore = create((set, get) => {
     },
 
     resetSolve: () => {
-      const moves = parseScramble(get().scramble);
+      zustandScrambleRequestId += 1;
+      const currentScramble = get().scramble;
+      if (!currentScramble) {
+        return get().startScrambleTracking(null, { autoInspect: true });
+      }
+      const moves = parseScramble(currentScramble);
       zustandCubeSimulator = new CubeStateSimulator();
       zustandSubStepDir = null;
       zustandErrorStack = [];
@@ -1781,6 +2002,8 @@ const rawZustandStore = create((set, get) => {
       }
       set({
         timerStatus: 'scrambling',
+        scrambleGenerationStatus: 'idle',
+        scrambleGenerationError: false,
         timerStartTime: 0,
         wallStartTime: 0,
         inspectionStartTime: 0,
@@ -1807,28 +2030,36 @@ const rawZustandStore = create((set, get) => {
       }
       if (!hydrationPromise) {
         hydrationPromise = (async () => {
-          const { solves: idbSolves, nextSolveNumber: idbCounter } = await loadSmartCubeSolvesAsync();
+          const {
+            solves: idbSolves,
+            nextSolveNumber: idbCounter,
+            storageError = false
+          } = await loadSmartCubeSolvesAsync();
           const currentSolves = get().sessionSolves;
           const idbIds = new Set(idbSolves.map(s => s?.id).filter(Boolean));
           const preHydrationNew = currentSolves.filter(s => s?.id && !idbIds.has(s.id));
 
           let finalSolves = idbSolves;
           let finalCounter = idbCounter;
+          let hadPersistenceError = storageError;
           if (preHydrationNew.length > 0 && typeof indexedDB !== 'undefined') {
             const merged = mergeImportedSolves(idbSolves, preHydrationNew, idbCounter);
             finalSolves = merged.solves;
             finalCounter = merged.nextSolveNumber;
-            await saveSmartCubeSolvesAsync(finalSolves, finalCounter);
+            const saveResult = await persistSolveList(finalSolves, finalCounter);
+            if (!saveResult.ok) hadPersistenceError = true;
           }
 
           set({
             sessionSolves: finalSolves,
             nextSolveNumber: finalCounter,
-            isHistoryHydrated: true
+            isHistoryHydrated: true,
+            persistenceError: hadPersistenceError
           });
           return { solves: finalSolves, nextSolveNumber: finalCounter };
         })().catch(() => {
-          set({ isHistoryHydrated: true });
+          console.error('Unable to hydrate Smart Cube solve history.');
+          set({ isHistoryHydrated: true, persistenceError: true });
           return { solves: get().sessionSolves, nextSolveNumber: get().nextSolveNumber };
         });
       }
@@ -1839,7 +2070,10 @@ const rawZustandStore = create((set, get) => {
       await get().hydrateSolves();
       const imported = parseImportedSolvesJson(rawText);
       const merged = mergeImportedSolves(get().sessionSolves, imported, get().nextSolveNumber);
-      await saveSmartCubeSolvesAsync(merged.solves, merged.nextSolveNumber);
+      const persistence = await persistSolveList(merged.solves, merged.nextSolveNumber);
+      if (!persistence.ok) {
+        throw new Error('Unable to save imported Smart Cube solves.');
+      }
       set({
         sessionSolves: merged.solves,
         nextSolveNumber: merged.nextSolveNumber
@@ -1859,18 +2093,18 @@ const rawZustandStore = create((set, get) => {
       const nextNum = Math.max(currentCounter, assignedNumber + 1);
       const entry = { ...record, solveNumber: assignedNumber };
       const next = [...get().sessionSolves, entry];
-      saveSmartCubeSolvesAsync(next, nextNum).catch(() => {});
+      void persistSolveList(next, nextNum);
       set({ sessionSolves: next, nextSolveNumber: nextNum });
     },
 
     deleteSolve: (id) => {
       const next = get().sessionSolves.filter(s => s.id !== id);
-      saveSmartCubeSolvesAsync(next, get().nextSolveNumber).catch(() => {});
+      void persistSolveList(next, get().nextSolveNumber);
       set({ sessionSolves: next });
     },
 
     clearSessionSolves: () => {
-      saveSmartCubeSolvesAsync([], get().nextSolveNumber).catch(() => {});
+      void persistSolveList([], get().nextSolveNumber);
       set({ sessionSolves: [] });
     },
 
@@ -1884,7 +2118,7 @@ const rawZustandStore = create((set, get) => {
         const isDnf = penalty === 'dnf';
         return { ...s, penalty, isDnf };
       });
-      saveSmartCubeSolvesAsync(next, get().nextSolveNumber).catch(() => {});
+      void persistSolveList(next, get().nextSolveNumber);
       set({ sessionSolves: next });
     }
   };

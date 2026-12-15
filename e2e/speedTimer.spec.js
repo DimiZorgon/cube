@@ -6,6 +6,10 @@ test.describe('SpeedTimer E2E', () => {
     await page.goto('/timer');
     await expect(page.locator('.cstimer-arena')).toBeVisible();
 
+    const scrambleEl = page.locator('.cstimer-scramble-text');
+    await expect(scrambleEl).toHaveAttribute('aria-busy', 'false', { timeout: 15000 });
+    await expect(scrambleEl).toHaveText(/\S+/);
+
     // Maintenir Espace > 300ms pour passer en état ready, puis relâcher pour démarrer
     await page.keyboard.down('Space');
     await page.waitForTimeout(400);
@@ -59,5 +63,34 @@ test.describe('SpeedTimer E2E', () => {
     expect(content.session1[11][0][0]).toBe(2000); // +2 (plus récent en fin de tableau csTimer)
     expect(content.session1[10][0][0]).toBe(-1);   // DNF
     expect(content.properties.sessionData).toContain('Session 1');
+  });
+
+  test('bascule en 4x4 et 5x5 sur /en/timer, résout à Espace et exporte', async ({ page }) => {
+    await page.goto('/en/timer');
+    const scrambleEl = page.locator('.cstimer-scramble-text');
+    await expect(scrambleEl).toHaveAttribute('aria-busy', 'false', { timeout: 15000 });
+
+    const puzzleSelect = page.locator('header.cstimer-scramble-bar select.cstimer-select');
+    await puzzleSelect.selectOption('4x4x4');
+    await expect(scrambleEl).toHaveAttribute('aria-busy', 'false', { timeout: 15000 });
+    await expect(scrambleEl).toHaveText(/\S+/);
+
+    await puzzleSelect.selectOption('5x5x5');
+    await expect(scrambleEl).toHaveAttribute('aria-busy', 'false', { timeout: 15000 });
+    await expect(scrambleEl).toHaveText(/\S+/);
+
+    // Résolution 5x5 à la barre Espace
+    await page.keyboard.down('Space');
+    await page.waitForTimeout(380);
+    await page.keyboard.up('Space');
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Space');
+
+    await expect(page.locator('.cstimer-history-table .hist-time').first()).toHaveText(/\d+\.\d{2}/);
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.locator('button[title*="csTimer" i]').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toMatch(/^cstimer_export_5x5x5_session1_\d+\.json$/);
   });
 });

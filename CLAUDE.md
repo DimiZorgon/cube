@@ -1,7 +1,11 @@
 # CLAUDE.md
 
 ## Project Overview
-Interactive Rubik's Cube web application (2x2, 3x3, and 4x4) built with React 19, Three.js, React Three Fiber, React Router 7, and Zustand. Includes WCA speed timer, high scores, dynamic camera-relative controls, 3D animated menu previews, and interactive algorithm guide sections.
+Interactive Rubik's Cube web application (2x2 to 5x5) built with React 19, Three.js, React Three Fiber, React Router 7, and Zustand. Includes a speed timer with cubing.js random-state scrambles, high scores, dynamic camera-relative controls, deferred 3D menu previews, a Smart Cube mode, and interactive algorithm guides.
+
+## Runtime
+- Node.js `^20.19.0` or `>=22.12.0`
+- Install dependencies with `npm install --legacy-peer-deps` (an existing optional peer dependency currently conflicts with npm's strict resolver)
 
 ## Commands
 - `npm run dev`: Start Vite development server
