@@ -33,7 +33,7 @@ export function AlgosMenuPage() {
   useSeo('algos');
 
   return (
-    <div className="main-menu-container">
+    <main className="main-menu-container">
       <div className="menu-header-block">
         <span className="menu-eyebrow">{t('app.algos.eyebrow')}</span>
         <h1 className="main-menu-title">{t('app.algos.title')}</h1>
@@ -54,7 +54,7 @@ export function AlgosMenuPage() {
               </div>
               <div className="method-card-body">
                 <div className="method-card-tag">{t(`app.algos.${key}.tag`)}</div>
-                <h3 className="method-card-title">{t(`app.algos.${key}.title`)}</h3>
+                <h2 className="method-card-title">{t(`app.algos.${key}.title`)}</h2>
                 <p className="method-card-desc">{t(`app.algos.${key}.description`)}</p>
               </div>
               <ChevronRight size={20} className="method-card-arrow" />
@@ -67,7 +67,7 @@ export function AlgosMenuPage() {
         <ArrowLeft size={18} />
         <span>{t('common.backHome')}</span>
       </Link>
-    </div>
+    </main>
   );
 }
 

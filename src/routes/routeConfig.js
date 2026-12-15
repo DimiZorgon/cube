@@ -126,6 +126,12 @@ export const paths = {
   play: () => '/play',
   game: size => `/play/${size}`,
   smartCube: () => '/play/smart-cube',
+  smartCubeReplay: (solveNum = null) =>
+    solveNum !== null && solveNum !== undefined && !String(solveNum).startsWith(':')
+      ? `/smart-cube/replay/${encodeURIComponent(String(solveNum))}`
+      : solveNum && String(solveNum).startsWith(':')
+      ? `/smart-cube/replay/${solveNum}`
+      : '/smart-cube/replay',
   smartCubeAlgo: caseId =>
     caseId && !caseId.startsWith(':')
       ? `/smart-cube/algo/${encodeURIComponent(caseId)}`
@@ -140,8 +146,9 @@ export const paths = {
 };
 
 /**
- * Liste des routes indexables (prérendu des métadonnées + sitemap).
- * Les routes de redirection (/algos/3x3/cfop → /pll) et d'entraînement sont exclues.
+ * Routes indexables fixes (prérendu des métadonnées + sitemap).
+ * Les routes d'entraînement sont ajoutées par le script de build depuis les cas de méthodes.
+ * Les routes de redirection (/algos/3x3/cfop → /pll) sont exclues.
  */
 export function listIndexableRoutes() {
   const routes = [

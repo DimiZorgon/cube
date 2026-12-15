@@ -2,12 +2,12 @@
 export const SIMPLE_4X4_STEPS = [
   {
     id: 's4_step1_centers',
-    title: 'Étape 1 : Fabriquer les 6 Centres (Blocs 2x2)',
-    subtitle: 'Regrouper les 4 petits carrés centraux de chaque couleur sans les mélanger',
+    title: 'Étape 1 : Construire les six centres',
+    subtitle: 'Assembler les quatre pièces de chaque centre 2×2',
     explanation: [
-      "1. Pourquoi commencer par les centres ? Sur un 4x4, les centres ne sont pas fixes ! Chaque centre est un carré de 2x2 composé de 4 petites pièces. On commence toujours par faire le centre BLANC, puis le centre JAUNE à l'opposé.",
-      "2. La règle d'or des barres : ne cherche jamais à placer les petits carrés un par un. Fabrique d'abord une barre de 2 carrés de la même couleur, puis une deuxième barre de 2, et réunis-les !",
-      "3. L'ordre des 4 couleurs sur les côtés : une fois le Blanc en bas et le Jaune en haut, respecte bien l'ordre officiel en tournant vers la droite : ROUGE → VERT → ORANGE → BLEU (astuce : Rouge et Orange sont opposés, Vert et Bleu sont opposés)."
+      "1. Sur un 4×4, les centres ne sont pas fixes. Chaque centre est un bloc 2×2 composé de quatre pièces. Commencez par le centre blanc, puis construisez le centre jaune opposé.",
+      "2. Assemblez les pièces centrales par paires : formez deux barres de même couleur, puis réunissez-les.",
+      "3. Avec le blanc en bas et le jaune en haut, respectez l’ordre des couleurs latérales : rouge, vert, orange, bleu. Le rouge est opposé à l’orange, et le vert au bleu."
     ],
     cases: [
       {
@@ -28,18 +28,18 @@ export const SIMPLE_4X4_STEPS = [
         view: 'iso',
         maskMode: 'centers',
         yellowTop: true,
-        description: "C'est l'histoire de la Chaise (Sune) mais avec une double tranche (Rw) : idéal pour terminer les 2 derniers centres !"
+        description: 'Variante de Sune avec un mouvement de tranche large (Rw), utilisée pour échanger des pièces centrales.'
       }
     ]
   },
   {
     id: 's4_step2_edges',
-    title: 'Étape 2 : Assembler les Paires d’Arêtes (2 par 2)',
-    subtitle: 'Marier chaque arête avec sa jumelle pour transformer le 4x4 en 3x3',
+    title: 'Étape 2 : Apparier les arêtes',
+    subtitle: 'Assembler les arêtes pour réduire le 4×4 à un 3×3',
     explanation: [
       "1. Cherche deux arêtes jumelles (qui ont les 2 mêmes couleurs, par exemple Blanc-Rouge) et place-les sur la face avant : l'une à gauche et l'autre à droite.",
       "2. Si les deux pièces sont sur la MÊME ligne horizontale, il faut d'abord en retourner une sur place avec la petite formule de retournement (`R U R' F R' F' R`).",
-      "3. Une fois qu'elles sont décalées (l'une en haut, l'autre en bas), glisse la moitié du cube (`Uw'`) pour les coller ensemble, remplace cette arête par une arête non faite du haut (`R U R'`), puis remets les centres en place (`Uw`) !"
+      "3. Une fois les pièces décalées (l’une en haut, l’autre en bas), tournez la tranche supérieure (`Uw'`) pour les apparier. Remplacez cette paire par une arête non résolue du haut (`R U R'`), puis rétablissez les centres (`Uw`)."
     ],
     cases: [
       {
@@ -66,16 +66,16 @@ export const SIMPLE_4X4_STEPS = [
   },
   {
     id: 's4_step3_3x3',
-    title: 'Étape 3 : Résoudre comme un 3x3 classique',
+    title: 'Étape 3 : Résoudre le cube réduit',
     subtitle: 'Utiliser uniquement les faces extérieures (R, L, U, D, F, B)',
     explanation: [
-      "Bravo ! Tes 6 centres (2x2) sont faits et tes 12 paires d'arêtes (1x2) sont soudées : ton 4x4 est maintenant réduit à un 3x3 géant.",
-      "À partir de maintenant, interdiction de tourner les tranches du milieu (Uw, Rw...) toutes seules ! Utilise exactement les mêmes étapes que sur le 3x3 :\n• La Croix Blanche en bas\n• Les 4 Coins Blancs (L'Ascenseur)\n• Le 2ème étage (Le Belge)\n• La Croix Jaune et le dernier étage (jusqu'à tomber éventuellement sur une Parité à l'étape 4)."
+      "Une fois les six centres assemblés et les douze arêtes appariées, le 4×4 est réduit à un 3×3.",
+      "À partir de cette étape, ne tourne plus les tranches internes (Uw, Rw, etc.) indépendamment. Applique les étapes de résolution du 3×3 :\n• Croix blanche\n• Coins de la première couronne\n• Deuxième couronne\n• Croix jaune et dernière couche. Une parité peut apparaître, comme indiqué à l’étape 4."
     ],
     cases: [
       {
         id: 's4_3x3_belge',
-        name: 'Rappel : Le Belge à Droite sur 4x4',
+        name: 'Insertion d’arête dans la deuxième couronne',
         category: '4x4 Simple - Étape 3',
         alg: "(U R U' R') (U' F' U F)",
         view: 'iso',
@@ -87,11 +87,11 @@ export const SIMPLE_4X4_STEPS = [
   },
   {
     id: 's4_step4_parity',
-    title: 'Étape 4 : Les 2 Cas de Parité (Spécial 4x4)',
+    title: 'Étape 4 : Traiter les cas de parité du 4×4',
     subtitle: 'Corriger l’arête jaune retournée (Parité OLL) ou les 2 arêtes inversées (Parité PLL)',
     explanation: [
-      "Sur un 4x4, tu as 1 chance sur 2 de tomber sur un piège qui n'existe jamais sur un 3x3 :",
-      "• La Parité OLL : en voulant faire ta Croix Jaune, 3 branches sont jaunes mais la 4ème arête est toute seule à l'envers ! Place cette arête retournée DEVANT TOI et fais la formule de Parité OLL.\n• La Parité PLL : à la toute fin du cube, tout est résolu sauf 2 arêtes en face l'une de l'autre (ou 2 coins) qui doivent s'échanger ! Fais la très courte formule de Parité PLL."
+      "Le 4×4 peut présenter des configurations de parité qui n’existent pas sur un 3×3 :",
+      "• Parité OLL : lors de la formation de la croix jaune, une arête peut rester orientée à l’envers. Place-la devant toi et exécute l’algorithme de parité OLL.\n• Parité PLL : à la fin de la résolution, deux arêtes opposées ou deux coins peuvent rester à échanger. Exécute l’algorithme de parité PLL correspondant."
     ],
     cases: [
       {
@@ -102,7 +102,7 @@ export const SIMPLE_4X4_STEPS = [
         view: 'top',
         maskMode: 'oll',
         yellowTop: true,
-        description: "Tiens l'arête mal orientée en face de toi et suis le rythme : uniquement des demi-tours U2 entre des mouvements Rw/Lw !"
+        description: 'Maintenez l’arête mal orientée à l’avant. L’algorithme alterne les demi-tours U2 avec les mouvements Rw et Lw.'
       },
       {
         id: 's4_pll_parity',

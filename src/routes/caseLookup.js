@@ -43,7 +43,16 @@ const SOURCES = {
  * @returns {{ item: object, sectionId: string|null } | null}
  */
 export function findCase(methodKey, caseId) {
+  return listCases(methodKey).find(entry => entry.item.id === caseId) || null;
+}
+
+export function listCases(methodKey) {
   const source = SOURCES[methodKey];
-  if (!source) return null;
-  return source().find(entry => entry.item.id === caseId) || null;
+  return source ? source() : [];
+}
+
+export function seoCaseName(methodKey, item, sectionId, localizedName = item.name) {
+  if (methodKey !== 'cfop3x3' || !sectionId) return localizedName;
+  const caseNumber = item.id.match(/_(\d+)$/)?.[1];
+  return `${localizedName} (${sectionId}${caseNumber ? ` ${caseNumber}` : ''})`;
 }

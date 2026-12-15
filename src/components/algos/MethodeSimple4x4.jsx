@@ -1,5 +1,7 @@
 // src/components/algos/MethodeSimple4x4.jsx
 import React, { useState } from 'react';
+import '../../styles/trainer.css';
+import '../../styles/accordion.css';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, ChevronUp, ChevronDown, Play } from '@getpapillon/papicons';
 import { SIMPLE_4X4_STEPS } from '../../data/simple4x4Data';
