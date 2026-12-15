@@ -16,8 +16,6 @@ import {
   paths,
   listIndexableRoutes,
 } from '../../src/routes/routeConfig.js';
-<<<<<<< HEAD
-=======
 
 describe('routeConfig', () => {
   it('expose les constantes de langue et de puzzles attendues', () => {
@@ -74,4 +72,3 @@ describe('routeConfig', () => {
     expect(routes.some((r) => r.path === '/algos/3x3/cfop/pll')).toBe(true);
   });
 });
->>>>>>> origin/test2
