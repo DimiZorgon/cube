@@ -5,7 +5,6 @@ import '../../styles/accordion.css';
 import '../../styles/blind3x3.css';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   ChevronUp,
   ChevronDown,
   Play,
@@ -14,6 +13,7 @@ import {
   Tasks,
   Grid
 } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import {
   BLD_TABS,
   SPEFFZ_FACES,
@@ -211,10 +211,7 @@ export function MethodeBlind3x3({ onBack, onTestAlgo, activeSection: controlledT
   return (
     <div className="trainer-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack}>
-          <ArrowLeft size={16} />
-          <span>{t('common.back')}</span>
-        </button>
+        <BackButton onClick={onBack} />
         <div className="trainer-topbar-center">
           <Ghost size={20} style={{ color: '#38bdf8' }} />
           <h1 className="trainer-topbar-title">{t('bld.title')}</h1>

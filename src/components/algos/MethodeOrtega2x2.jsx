@@ -2,7 +2,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, Play } from '@getpapillon/papicons';
+import { Check, Play } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import { ORTEGA_SECTIONS, ORTEGA_DATA } from '../../data/ortegaData';
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
@@ -52,10 +53,7 @@ export function MethodeOrtega2x2({ onBack, onTestAlgo, activeSection: controlled
   return (
     <div className="trainer-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack}>
-          <ArrowLeft size={16} />
-          <span>{t('common.back')}</span>
-        </button>
+        <BackButton onClick={onBack} />
         <div className="trainer-topbar-center">
           <h1 className="trainer-topbar-title">{t('method.ortega2x2.title')}</h1>
         </div>

@@ -4,7 +4,6 @@ import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   GraduationHat,
   Sparkles,
   Tasks,
@@ -14,6 +13,7 @@ import {
   Gears,
   ChevronRight
 } from '@getpapillon/papicons';
+import { BackButton } from '../components/BackButton';
 import { findMethodByKey, paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
 
@@ -34,6 +34,7 @@ export function AlgosMenuPage() {
 
   return (
     <main className="main-menu-container">
+      <BackButton to={paths.home()} label={t('common.backHome')} className="menu-top-back-btn" />
       <div className="menu-header-block">
         <span className="menu-eyebrow">{t('app.algos.eyebrow')}</span>
         <h1 className="main-menu-title">{t('app.algos.title')}</h1>
@@ -62,11 +63,6 @@ export function AlgosMenuPage() {
           );
         })}
       </nav>
-
-      <Link className="menu-back-btn" to={paths.home()}>
-        <ArrowLeft size={18} />
-        <span>{t('common.backHome')}</span>
-      </Link>
     </main>
   );
 }

@@ -48,6 +48,13 @@
   z-index: 20;
 }
 
+.menu-top-back-btn {
+  position: absolute;
+  top: 0.75rem;
+  left: 1.25rem;
+  z-index: 20;
+}
+
 .menu-header-block {
   text-align: center;
   max-width: 620px;
@@ -377,12 +384,17 @@
     min-height: 100vh;
     min-height: 100dvh;
     justify-content: flex-start;
-    padding: calc(2rem + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
+    padding: calc(4.25rem + env(safe-area-inset-top)) 1rem calc(1.5rem + env(safe-area-inset-bottom));
   }
 
   .menu-language-switcher {
     top: calc(0.75rem + env(safe-area-inset-top));
     right: 0.75rem;
+  }
+
+  .menu-top-back-btn {
+    top: calc(0.75rem + env(safe-area-inset-top));
+    left: 0.75rem;
   }
 
   .menu-header-block {

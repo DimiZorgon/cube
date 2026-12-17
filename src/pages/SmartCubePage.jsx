@@ -6,7 +6,6 @@ import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
-  ArrowLeft,
   AlertTriangle,
   Sparkles,
   Clock,
@@ -16,6 +15,7 @@ import {
   Link as LinkIcon,
   Check
 } from '@getpapillon/papicons';
+import { BackButton } from '../components/BackButton';
 import { RubiksCube } from '../components/RubiksCube';
 import { MacAddressModal } from '../components/SmartCube/MacAddressModal';
 import { SmartCubePbModal } from '../components/SmartCube/SmartCubePbModal';
@@ -472,7 +472,7 @@ export function SmartCubePage() {
   const [isPbModalOpen, setIsPbModalOpen] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [historyTab, setHistoryTab] = useState('list'); // 'list' | 'stats' | 'trends' | 'distribution'
-  const [statsPeriod, setStatsPeriod] = useState('total'); // 'day' | 'total'
+  const [statsPeriod, setStatsPeriod] = useState('total'); // 'day' | 'week' | 'month' | 'total'
   const [distRange, setDistRange] = useState(50); // 50 | 100 | 200 | 'all'
   const [selectedSolveId, setSelectedSolveId] = useState(null);
   const [importStatus, setImportStatus] = useState(null);
@@ -698,14 +698,23 @@ export function SmartCubePage() {
 
   const periodStats = useMemo(() => {
     const allSolves = Array.isArray(sessionSolves) ? sessionSolves : [];
-    const startOfToday = new Date();
+    const nowDate = new Date();
+    const nowMs = nowDate.getTime();
+    const startOfToday = new Date(nowMs);
     startOfToday.setHours(0, 0, 0, 0);
     const todayMs = startOfToday.getTime();
+    const weekCutoffMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+    const monthCutoffMs = nowMs - 30 * 24 * 60 * 60 * 1000;
 
-    const filtered = statsPeriod === 'day'
+    let cutoffMs = null;
+    if (statsPeriod === 'day') cutoffMs = todayMs;
+    else if (statsPeriod === 'week') cutoffMs = weekCutoffMs;
+    else if (statsPeriod === 'month') cutoffMs = monthCutoffMs;
+
+    const filtered = cutoffMs !== null
       ? allSolves.filter(s => {
           const ts = Number(s?.timestamp) || Number(s?.date) || 0;
-          return ts >= todayMs;
+          return ts >= cutoffMs;
         })
       : allSolves;
 
@@ -881,17 +890,11 @@ export function SmartCubePage() {
     <div className="flex flex-col h-[100dvh] w-full bg-[#1b2023] text-[#f0f1ed] overflow-hidden select-none">
       {/* 1. EN-TÊTE MINIMALISTE SUR UNE SEULE LIGNE : Retour + Connecté + Batterie + Déconnecter */}
       <header className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5 min-h-14 py-1.5 bg-[#202629] border-b border-[#394144] shrink-0 z-20">
-        <button
+        <BackButton
           onClick={() => navigate(paths.play())}
-          className="inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-9 sm:px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] transition-colors cursor-pointer shrink-0"
-          aria-label={t('common.back', 'Retour')}
-          title={t('app.play.smartCube.back', 'Jeux')}
-        >
-          <ArrowLeft size={16} />
-          <span className="hidden sm:inline ml-1.5 text-xs font-semibold">
-            {t('app.play.smartCube.back', 'Jeux')}
-          </span>
-        </button>
+          label={t('app.play.smartCube.back', 'Jeux')}
+          compactOnMobile
+        />
 
         <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap sm:flex-nowrap justify-end">
           <ConnectionStatusPill status={connectionStatus} />
@@ -981,7 +984,7 @@ export function SmartCubePage() {
           <div className="flex items-center justify-between gap-2 mb-1.5 text-[11px]">
             <div className="flex items-center gap-2">
               <span className="font-bold uppercase tracking-wider text-[#9eb5aa]">
-                {t('smartCube.telemetry.scramble', 'Mélange random-state')}
+                {t('smartCube.telemetry.scramble', 'Mélange')}
               </span>
               {scrambleGenerationStatus === 'loading' && (
                 <span role="status" aria-live="polite">
@@ -1374,7 +1377,7 @@ export function SmartCubePage() {
                   className="inline-flex items-center justify-center gap-1.5 min-h-11 sm:min-h-9 py-2 px-3 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer"
                 >
                   <Play size={13} className="text-[#9eb5aa]" />
-                  <span>{t('smartCube.replay.button', 'Rejouer')}</span>
+                  <span>{t('smartCube.replay.button', 'Détails')}</span>
                 </button>
               )}
 
@@ -1400,14 +1403,22 @@ export function SmartCubePage() {
               {/* Ligne 1 : Titre ou bouton retour + boutons d'action à droite */}
               <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5">
                 {modalSolveAnalysis ? (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSolveId(null)}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#9eb5aa] hover:text-white cursor-pointer"
-                  >
-                    <ArrowLeft size={15} />
-                    <span>{t('common.back', 'Retour à la liste')}</span>
-                  </button>
+                  <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                    <BackButton
+                      onClick={() => setSelectedSolveId(null)}
+                      label={t('smartCube.history.backToList', 'Retour à la liste')}
+                      className="!min-h-8 !py-1 !px-2.5 !text-xs"
+                    />
+                    <div className="flex items-center gap-1.5 min-w-0 truncate text-xs sm:text-sm font-extrabold text-[#f0f1ed]">
+                      <span className="font-mono text-[#9eb5aa] shrink-0">
+                        #{modalSolveAnalysis.solve.solveNumber ?? (sessionSolves.findIndex(s => s.id === modalSolveAnalysis.solve.id) + 1)}
+                      </span>
+                      <span className="text-[#41494c]">•</span>
+                      <span className="font-mono truncate">
+                        {formatSolveTime(modalSolveAnalysis.totalMs, modalSolveAnalysis.solve.penalty)}
+                      </span>
+                    </div>
+                  </div>
                 ) : (
                   <div className="flex items-center gap-2 min-w-0 flex-1 max-w-full">
                     <Clock size={16} className="text-[#9eb5aa] shrink-0" />
@@ -1696,7 +1707,7 @@ export function SmartCubePage() {
                   {/* Mélange utilisé */}
                   <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-1">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#94a3b8]">
-                      {t('smartCube.telemetry.scramble', 'Mélange random-state')}
+                      {t('smartCube.telemetry.scramble', 'Mélange')}
                     </span>
                     <div className="font-mono text-xs sm:text-sm text-slate-200 select-text break-words">
                       {modalSolveAnalysis.solve.scramble || scramble}
@@ -2004,31 +2015,30 @@ export function SmartCubePage() {
               ) : historyTab === 'stats' ? (
                 /* ONGLET 2 : STATISTIQUES (TABLEAU MÉTRIQUES | STATISTIQUES AVEC FILTRE JOUR / TOTAL) */
                 <div className="flex flex-col gap-3">
-                  {/* Filtre de période Jour / Total */}
+                  {/* Filtre de période Jour / Semaine (7j) / Mois (30j) / Total */}
                   <div className="flex items-center justify-end gap-1.5">
-                    <div className="inline-flex rounded-lg border border-[#41494c] bg-[#252b2e] overflow-hidden text-xs font-bold">
-                      <button
-                        type="button"
-                        onClick={() => setStatsPeriod('day')}
-                        className={`px-3 py-1.5 cursor-pointer transition-colors ${
-                          statsPeriod === 'day'
-                            ? 'bg-[#9eb5aa] text-[#1b2023]'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        {t('smartCube.stats.periodDay', 'Jour')}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setStatsPeriod('total')}
-                        className={`px-3 py-1.5 border-l border-[#41494c] cursor-pointer transition-colors ${
-                          statsPeriod === 'total'
-                            ? 'bg-[#9eb5aa] text-[#1b2023]'
-                            : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        {t('smartCube.stats.periodTotal', 'Total')}
-                      </button>
+                    <div className="inline-flex flex-wrap max-w-full rounded-lg border border-[#41494c] bg-[#252b2e] overflow-hidden text-xs font-bold">
+                      {[
+                        { value: 'day', label: t('smartCube.stats.periodDay', 'Jour') },
+                        { value: 'week', label: t('smartCube.stats.periodWeek', 'Semaine') },
+                        { value: 'month', label: t('smartCube.stats.periodMonth', 'Mois') },
+                        { value: 'total', label: t('smartCube.stats.periodTotal', 'Total') }
+                      ].map((opt, idx) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setStatsPeriod(opt.value)}
+                          className={`px-3 py-1.5 cursor-pointer transition-colors ${
+                            idx > 0 ? 'border-l border-[#41494c]' : ''
+                          } ${
+                            statsPeriod === opt.value
+                              ? 'bg-[#9eb5aa] text-[#1b2023]'
+                              : 'text-slate-300 hover:text-white'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
                     </div>
                   </div>
 

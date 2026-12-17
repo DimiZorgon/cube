@@ -1,20 +1,20 @@
 // src/components/SettingsPage.jsx
 import React, { useState, useRef, useLayoutEffect } from 'react';
+import '../styles/menu.css';
 import '../styles/trainer.css';
 import '../styles/settings.css';
 import { useTranslation } from 'react-i18next';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
-  ArrowLeft,
   ArrowLeftBox,
-  Gears,
   Palette,
   Sparkles,
   Grid,
   Globe,
   Play
 } from '@getpapillon/papicons';
+import { BackButton } from './BackButton';
 import { Cubie } from './Cubie';
 import { generateInitialCubies } from '../store/useCubeStore';
 import { useSettingsStore, COLOR_PRESETS } from '../store/useSettingsStore';
@@ -152,17 +152,7 @@ export function SettingsPage({ onBack }) {
   return (
     <div className="trainer-page settings-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack}>
-          <ArrowLeft size={18} />
-          <span>{t('common.backHome')}</span>
-        </button>
-
-        <div className="trainer-topbar-center">
-          <Gears size={20} style={{ color: '#9eb5aa' }} />
-          <h1 className="trainer-topbar-title">
-            {t('settings.title', { defaultValue: 'Paramètres du Cube' })}
-          </h1>
-        </div>
+        <BackButton onClick={onBack} label={t('common.backHome')} />
 
         <div className="trainer-topbar-actions">
           <button className="trainer-icon-btn settings-reset-btn" onClick={resetSettings}>
@@ -171,6 +161,20 @@ export function SettingsPage({ onBack }) {
           </button>
         </div>
       </header>
+
+      <div className="menu-header-block settings-header-block">
+        <span className="menu-eyebrow">
+          {t('settings.eyebrow', { defaultValue: 'Personnalisation' })}
+        </span>
+        <h1 className="main-menu-title">
+          {t('settings.title', { defaultValue: 'Paramètres du cube' })}
+        </h1>
+        <p className="main-menu-subtitle">
+          {t('settings.subtitle', {
+            defaultValue: 'Ajustez les couleurs, le rendu visuel, les vitesses et les effets sonores de votre cube.'
+          })}
+        </p>
+      </div>
 
       <main className="settings-content">
         {/* Colonne Gauche : Aperçu 3D interactif */}

@@ -3,7 +3,6 @@ import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import '../styles/speedTimer.css';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   Trash,
   ChevronLeft,
   ChevronRight,
@@ -18,6 +17,7 @@ import {
 import { createCaseCubies, getStickerColor } from '../utils/algoParser';
 import { playTimerBeep } from '../utils/audioSystem';
 import { PbCardModal } from './PbCardModal';
+import { BackButton } from './BackButton';
 import { formatTimerValue } from '../utils/timerUtils';
 import { PUZZLE_TYPES, generateRandomStateScramble } from '../utils/scrambleGenerator';
 
@@ -551,10 +551,11 @@ export function SpeedTimer({ onBack }) {
             <span>CubeTimer</span>
           </div>
           <div className="cstimer-brand-actions">
-            <button className="trainer-icon-btn" onClick={onBack} title={t('timer.backToMenu')}>
-              <ArrowLeft size={16} />
-              <span>{t('timer.menu')}</span>
-            </button>
+            <BackButton
+              onClick={onBack}
+              label={t('timer.menu')}
+              title={t('timer.backToMenu')}
+            />
             <button
               className="cstimer-mini-icon-btn cstimer-drawer-close-btn"
               onClick={() => setIsDrawerOpen(false)}
@@ -748,14 +749,14 @@ export function SpeedTimer({ onBack }) {
         {/* Barre supérieure du mélange WCA */}
         <header className="cstimer-scramble-bar">
           <div className="cstimer-scramble-controls">
-            <button
-              className="cstimer-mini-icon-btn cstimer-mobile-only-btn"
+            <BackButton
               onClick={onBack}
+              label={t('timer.menu')}
               title={t('timer.backToMenu')}
-              aria-label={t('timer.backToMenu')}
-            >
-              <ArrowLeft size={16} />
-            </button>
+              ariaLabel={t('timer.backToMenu')}
+              compactOnMobile
+              className="cstimer-mobile-only-btn"
+            />
 
             <span className="cstimer-scramble-source-badge" title={t('timer.randomStateGenerator')}>
               {t('timer.randomStateBadge')}

@@ -4,7 +4,6 @@ import '../../styles/trainer.css';
 import { useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowLeft,
   Menu,
   Check,
   Play,
@@ -13,6 +12,7 @@ import {
   Cross,
   Sparkles
 } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import { CFOP_SECTIONS, CFOP_DATA } from '../../data/cfopData';
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
@@ -81,10 +81,7 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
   return (
     <div className="trainer-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack} aria-label={t('common.back')}>
-          <ArrowLeft size={16} />
-          <span>{t('common.back')}</span>
-        </button>
+        <BackButton onClick={onBack} />
         <div className="trainer-topbar-center">
           <h1 className="trainer-topbar-title">{t('method.cfop3x3.title', { section: activeSectionLabel })}</h1>
           <span className="trainer-progress-pill">

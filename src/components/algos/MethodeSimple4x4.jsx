@@ -3,7 +3,8 @@ import React, { useState } from 'react';
 import '../../styles/trainer.css';
 import '../../styles/accordion.css';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ChevronUp, ChevronDown, Play } from '@getpapillon/papicons';
+import { ChevronUp, ChevronDown, Play } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import { SIMPLE_4X4_STEPS } from '../../data/simple4x4Data';
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
@@ -22,10 +23,7 @@ export function MethodeSimple4x4({ onBack, onTestAlgo }) {
   return (
     <div className="trainer-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack}>
-          <ArrowLeft size={16} />
-          <span>{t('common.back')}</span>
-        </button>
+        <BackButton onClick={onBack} />
         <div className="trainer-topbar-center">
           <h1 className="trainer-topbar-title">{t('method.simple4x4.title')}</h1>
         </div>

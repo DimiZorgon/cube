@@ -20,6 +20,7 @@ import {
 import { getSmartCubeSolveByNumberAsync } from '../utils/smartCube/sessionStorage';
 import { decodeReplayPayload, buildReplayShareUrl } from '../utils/smartCube/replayCodec';
 import { paths } from '../routes/routeConfig';
+import { BackButton } from '../components/BackButton';
 import { useSeo } from '../routes/useSeo';
 
 const PHASE_SHORT_LABELS = {
@@ -415,13 +416,10 @@ export function SmartCubeReplayPage() {
       {/* Top Bar */}
       <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 min-h-14 py-2 bg-[#202629] border-b border-[#394144]">
         <div className="flex items-center gap-2.5 min-w-0">
-          <Link
+          <BackButton
             to={paths.smartCube()}
-            className={`inline-flex items-center justify-center min-w-11 min-h-11 sm:min-w-0 sm:min-h-9 px-3 rounded-lg bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] transition-colors shrink-0 text-xs font-semibold ${focusClass}`}
-          >
-            <ArrowLeft size={16} />
-            <span className="ml-1.5">{t('smartCube.replay.backToCube', 'Smart Cube')}</span>
-          </Link>
+            label={t('smartCube.replay.backToCube', 'Smart Cube')}
+          />
 
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
             <h1 className="text-sm sm:text-base font-extrabold text-white truncate">

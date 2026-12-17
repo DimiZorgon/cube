@@ -60,18 +60,24 @@ describe('sessionStorage', () => {
     expect(res.nextSolveNumber).toBe(7);
   });
 
-  it('déduplique par id lors du merge et gère localStorage sync', () => {
+  it('déduplique par id lors du merge, renumérote chronologiquement par date/heure et gère localStorage sync', () => {
     const merged = mergeImportedSolves(
-      [{ id: 's1', solveNumber: 1, timestamp: 1700000000000 }],
+      [{ id: 's-mid', solveNumber: 1, timestamp: 1700000010000 }],
       [
-        { id: 's1', elapsedMs: 999 },
-        { id: 's2', elapsedMs: 1200, timestamp: 1700000001000 },
+        { id: 's-mid', elapsedMs: 999, timestamp: 1700000010000 },
+        { id: 's-new', elapsedMs: 1200, timestamp: 1700000020000 },
+        { id: 's-old', elapsedMs: 1500, timestamp: 1700000000000 },
       ],
       2
     );
-    expect(merged.addedCount).toBe(1);
+    expect(merged.addedCount).toBe(2);
     expect(merged.skippedCount).toBe(1);
-    expect(merged.solves.find((s) => s.id === 's2')?.solveNumber).toBe(2);
+    expect(merged.solves.map((s) => ({ id: s.id, num: s.solveNumber }))).toEqual([
+      { id: 's-old', num: 1 },
+      { id: 's-mid', num: 2 },
+      { id: 's-new', num: 3 },
+    ]);
+    expect(merged.nextSolveNumber).toBe(4);
 
     saveSmartCubeSolves([{ id: 's1', timestamp: 1700000000000 }]);
     expect(loadSmartCubeSolves()).toHaveLength(1);

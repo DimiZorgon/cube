@@ -52,6 +52,13 @@
   color: #ffffff;
 }
 
+.settings-header-block {
+  margin: 1.75rem auto 0.25rem;
+  padding: 0 1.25rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .settings-content {
   max-width: 1120px;
   width: 100%;

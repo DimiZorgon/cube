@@ -4,12 +4,12 @@ import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
-  ArrowLeft,
   AlertTriangle,
   Sparkles,
   Clock,
   Check
 } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import { useTranslation } from 'react-i18next';
 import { RubiksCube } from '../RubiksCube';
 import { MacAddressModal } from './MacAddressModal';
@@ -587,15 +587,11 @@ export function SmartCubeAlgoTestView({
       {/* 1. TOPBAR */}
       <header className="h-14 border-b border-[#2d3539] px-3 sm:px-5 flex items-center justify-between shrink-0 bg-[#1b2023] z-20">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            type="button"
+          <BackButton
             onClick={onBack}
-            className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[36px] min-w-[44px] sm:min-w-0 px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-slate-200 transition-colors cursor-pointer shrink-0"
-            aria-label={t('smartCube.algoTest.backToAlgos', 'Retour aux algorithmes')}
-          >
-            <ArrowLeft size={16} />
-            <span className="hidden sm:inline">{t('smartCube.algoTest.backToAlgos', 'Retour aux algorithmes')}</span>
-          </button>
+            label={t('smartCube.algoTest.backToAlgos', 'Retour aux algorithmes')}
+            compactOnMobile
+          />
 
           <div className="flex items-center gap-2 truncate">
             <span className="text-xs sm:text-sm font-bold text-white truncate">

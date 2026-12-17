@@ -10,7 +10,6 @@ import {
   Cross,
   Lock,
   Unlock,
-  ArrowLeft,
   Star,
   Crown,
   Check,
@@ -25,6 +24,7 @@ import { useVirtualCubeSessionStore } from '../store/useVirtualCubeSessionStore'
 import { CameraMapper } from './CameraMapper';
 import { CustomLockControls } from './LockCamera';
 import { VirtualCubeHistoryModal } from './VirtualCubeHistoryModal';
+import { BackButton } from './BackButton';
 import { createCaseCubies, getMoveParams } from '../utils/algoParser';
 import { generateRandomStateScramble } from '../utils/scrambleGenerator';
 import { computeMoveMetrics, rotationToCanonicalMove } from '../utils/virtualMoveMetrics';
@@ -379,16 +379,11 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
     <div className="app-container">
       <header className="header">
         <div className="header-left">
-          <button
-            className="shuffle-btn"
+          <BackButton
             onClick={onBack}
-            title={trainingCase ? t('common.backAlgos') : t('common.backCubes')}
-          >
-            <ArrowLeft size={16} />
-            <span className="header-btn-label-sm">
-              {trainingCase ? t('common.backAlgos') : t('common.backCubes')}
-            </span>
-          </button>
+            label={trainingCase ? t('common.backAlgos') : t('common.backCubes')}
+            compactOnMobile
+          />
           {trainingCase ? (
             <div className="highscore">
               <Star size={18} className="inline-icon accent" />

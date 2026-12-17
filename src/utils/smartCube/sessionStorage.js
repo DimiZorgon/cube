@@ -91,8 +91,8 @@ export function assignMissingSolveNumbers(solves, startCounter = 1) {
 /**
  * Smart deduplicating merge for JSON import:
  * - Deduplicates strictly by `id` (existing solves win).
- * - Assigns fresh monotonic `solveNumber`s to newly added solves without colliding
- *   with existing or previously deleted numbers.
+ * - Sorts all merged solves chronologically by `timestamp`/`date` ascending
+ *   and renumbers `solveNumber` from 1..N so each solve number matches its date/time order.
  */
 export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNumber = 1) {
   const existing = Array.isArray(existingSolves) ? existingSolves : [];
@@ -100,19 +100,6 @@ export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNum
 
   const existingIds = new Set(
     existing.map((s) => (s && typeof s.id === 'string' ? s.id : null)).filter(Boolean)
-  );
-
-  let maxExistingNum = 0;
-  for (const s of existing) {
-    if (typeof s?.solveNumber === 'number' && Number.isInteger(s.solveNumber) && s.solveNumber > maxExistingNum) {
-      maxExistingNum = s.solveNumber;
-    }
-  }
-
-  let counter = Math.max(
-    1,
-    Number.isInteger(nextSolveNumber) ? nextSolveNumber : 1,
-    maxExistingNum + 1
   );
 
   const added = [];
@@ -134,27 +121,42 @@ export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNum
     }
 
     existingIds.add(id);
-    const solveNumber = counter;
-    counter++;
     added.push({
       ...sanitized,
-      id,
-      solveNumber
+      id
     });
   }
 
-  const merged = [...existing, ...added].sort((a, b) => {
-    const ta = Number(a?.timestamp ?? a?.date) || 0;
-    const tb = Number(b?.timestamp ?? b?.date) || 0;
+  const combined = [
+    ...existing.map((s, idx) => ({ solve: sanitizeSolveEntry(s), originOrder: idx })),
+    ...added.map((s, idx) => ({ solve: s, originOrder: existing.length + idx }))
+  ];
+
+  combined.sort((a, b) => {
+    const ta = Number(a.solve?.timestamp ?? a.solve?.date) || 0;
+    const tb = Number(b.solve?.timestamp ?? b.solve?.date) || 0;
     if (ta !== tb) return ta - tb;
-    return (Number(a?.solveNumber) || 0) - (Number(b?.solveNumber) || 0);
+    const na = Number(a.solve?.solveNumber) || 0;
+    const nb = Number(b.solve?.solveNumber) || 0;
+    if (na !== nb) return na - nb;
+    return a.originOrder - b.originOrder;
   });
 
+  const renumbered = combined.map(({ solve }, idx) => ({
+    ...solve,
+    solveNumber: idx + 1
+  }));
+
+  const resolvedNext = Math.max(
+    renumbered.length + 1,
+    Number.isInteger(nextSolveNumber) && added.length === 0 ? nextSolveNumber : 1
+  );
+
   return {
-    solves: merged,
+    solves: renumbered,
     addedCount: added.length,
     skippedCount,
-    nextSolveNumber: counter
+    nextSolveNumber: resolvedNext
   };
 }
 

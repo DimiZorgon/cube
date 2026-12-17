@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Check, Play } from '@getpapillon/papicons';
+import { Check, Play } from '@getpapillon/papicons';
+import { BackButton } from '../BackButton';
 import { PROFESSOR_SECTIONS, PROFESSOR_DATA } from '../../data/professor5x5Data';
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
@@ -52,10 +53,7 @@ export function MethodeProfessor5x5({
   return (
     <div className="trainer-page">
       <header className="trainer-topbar">
-        <button className="trainer-icon-btn" onClick={onBack}>
-          <ArrowLeft size={16} />
-          <span>{t('common.back')}</span>
-        </button>
+        <BackButton onClick={onBack} />
         <div className="trainer-topbar-center">
           <h1 className="trainer-topbar-title">
             {t('method.professor5x5.title', { defaultValue: 'Méthode 5x5 Professor (Francocube Cyril)' })}
