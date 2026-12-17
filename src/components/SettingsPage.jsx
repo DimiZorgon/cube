@@ -16,6 +16,7 @@ import {
 } from '@getpapillon/papicons';
 import { BackButton } from './BackButton';
 import { Cubie } from './Cubie';
+import { CubeLighting } from './CubeLighting';
 import { generateInitialCubies } from '../store/useCubeStore';
 import { useSettingsStore, COLOR_PRESETS } from '../store/useSettingsStore';
 import { applyQuarterTurn } from '../utils/algoParser';
@@ -49,8 +50,9 @@ function PreviewCube3D({ cubies, activeTurn, onTurnComplete }) {
 
     currentAngle.current += turnSpeed * delta;
     const targetAngle = Math.PI / 2;
-    const clampedAngle = Math.min(currentAngle.current, targetAngle);
-    const rotValue = clampedAngle * -activeTurn.direction;
+    const t = Math.min(1, currentAngle.current / targetAngle);
+    const easedAngle = targetAngle * (1 - (1 - t) ** 3);
+    const rotValue = easedAngle * -activeTurn.direction;
 
     for (const c of cubies) {
       const grp = pivotRefs.current[c.id];
@@ -103,7 +105,7 @@ const FACE_ITEMS = [
 export function SettingsPage({ onBack }) {
   const { t } = useTranslation();
 
-  const hollowCube = useSettingsStore(state => state.hollowCube);
+  const cubeStyle = useSettingsStore(state => state.cubeStyle);
   const colors = useSettingsStore(state => state.colors);
   const cubeScale = useSettingsStore(state => state.cubeScale);
   const turnSpeed = useSettingsStore(state => state.turnSpeed);
@@ -111,7 +113,7 @@ export function SettingsPage({ onBack }) {
   const soundEnabled = useSettingsStore(state => state.soundEnabled);
   const soundVolume = useSettingsStore(state => state.soundVolume);
 
-  const setHollowCube = useSettingsStore(state => state.setHollowCube);
+  const setCubeStyle = useSettingsStore(state => state.setCubeStyle);
   const setFaceColor = useSettingsStore(state => state.setFaceColor);
   const applyColorPreset = useSettingsStore(state => state.applyColorPreset);
   const setCubeScale = useSettingsStore(state => state.setCubeScale);
@@ -197,9 +199,7 @@ export function SettingsPage({ onBack }) {
 
           <div className="settings-canvas-box">
             <Canvas camera={{ position: [5.8, 4.8, 6.2], fov: 48 }}>
-              <ambientLight intensity={1.15} />
-              <directionalLight position={[10, 14, 10]} intensity={1.1} />
-              <directionalLight position={[-8, -8, -8]} intensity={0.35} />
+              <CubeLighting />
               <PreviewCube3D
                 cubies={previewCubies}
                 activeTurn={activeTurn}
@@ -237,19 +237,27 @@ export function SettingsPage({ onBack }) {
             <div className="settings-segmented-control">
               <button
                 type="button"
-                className={`settings-segment-btn ${!hollowCube ? 'active' : ''}`}
-                onClick={() => setHollowCube(false)}
+                className={`settings-segment-btn ${cubeStyle === 'stickerless' ? 'active' : ''}`}
+                onClick={() => setCubeStyle('stickerless')}
               >
-                <Grid size={16} />
-                <span>{t('settings.visual.solid', { defaultValue: 'Classique (Plein)' })}</span>
+                <Palette size={16} />
+                <span>{t('settings.visual.stickerless', { defaultValue: 'Stickerless' })}</span>
               </button>
               <button
                 type="button"
-                className={`settings-segment-btn ${hollowCube ? 'active' : ''}`}
-                onClick={() => setHollowCube(true)}
+                className={`settings-segment-btn ${cubeStyle === 'stickered' ? 'active' : ''}`}
+                onClick={() => setCubeStyle('stickered')}
+              >
+                <Grid size={16} />
+                <span>{t('settings.visual.stickered', { defaultValue: 'Stickered' })}</span>
+              </button>
+              <button
+                type="button"
+                className={`settings-segment-btn ${cubeStyle === 'hollow' ? 'active' : ''}`}
+                onClick={() => setCubeStyle('hollow')}
               >
                 <Sparkles size={16} />
-                <span>{t('settings.visual.hollow', { defaultValue: 'Creux (Stickers seuls)' })}</span>
+                <span>{t('settings.visual.hollow', { defaultValue: 'Sans noyau' })}</span>
               </button>
             </div>
           </div>

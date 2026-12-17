@@ -17,9 +17,30 @@ describe('useSettingsStore', () => {
   });
 
   it('contient les réglages par défaut et les presets de couleurs', () => {
+    expect(DEFAULT_SETTINGS.cubeStyle).toBe('stickerless');
     expect(DEFAULT_SETTINGS.colors).toEqual(COLOR_PRESETS.wca);
+    expect(useSettingsStore.getState().cubeStyle).toBe('stickerless');
     expect(useSettingsStore.getState().turnSpeed).toBe(5.5);
     expect(useSettingsStore.getState().soundEnabled).toBe(true);
+  });
+
+  it('gère le sélecteur cubeStyle (stickerless / stickered / hollow) et la compatibilité hollowCube', () => {
+    const { setCubeStyle, setHollowCube } = useSettingsStore.getState();
+
+    setCubeStyle('stickered');
+    expect(useSettingsStore.getState().cubeStyle).toBe('stickered');
+    expect(useSettingsStore.getState().hollowCube).toBe(false);
+
+    setCubeStyle('hollow');
+    expect(useSettingsStore.getState().cubeStyle).toBe('hollow');
+    expect(useSettingsStore.getState().hollowCube).toBe(true);
+
+    setHollowCube(false);
+    expect(useSettingsStore.getState().cubeStyle).toBe('stickerless');
+    expect(useSettingsStore.getState().hollowCube).toBe(false);
+
+    setCubeStyle('invalid-style');
+    expect(useSettingsStore.getState().cubeStyle).toBe('stickerless');
   });
 
   it('met à jour les réglages et persiste dans localStorage', () => {

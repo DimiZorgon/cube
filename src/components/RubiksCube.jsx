@@ -5,6 +5,7 @@ import { Cubie } from './Cubie';
 import { useCubeStore } from '../store/useCubeStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useFrame, useThree } from '@react-three/fiber';
+import { computeCubeBoxHit } from '../utils/cubeMath';
 
 const DICO_AXIS = { x: 0, y: 1, z: 2 };
 
@@ -24,11 +25,6 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
     const pivotRefs = useRef({});
     const currentAngle = useRef(0);
     const committedRef = useRef(false);
-
-    const activeRotationRef = useRef(activeRotation);
-    useEffect(() => {
-        activeRotationRef.current = activeRotation;
-    }, [activeRotation]);
 
     const onSwipeMoveRef = useRef(onSwipeMove);
     useEffect(() => {
@@ -80,18 +76,27 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
             }
         };
 
+        const intersectCube = (clientX, clientY) => {
+            if (!cubeGroupRef.current) return null;
+            const ndc = getNdc(clientX, clientY);
+            raycaster.setFromCamera(ndc, camera);
+            cubeGroupRef.current.updateMatrixWorld(true);
+            const invMatrix = cubeGroupRef.current.matrixWorld.clone().invert();
+            const localRay = raycaster.ray.clone().applyMatrix4(invMatrix);
+            const hit = computeCubeBoxHit(localRay, size);
+            if (!hit) return null;
+
+            const worldHit = hit.localHit.clone().applyMatrix4(cubeGroupRef.current.matrixWorld);
+            const worldNormal = hit.localNormal.clone().transformDirection(cubeGroupRef.current.matrixWorld);
+            return { worldHit, worldNormal, cubiePos: hit.cubiePos };
+        };
+
         const onPointerDown = (e) => {
             if (!e.isPrimary) return;
             if (e.pointerType === 'mouse' && e.button !== 0) return;
-            if (!cubeGroupRef.current) return;
 
-            const ndc = getNdc(e.clientX, e.clientY);
-            raycaster.setFromCamera(ndc, camera);
-            const hits = raycaster.intersectObject(cubeGroupRef.current, true);
-
-            if (hits.length === 0) {
-                return;
-            }
+            const hit = intersectCube(e.clientX, e.clientY);
+            if (!hit) return;
 
             // Bloque totalement TrackballControls / CustomLockControls dès qu'on touche le cube
             e.stopImmediatePropagation();
@@ -104,63 +109,16 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
                 // Ignore si non supporté
             }
 
-            const hit = hits[0];
-            const cubiePos = hit.object?.userData?.cubiePosition;
-            if (!cubiePos) {
-                swipeRef.current = {
-                    active: true,
-                    triggered: true,
-                    pointerId: e.pointerId,
-                    startX: e.clientX,
-                    startY: e.clientY,
-                    startPoint: null,
-                    normal: null,
-                    plane: null,
-                    cubiePos: null
-                };
-                return;
-            }
-
-            const outer = (size - 1) / 2;
-            const rawNormal = hit.face
-                ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
-                : hit.point.clone().normalize();
-
-            const nx = Math.abs(rawNormal.x);
-            const ny = Math.abs(rawNormal.y);
-            const nz = Math.abs(rawNormal.z);
-
-            let normal = new THREE.Vector3(
-                nx >= ny && nx >= nz ? Math.sign(rawNormal.x) : 0,
-                ny > nx && ny >= nz ? Math.sign(rawNormal.y) : 0,
-                nz > nx && nz > ny ? Math.sign(rawNormal.z) : 0
-            );
-
-            // Vérifie que la normale pointe bien vers une face extérieure du cube
-            const dotOuter =
-                cubiePos[0] * normal.x + cubiePos[1] * normal.y + cubiePos[2] * normal.z;
-            if (Math.abs(dotOuter - outer) > 0.15) {
-                const localPt = cubeGroupRef.current.worldToLocal(hit.point.clone());
-                const px = Math.abs(localPt.x);
-                const py = Math.abs(localPt.y);
-                const pz = Math.abs(localPt.z);
-                normal = new THREE.Vector3(
-                    px >= py && px >= pz ? Math.sign(localPt.x) : 0,
-                    py > px && py >= pz ? Math.sign(localPt.y) : 0,
-                    pz > px && pz > py ? Math.sign(localPt.z) : 0
-                );
-            }
-
             swipeRef.current = {
                 active: true,
                 triggered: false,
                 pointerId: e.pointerId,
                 startX: e.clientX,
                 startY: e.clientY,
-                startPoint: hit.point.clone(),
-                normal,
-                plane: new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point),
-                cubiePos: [...cubiePos]
+                startPoint: hit.worldHit,
+                normal: hit.worldNormal,
+                plane: new THREE.Plane().setFromNormalAndCoplanarPoint(hit.worldNormal, hit.worldHit),
+                cubiePos: hit.cubiePos
             };
         };
 
@@ -170,7 +128,7 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
             if (e.cancelable) e.preventDefault();
             lockCameraControls();
 
-            if (swipeRef.current.triggered || activeRotationRef.current !== null) return;
+            if (swipeRef.current.triggered) return;
 
             const dx = e.clientX - swipeRef.current.startX;
             const dy = e.clientY - swipeRef.current.startY;
@@ -258,12 +216,9 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
                 lockCameraControls();
                 return;
             }
-            if (!e.touches || e.touches.length === 0 || !cubeGroupRef.current) return;
+            if (!e.touches || e.touches.length === 0) return;
             const touch = e.touches[0];
-            const ndc = getNdc(touch.clientX, touch.clientY);
-            raycaster.setFromCamera(ndc, camera);
-            const hits = raycaster.intersectObject(cubeGroupRef.current, true);
-            if (hits.length > 0) {
+            if (intersectCube(touch.clientX, touch.clientY)) {
                 e.stopImmediatePropagation();
                 if (e.cancelable) e.preventDefault();
                 lockCameraControls();
@@ -333,8 +288,9 @@ export function RubiksCube({ enableSwipe = false, onSwipeMove, controlsRef, isLo
 
             currentAngle.current += currentSpeed * delta;
             const targetAngle = Math.PI / 2;
-            const clampedAngle = Math.min(currentAngle.current, targetAngle);
-            const rotValue = clampedAngle * -activeRotation.direction;
+            const t = Math.min(1, currentAngle.current / targetAngle);
+            const easedAngle = targetAngle * (1 - (1 - t) ** 3);
+            const rotValue = easedAngle * -activeRotation.direction;
 
             const sliceValues = Array.isArray(activeRotation.value) ? activeRotation.value : [activeRotation.value];
 

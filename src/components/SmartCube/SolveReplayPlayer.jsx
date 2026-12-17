@@ -16,6 +16,7 @@ import {
   Globe
 } from '@getpapillon/papicons';
 import { Cubie } from '../Cubie';
+import { CubeLighting } from '../CubeLighting';
 import {
   createCaseCubies,
   getMoveParams,
@@ -524,9 +525,7 @@ export function SolveReplayPlayer({
         </div>
 
         <Canvas camera={{ position: [4.2, 3.8, 4.5], fov: 48 }}>
-          <ambientLight intensity={1.15} />
-          <directionalLight position={[10, 14, 10]} intensity={1.1} />
-          <directionalLight position={[-8, -8, -8]} intensity={0.35} />
+          <CubeLighting />
           <group rotation={[0, 0, Math.PI]}>
             <AnimatedReplayCube
               cubies={cubies}

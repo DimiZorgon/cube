@@ -30,7 +30,10 @@ export const COLOR_PRESETS = {
   }
 };
 
+export const CUBE_STYLES = ['stickerless', 'stickered', 'hollow'];
+
 export const DEFAULT_SETTINGS = {
+  cubeStyle: 'stickerless',
   hollowCube: false,
   colors: { ...COLOR_PRESETS.wca },
   cubeScale: 1,
@@ -40,13 +43,20 @@ export const DEFAULT_SETTINGS = {
   soundVolume: 0.7
 };
 
+function resolveCubeStyle(parsed) {
+  if (CUBE_STYLES.includes(parsed?.cubeStyle)) return parsed.cubeStyle;
+  return parsed?.hollowCube ? 'hollow' : DEFAULT_SETTINGS.cubeStyle;
+}
+
 function loadInitialSettings() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
+    const cubeStyle = resolveCubeStyle(parsed);
     return {
-      hollowCube: Boolean(parsed.hollowCube),
+      cubeStyle,
+      hollowCube: cubeStyle === 'hollow',
       colors: {
         ...COLOR_PRESETS.wca,
         ...(parsed.colors || {})
@@ -67,7 +77,8 @@ function saveSettings(state) {
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        hollowCube: state.hollowCube,
+        cubeStyle: state.cubeStyle,
+        hollowCube: state.cubeStyle === 'hollow',
         colors: state.colors,
         cubeScale: state.cubeScale,
         turnSpeed: state.turnSpeed,
@@ -84,11 +95,22 @@ function saveSettings(state) {
 export const useSettingsStore = create((set) => ({
   ...loadInitialSettings(),
 
+  setCubeStyle: (cubeStyle) =>
+    set((state) => {
+      const validStyle = CUBE_STYLES.includes(cubeStyle) ? cubeStyle : DEFAULT_SETTINGS.cubeStyle;
+      const hollowCube = validStyle === 'hollow';
+      const next = { ...state, cubeStyle: validStyle, hollowCube };
+      saveSettings(next);
+      return { cubeStyle: validStyle, hollowCube };
+    }),
+
   setHollowCube: (hollowCube) =>
     set((state) => {
-      const next = { ...state, hollowCube };
+      const isHollow = Boolean(hollowCube);
+      const cubeStyle = isHollow ? 'hollow' : (state.cubeStyle === 'hollow' ? DEFAULT_SETTINGS.cubeStyle : state.cubeStyle);
+      const next = { ...state, cubeStyle, hollowCube: isHollow };
       saveSettings(next);
-      return { hollowCube };
+      return { cubeStyle, hollowCube: isHollow };
     }),
 
   setFaceColor: (face, color) =>
@@ -146,6 +168,7 @@ export const useSettingsStore = create((set) => ({
   resetSettings: () =>
     set(() => {
       const fresh = {
+        cubeStyle: DEFAULT_SETTINGS.cubeStyle,
         hollowCube: DEFAULT_SETTINGS.hollowCube,
         colors: { ...COLOR_PRESETS.wca },
         cubeScale: DEFAULT_SETTINGS.cubeScale,

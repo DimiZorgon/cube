@@ -18,6 +18,7 @@ import {
   Clock
 } from '@getpapillon/papicons';
 import { RubiksCube } from './RubiksCube';
+import { CubeLighting } from './CubeLighting';
 import { useCubeStore } from '../store/useCubeStore';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { useVirtualCubeSessionStore } from '../store/useVirtualCubeSessionStore';
@@ -543,8 +544,7 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
             aria-label={t('game.cubeCanvasLabel', { size })}
             camera={{ position: size === 5 ? [5.6, 6.0, 7.8] : size === 4 ? [4.6, 5.0, 6.5] : [3.8, 4.2, 5.5], fov: isMobile ? 82 : 66 }}
           >
-            <ambientLight intensity={1.1} />
-            <directionalLight position={[10, 10, 10]} intensity={1} />
+            <CubeLighting />
             <RubiksCube
               enableSwipe={supportsTouchSwipe}
               onSwipeMove={handleSwipeMove}

@@ -17,6 +17,7 @@ import {
 } from '@getpapillon/papicons';
 import { BackButton } from '../components/BackButton';
 import { RubiksCube } from '../components/RubiksCube';
+import { CubeLighting } from '../components/CubeLighting';
 import { MacAddressModal } from '../components/SmartCube/MacAddressModal';
 import { SmartCubePbModal } from '../components/SmartCube/SmartCubePbModal';
 import { SmartCubeEvolutionChart } from '../components/SmartCube/SmartCubeEvolutionChart';
@@ -1142,8 +1143,7 @@ export function SmartCubePage() {
             aria-label={t('smartCube.view3d', 'Vue 3D temps réel')}
             camera={{ position: [3.8, 4.2, 5.5], fov: 62 }}
           >
-            <ambientLight intensity={1.1} />
-            <directionalLight position={[10, 10, 10]} intensity={1} />
+            <CubeLighting />
             <SmartCube3DScene controlsRef={controlsRef} />
             <TrackballControls ref={controlsRef} noPan noZoom rotateSpeed={4} />
           </Canvas>

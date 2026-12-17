@@ -12,6 +12,7 @@ import {
 import { BackButton } from '../BackButton';
 import { useTranslation } from 'react-i18next';
 import { RubiksCube } from '../RubiksCube';
+import { CubeLighting } from '../CubeLighting';
 import { MacAddressModal } from './MacAddressModal';
 import { useCubeStore } from '../../store/useCubeStore';
 import {
@@ -794,8 +795,7 @@ export function SmartCubeAlgoTestView({
           {/* 3D Canvas with Stage Masking */}
           <div className="flex-1 w-full h-full relative" aria-label={t('smartCube.view3d')}>
             <Canvas camera={{ position: [3.8, 4.2, 5.5], fov: 60 }}>
-              <ambientLight intensity={1.1} />
-              <directionalLight position={[10, 10, 10]} intensity={1} />
+              <CubeLighting />
               <SmartCubeAlgo3DScene controlsRef={controlsRef} />
               <TrackballControls ref={controlsRef} noPan noZoom rotateSpeed={4} />
             </Canvas>

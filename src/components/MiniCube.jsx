@@ -4,6 +4,7 @@ import { Canvas } from '@react-three/fiber';
 import { generateInitialCubies } from '../utils/cubeMath';
 import { useSettingsStore } from '../store/useSettingsStore';
 import { Cubie } from './Cubie';
+import { CubeLighting } from './CubeLighting';
 
 export function MiniCube({ size }) {
   const cubies = useMemo(() => generateInitialCubies(size), [size]);
@@ -12,8 +13,7 @@ export function MiniCube({ size }) {
   return (
     <div className="mini-cube-container">
       <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: camPos, fov: 50 }}>
-        <ambientLight intensity={1.1} />
-        <directionalLight position={[10, 10, 10]} intensity={1} />
+        <CubeLighting env={false} />
         <group scale={cubeScale}>
           {cubies.map(data => (
             <Cubie

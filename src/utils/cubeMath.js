@@ -73,6 +73,37 @@ export const checkIsSolved = (cubies) => {
     return true;
 };
 
+export function computeCubeBoxHit(localRay, size) {
+    const half = size / 2;
+    const cubeBox = new THREE.Box3(
+        new THREE.Vector3(-half, -half, -half),
+        new THREE.Vector3(half, half, half)
+    );
+    const localHit = new THREE.Vector3();
+    if (!localRay.intersectBox(cubeBox, localHit)) return null;
+
+    const ax = Math.abs(localHit.x);
+    const ay = Math.abs(localHit.y);
+    const az = Math.abs(localHit.z);
+    const localNormal = new THREE.Vector3(
+        ax >= ay && ax >= az ? Math.sign(localHit.x) : 0,
+        ay > ax && ay >= az ? Math.sign(localHit.y) : 0,
+        az > ax && az > ay ? Math.sign(localHit.z) : 0
+    );
+
+    const outer = (size - 1) / 2;
+    const toSliceCoord = (v) =>
+        Math.min(size - 1, Math.max(0, Math.floor(v + half))) - outer;
+
+    const cubiePos = [
+        toSliceCoord(localHit.x),
+        toSliceCoord(localHit.y),
+        toSliceCoord(localHit.z)
+    ];
+
+    return { localHit, localNormal, cubiePos };
+}
+
 export const generateInitialCubies = (size = 3) => {
     const cubies = [];
     const outer = (size - 1) / 2;
@@ -441,4 +472,4 @@ export class CubeStateSimulator {
             this._applyQuarterTurn('S');
         }
     }
-}
+}
