@@ -51,14 +51,18 @@ test.describe('Parcours utilisateurs FR & EN (Desktop & Mobile)', () => {
   test('Accueil (/ & /en/), Menu Jouer (/play avec 4x DeferredMiniCube) et Paramètres persistants', async ({ page }) => {
     const monitor = attachHealthMonitor(page);
 
-    // 1. Accueil FR & EN
+    // 1. Accueil FR & EN + métadonnées SEO (canonical, hreflang x-default, JSON-LD)
     await page.goto('/');
     await expect(page.locator('h1.main-menu-title')).toHaveText('Cube Studio');
-    await expect(page.locator('a[href="/play"]')).toBeVisible();
+    await expect(page.locator('a[href="/play/"]')).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://cube.noullez.com/');
+    await expect(page.locator('link[rel="alternate"][hreflang="x-default"]')).toHaveAttribute('href', 'https://cube.noullez.com/en/');
+    await expect(page.locator('script#seo-jsonld')).toHaveCount(1);
 
     await page.goto('/en/');
     await expect(page.locator('h1.main-menu-title')).toHaveText('Cube Studio');
-    await expect(page.locator('a[href="/en/play"]')).toBeVisible();
+    await expect(page.locator('a[href="/en/play/"]')).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', 'https://cube.noullez.com/en/');
 
     // 2. Menu /play avec les 4 cubes (2x2..5x5) et DeferredMiniCube
     await page.goto('/play');

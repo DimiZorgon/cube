@@ -1,13 +1,14 @@
 {
-  "name": "Cube Studio - Simulateur 3D et Algorithmes",
+  "name": "Cube Studio – Simulateur Rubik's Cube 3D (2x2 à 5x5) & Guides CFOP",
   "short_name": "Cube Studio",
-  "description": "Simulateur de Rubik's cube 3D interactif, chronomètre de speedcubing et guides d'apprentissage.",
+  "description": "Simulateur de Rubik's Cube 3D virtuel gratuit (2x2 Pocket Cube au 5x5), chronomètre random-state, suivi Bluetooth Smart Cube GAN et méthodes CFOP, Ortega, Yau et 3BLD.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#1b2023",
   "theme_color": "#1b2023",
   "orientation": "any",
+  "categories": ["games", "education", "utilities"],
   "icons": [
     {
       "src": "/rubik.png",
@@ -23,4 +24,3 @@
     }
   ]
 }
-

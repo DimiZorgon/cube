@@ -11,10 +11,11 @@
       "displayName": "Cube Studio Documentation & Sitemap",
       "type": "text/markdown",
       "url": "https://cube.noullez.com/llms.txt",
-      "description": "Overview and links to all Cube Studio 3D Rubik's Cube simulators, Smart Cube tools, speed timer, and algorithm guides (FR/EN).",
+      "description": "Overview and canonical links to all Cube Studio 3D virtual Rubik's Cube simulators (2x2 Pocket Cube to 5x5), GAN Smart Cube tools, speed timer, and CFOP/Ortega/Yau guides (FR/EN).",
       "representativeQueries": [
-        "3D Rubik's Cube simulator 2x2 3x3 4x4 5x5",
-        "CFOP OLL PLL F2L algorithms guide",
+        "free 3D virtual Rubik's Cube simulator 2x2 Pocket Cube 3x3 4x4 5x5",
+        "how to solve a 2x2 Pocket Cube Ortega method OLL PBL",
+        "CFOP method 3x3 F2L OLL PLL algorithms interactive 3D",
         "GAN Smart Cube Web Bluetooth timer and CFOP analysis"
       ]
     }

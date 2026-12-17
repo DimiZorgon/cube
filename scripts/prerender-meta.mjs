@@ -1,21 +1,23 @@
 // scripts/prerender-meta.mjs
 // Script post-build :
-// 1. Génère un fichier HTML par route indexable (FR et EN) avec <title>, <meta description>,
-//    canonical, hreflang et OpenGraph/Twitter pré-remplis pour les moteurs et les aperçus (Discord, X, WhatsApp).
-// 2. Génère dist/sitemap.xml à partir de la source unique src/routes/routeConfig.js.
+// 1. Génère un fichier HTML par route (FR et EN) avec <title>, <meta description>,
+//    canonical (avec slash final), hreflang, OpenGraph/Twitter et JSON-LD pré-remplis
+//    pour Googlebot et les aperçus sociaux (Discord, X, WhatsApp).
+// 2. Génère dist/sitemap.xml uniquement pour les routes piliers indexables (sans /settings/ ni /test/:caseId/).
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANGS, METHODS, PUZZLES, listIndexableRoutes, paths } from '../src/routes/routeConfig.js';
 import { listCases, seoCaseName } from '../src/routes/caseLookup.js';
-import { buildHead, hasSeoEntry, methodName } from '../src/routes/seo.js';
+import { buildHead, hasSeoEntry, methodName, serializeJsonLd } from '../src/routes/seo.js';
 import frMessages from '../src/i18n/fr.js';
 import enMessages from '../src/i18n/en.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const distDir = join(rootDir, 'dist');
 const CASE_MESSAGES = { fr: frMessages, en: enMessages };
+const BUILD_DATE = new Date().toISOString().slice(0, 10);
 
 function escapeHtmlAttr(value) {
   return String(value)
@@ -50,6 +52,14 @@ function replaceLinkHref(html, relAttr, href) {
   return html.replace(re, `$1${escaped}$2`);
 }
 
+function injectJsonLd(html, jsonLd) {
+  const existingRe = /<script\s+type="application\/ld\+json"[^>]*>[\s\S]*?<\/script>\s*/gi;
+  const cleaned = html.replace(existingRe, '');
+  if (!jsonLd) return cleaned;
+  const tag = `  <script type="application/ld+json" id="seo-jsonld">${serializeJsonLd(jsonLd)}</script>\n</head>`;
+  return cleaned.replace(/<\/head>/i, tag);
+}
+
 function injectHeadIntoHtml(template, head) {
   let html = template;
 
@@ -70,15 +80,17 @@ function injectHeadIntoHtml(template, head) {
   html = replaceLinkHref(html, 'rel="alternate"\\s+hreflang="en"', head.alternates.en);
   html = replaceLinkHref(html, 'rel="alternate"\\s+hreflang="x-default"', head.alternates['x-default']);
 
+  html = injectJsonLd(html, head.jsonLd);
+
   return html;
 }
 
 function outputFilePaths(routePath, lang) {
   const prefix = lang === 'en' ? join(distDir, 'en') : distDir;
-  if (routePath === '/') {
+  const cleanRel = routePath.replace(/^\/+|\/+$/g, '');
+  if (!cleanRel) {
     return [join(prefix, 'index.html')];
   }
-  const cleanRel = routePath.replace(/^\/+/, '');
   return [
     `${join(prefix, cleanRel)}.html`,
     join(prefix, cleanRel, 'index.html')
@@ -123,17 +135,19 @@ function buildRouteHead(route, lang) {
   });
 }
 
-function buildSitemapXml(routes) {
+function buildSitemapXml(indexableRoutes) {
   const lines = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
   ];
 
-  for (const route of routes) {
+  for (const route of indexableRoutes) {
     for (const lang of LANGS) {
       const head = buildRouteHead(route, lang);
+      if (head.robots.startsWith('noindex')) continue;
       lines.push('  <url>');
       lines.push(`    <loc>${escapeHtmlText(head.canonical)}</loc>`);
+      lines.push(`    <lastmod>${BUILD_DATE}</lastmod>`);
       lines.push(`    <xhtml:link rel="alternate" hreflang="fr" href="${escapeHtmlAttr(head.alternates.fr)}" />`);
       lines.push(`    <xhtml:link rel="alternate" hreflang="en" href="${escapeHtmlAttr(head.alternates.en)}" />`);
       lines.push(`    <xhtml:link rel="alternate" hreflang="x-default" href="${escapeHtmlAttr(head.alternates['x-default'])}" />`);
@@ -146,9 +160,27 @@ function buildSitemapXml(routes) {
 }
 
 async function main() {
-  const routes = [...listIndexableRoutes(), ...listTrainingRoutes()];
+  const indexableRoutes = listIndexableRoutes();
+  const trainingRoutes = listTrainingRoutes();
 
-  for (const route of routes) {
+  // Routes supplémentaires prérendues hors sitemap (noindex ou redirections de dossiers)
+  const extraPrerenderRoutes = [
+    { path: paths.settings(), seoKey: 'settings' },
+    { path: paths.smartCubeReplay(), seoKey: 'smartCubeReplay' },
+    ...trainingRoutes,
+    ...METHODS.filter(m => m.defaultSection).map(m => ({
+      path: paths.method(m),
+      seoKey: `method.${m.key}.${m.defaultSection}`
+    })),
+    ...PUZZLES.map(size => ({
+      path: `/algos/${size}/`,
+      seoKey: 'algos'
+    }))
+  ];
+
+  const allPrerenderRoutes = [...indexableRoutes, ...extraPrerenderRoutes];
+
+  for (const route of allPrerenderRoutes) {
     for (const lang of LANGS) {
       if (!hasSeoEntry(route.seoKey, lang)) {
         throw new Error(`Clé SEO manquante : "${route.seoKey}" (${lang})`);
@@ -161,22 +193,9 @@ async function main() {
     en: await readFile(join(distDir, 'en', 'index.html'), 'utf8')
   };
 
-  // Routes supplémentaires de redirection (/algos/3x3/cfop, /algos/3x3/blind, /algos/:size)
-  // pour éviter tout 404 sur les serveurs statiques quand un dossier porte le même nom.
-  const redirectFallbackRoutes = [
-    ...METHODS.filter(m => m.defaultSection).map(m => ({
-      path: paths.method(m),
-      seoKey: `method.${m.key}.${m.defaultSection}`
-    })),
-    ...PUZZLES.map(size => ({
-      path: `/algos/${size}`,
-      seoKey: 'algos'
-    }))
-  ];
-
   let htmlCount = 0;
   for (const lang of LANGS) {
-    for (const route of [...routes, ...redirectFallbackRoutes]) {
+    for (const route of allPrerenderRoutes) {
       const head = buildRouteHead(route, lang);
       const html = injectHeadIntoHtml(templates[lang], head);
       const targets = outputFilePaths(route.path, lang);
@@ -188,11 +207,11 @@ async function main() {
     }
   }
 
-  const sitemapXml = buildSitemapXml(routes);
+  const sitemapXml = buildSitemapXml(indexableRoutes);
   await writeFile(join(distDir, 'sitemap.xml'), sitemapXml, 'utf8');
 
   console.log(
-    `[prerender-meta] ${htmlCount} fichiers HTML (${routes.length} routes × ${LANGS.length} langues) et dist/sitemap.xml générés.`
+    `[prerender-meta] ${htmlCount} fichiers HTML prérendus et dist/sitemap.xml (${indexableRoutes.length * LANGS.length} URLs indexables) générés.`
   );
 }
 
@@ -200,4 +219,3 @@ main().catch(err => {
   console.error('[prerender-meta] Erreur :', err);
   process.exit(1);
 });
-

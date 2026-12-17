@@ -17,13 +17,21 @@ export function basenameFor(lang) {
   return lang === 'en' ? '/en' : '';
 }
 
-/** Chemin public (avec préfixe de langue) d'une route interne. */
-export function localizedPath(path, lang) {
-  if (lang !== 'en') return path;
-  return path === '/' ? '/en/' : `/en${path}`;
+/** Normalise un chemin interne avec un slash initial et un slash final (ex. '/play/2x2/'). */
+export function ensureTrailingSlash(path) {
+  if (!path || path === '/') return '/';
+  const trimmed = String(path).replace(/^\/+|\/+$/g, '');
+  return trimmed ? `/${trimmed}/` : '/';
 }
 
-/** URL absolue d'une route interne pour une langue. */
+/** Chemin public (avec préfixe de langue et slash final canonique) d'une route interne. */
+export function localizedPath(path, lang) {
+  const normalized = ensureTrailingSlash(path);
+  if (lang !== 'en') return normalized;
+  return normalized === '/' ? '/en/' : `/en${normalized}`;
+}
+
+/** URL absolue canonique (avec slash final) d'une route interne pour une langue. */
 export function absoluteUrl(path, lang) {
   return `${SITE_URL}${localizedPath(path, lang)}`;
 }
@@ -120,35 +128,35 @@ export function sectionById(method, id) {
   return method?.sections.find(s => s.id === id) || null;
 }
 
-/** Constructeurs de chemins internes (sans préfixe de langue : géré par le basename). */
+/** Constructeurs de chemins internes (sans préfixe de langue : géré par le basename, avec slash final canonique). */
 export const paths = {
   home: () => '/',
-  play: () => '/play',
-  game: size => `/play/${size}`,
-  smartCube: () => '/play/smart-cube',
+  play: () => '/play/',
+  game: size => `/play/${size}/`,
+  smartCube: () => '/play/smart-cube/',
   smartCubeReplay: (solveNum = null) =>
     solveNum !== null && solveNum !== undefined && !String(solveNum).startsWith(':')
-      ? `/smart-cube/replay/${encodeURIComponent(String(solveNum))}`
+      ? `/smart-cube/replay/${encodeURIComponent(String(solveNum))}/`
       : solveNum && String(solveNum).startsWith(':')
       ? `/smart-cube/replay/${solveNum}`
-      : '/smart-cube/replay',
+      : '/smart-cube/replay/',
   smartCubeAlgo: caseId =>
     caseId && !caseId.startsWith(':')
-      ? `/smart-cube/algo/${encodeURIComponent(caseId)}`
+      ? `/smart-cube/algo/${encodeURIComponent(caseId)}/`
       : `/smart-cube/algo/${caseId || ''}`,
-  timer: () => '/timer',
-  settings: () => '/settings',
-  algos: () => '/algos',
+  timer: () => '/timer/',
+  settings: () => '/settings/',
+  algos: () => '/algos/',
   method: (method, sectionSlug = null) =>
-    `/algos/${method.size}/${method.slug}${sectionSlug ? `/${sectionSlug}` : ''}`,
+    `/algos/${method.size}/${method.slug}${sectionSlug ? `/${sectionSlug}` : ''}/`,
   training: (method, caseId) =>
-    `/algos/${method.size}/${method.slug}/test/${encodeURIComponent(caseId)}`
+    `/algos/${method.size}/${method.slug}/test/${encodeURIComponent(caseId)}/`
 };
 
 /**
  * Routes indexables fixes (prérendu des métadonnées + sitemap).
- * Les routes d'entraînement sont ajoutées par le script de build depuis les cas de méthodes.
- * Les routes de redirection (/algos/3x3/cfop → /pll) sont exclues.
+ * Les routes utilitaires (/settings/, /smart-cube/replay/), d'entraînement (/test/:caseId/)
+ * et de redirection (/algos/3x3/cfop/ → /f2l/) sont exclues du sitemap pour concentrer le crawl budget.
  */
 export function listIndexableRoutes() {
   const routes = [
@@ -157,7 +165,6 @@ export function listIndexableRoutes() {
     ...PUZZLES.map(size => ({ path: paths.game(size), seoKey: `game.${size}` })),
     { path: paths.smartCube(), seoKey: 'smartCube' },
     { path: paths.timer(), seoKey: 'timer' },
-    { path: paths.settings(), seoKey: 'settings' },
     { path: paths.algos(), seoKey: 'algos' }
   ];
 

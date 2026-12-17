@@ -1,5 +1,5 @@
 // src/routes/useSeo.js
-// Met à jour le <head> (titre, description, canonical, hreflang, OG, robots) à chaque navigation.
+// Met à jour le <head> (titre, description, canonical, hreflang, OG, robots, JSON-LD) à chaque navigation.
 // Les balises existent déjà dans le HTML initial (index.html / pages prérendues) :
 // on les met à jour en place plutôt que d'en ajouter, pour éviter les doublons.
 import { useEffect } from 'react';
@@ -26,6 +26,21 @@ function upsertLink(selector, attrs) {
   for (const [name, value] of Object.entries(attrs)) el.setAttribute(name, value);
 }
 
+function upsertJsonLd(jsonLd) {
+  const existing = document.head.querySelector('script#seo-jsonld, script[type="application/ld+json"]');
+  if (!jsonLd) {
+    if (existing) existing.remove();
+    return;
+  }
+  const el = existing || document.createElement('script');
+  el.type = 'application/ld+json';
+  el.id = 'seo-jsonld';
+  el.textContent = JSON.stringify(jsonLd);
+  if (!existing) {
+    document.head.appendChild(el);
+  }
+}
+
 export function applyHead(head) {
   document.documentElement.lang = head.lang;
   document.title = head.title;
@@ -36,6 +51,10 @@ export function applyHead(head) {
   upsertMeta('property', 'og:description', head.description);
   upsertMeta('property', 'og:url', head.ogUrl);
   upsertMeta('property', 'og:locale', head.ogLocale);
+  if (head.ogImage) {
+    upsertMeta('property', 'og:image', head.ogImage);
+    upsertMeta('name', 'twitter:image', head.ogImage);
+  }
   upsertMeta('name', 'twitter:title', head.title);
   upsertMeta('name', 'twitter:description', head.description);
 
@@ -43,6 +62,8 @@ export function applyHead(head) {
   for (const [hreflang, href] of Object.entries(head.alternates)) {
     upsertLink(`link[rel="alternate"][hreflang="${hreflang}"]`, { rel: 'alternate', hreflang, href });
   }
+
+  upsertJsonLd(head.jsonLd);
 }
 
 /**

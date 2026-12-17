@@ -5,6 +5,7 @@ import {
   DEFAULT_LANG,
   detectLang,
   basenameFor,
+  ensureTrailingSlash,
   localizedPath,
   absoluteUrl,
   PUZZLES,
@@ -25,20 +26,25 @@ describe('routeConfig', () => {
     expect(PUZZLES).toEqual(['2x2', '3x3', '4x4', '5x5']);
   });
 
-  it('détecte la langue et construit les chemins localisés et URLs absolues', () => {
+  it('détecte la langue et construit les chemins localisés et URLs absolues avec slash final', () => {
     expect(detectLang('/')).toBe('fr');
-    expect(detectLang('/algos/3x3/cfop')).toBe('fr');
+    expect(detectLang('/algos/3x3/cfop/')).toBe('fr');
     expect(detectLang('/en')).toBe('en');
-    expect(detectLang('/en/play')).toBe('en');
+    expect(detectLang('/en/play/')).toBe('en');
 
     expect(basenameFor('fr')).toBe('');
     expect(basenameFor('en')).toBe('/en');
 
+    expect(ensureTrailingSlash('/')).toBe('/');
+    expect(ensureTrailingSlash('/play')).toBe('/play/');
+    expect(ensureTrailingSlash('/play///')).toBe('/play/');
+
     expect(localizedPath('/', 'fr')).toBe('/');
     expect(localizedPath('/', 'en')).toBe('/en/');
-    expect(localizedPath('/play', 'en')).toBe('/en/play');
-    expect(absoluteUrl('/timer', 'fr')).toBe('https://cube.noullez.com/timer');
-    expect(absoluteUrl('/timer', 'en')).toBe('https://cube.noullez.com/en/timer');
+    expect(localizedPath('/play', 'fr')).toBe('/play/');
+    expect(localizedPath('/play', 'en')).toBe('/en/play/');
+    expect(absoluteUrl('/timer', 'fr')).toBe('https://cube.noullez.com/timer/');
+    expect(absoluteUrl('/timer/', 'en')).toBe('https://cube.noullez.com/en/timer/');
   });
 
   it('retrouve les méthodes et sections par taille, slug, clé ou id', () => {
@@ -54,21 +60,23 @@ describe('routeConfig', () => {
     expect(sectionBySlug(cfop, 'none')).toBeNull();
   });
 
-  it('génère des chemins valides et liste les routes indexables sans doublons', () => {
+  it('génère des chemins canoniques avec slash final et liste uniquement les routes piliers indexables', () => {
     const cfop = findMethodByKey('cfop3x3');
     expect(paths.home()).toBe('/');
-    expect(paths.game('4x4')).toBe('/play/4x4');
-    expect(paths.smartCubeReplay(42)).toBe('/smart-cube/replay/42');
+    expect(paths.game('4x4')).toBe('/play/4x4/');
+    expect(paths.smartCubeReplay(42)).toBe('/smart-cube/replay/42/');
     expect(paths.smartCubeReplay(':solveNum')).toBe('/smart-cube/replay/:solveNum');
-    expect(paths.smartCubeReplay()).toBe('/smart-cube/replay');
-    expect(paths.method(cfop, 'pll')).toBe('/algos/3x3/cfop/pll');
-    expect(paths.training(cfop, 'pll t')).toBe('/algos/3x3/cfop/test/pll%20t');
+    expect(paths.smartCubeReplay()).toBe('/smart-cube/replay/');
+    expect(paths.method(cfop, 'pll')).toBe('/algos/3x3/cfop/pll/');
+    expect(paths.training(cfop, 'pll t')).toBe('/algos/3x3/cfop/test/pll%20t/');
 
     const routes = listIndexableRoutes();
     expect(routes.length).toBeGreaterThan(METHODS.length);
     const uniquePaths = new Set(routes.map((r) => r.path));
     expect(uniquePaths.size).toBe(routes.length);
-    expect(routes.some((r) => r.path === '/algos/3x3/cfop')).toBe(false);
-    expect(routes.some((r) => r.path === '/algos/3x3/cfop/pll')).toBe(true);
+    expect(routes.every((r) => r.path.endsWith('/'))).toBe(true);
+    expect(routes.some((r) => r.path === '/settings/')).toBe(false);
+    expect(routes.some((r) => r.path === '/algos/3x3/cfop/')).toBe(false);
+    expect(routes.some((r) => r.path === '/algos/3x3/cfop/pll/')).toBe(true);
   });
 });

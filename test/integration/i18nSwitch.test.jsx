@@ -38,7 +38,7 @@ describe('Intégration i18n FR <-> EN', () => {
 
     const linkFr = screen.getByRole('link');
     expect(linkFr).toHaveTextContent('EN');
-    expect(linkFr).toHaveAttribute('href', '/en/play/3x3');
+    expect(linkFr).toHaveAttribute('href', '/en/play/3x3/');
     expect(linkFr).toHaveAttribute('lang', 'en');
 
     await act(async () => {
@@ -47,7 +47,7 @@ describe('Intégration i18n FR <-> EN', () => {
 
     const linkEn = screen.getByRole('link');
     expect(linkEn).toHaveTextContent('FR');
-    expect(linkEn).toHaveAttribute('href', '/play/3x3');
+    expect(linkEn).toHaveAttribute('href', '/play/3x3/');
     expect(linkEn).toHaveAttribute('lang', 'fr');
   });
 });

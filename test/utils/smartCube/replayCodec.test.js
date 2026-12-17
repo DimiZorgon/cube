@@ -39,7 +39,7 @@ describe('replayCodec', () => {
       'https://cube.noullez.com',
       'en'
     );
-    expect(url).toContain('https://cube.noullez.com/en/smart-cube/replay?d=');
+    expect(url).toContain('https://cube.noullez.com/en/smart-cube/replay/?d=');
 
     await expect(encodeReplayPayload(null)).rejects.toThrow();
     await expect(encodeReplayPayload({ elapsedMs: 500, moves: [] })).rejects.toThrow();
