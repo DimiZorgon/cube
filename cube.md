@@ -1,21 +1,29 @@
 ---
 title: "Cube Studio · Simulateur 3D, Smart Cube & Guides WCA"
-date: 2026-09-24
+date: 2026-12-18
 description: "Plateforme interactive de speedcubing en 3D (2x2 à 5x5) avec historique complet des solves, chronomètre WCA façon csTimer, Smart Cube GAN Bluetooth (analyse CFOP, replay 3D, exports) et guides interactifs d'algorithmes (CFOP, Ortega, Yau, Blindfolded)."
 stack:
   - React
   - Three.js
   - Tailwind CSS
   - Zustand
+  - React Router
   - Vite
   - Web Bluetooth
+  - i18next
+  - Vitest
+  - Playwright
 category: Développement Web
 featured: true
 github: 'https://github.com/DimiZorgon/cube'
 website: 'https://cube.noullez.com'
 images:
-  - '/images/projets/cube/menus.gif'
-  - '/images/projets/cube/algos.gif'
+  - '/images/projets/cube/home.png'
+  - '/images/projets/cube/simulator-3x3.png'
+  - '/images/projets/cube/timer-cstimer.png'
+  - '/images/projets/cube/algos-cfop.png'
+  - '/images/projets/cube/smart-cube.png'
+  - '/images/projets/cube/cube_diagram.png'
 ---
 
 ## Contexte
@@ -40,6 +48,6 @@ Création d'une plateforme complète de speedcubing interactive en 3D dans le na
 - **Protocole Bluetooth GAN** : Décodage et déchiffrement AES des trames (mouvements multiples, gyroscope, facelets, batterie), gestion des particularités Windows BLE/GATT et résolution de l'horloge interne 32 bits du cube.
 - **Moteur de Détection CFOP** : Simulateur de cube par facelets avec progression de phase strictement monotone, gestion des skips OLL/PLL et détection des paires F2L quelle que soit la face de croix.
 - **Notation Canonique & Métriques** : Conversion de tout mouvement 3D (face, large, tranche, rotation) en notation standard, fusion/annulation des tours et calcul HTM/STM fiable de 2x2 à 5x5.
-- **Replay Isolé & Persistance Robuste** : Lecteur 3D indépendant du cube live, seek instantané, sauvegarde `localStorage` avec protection contre les dépassements de quota.
-- **Optimisation Bundle & Code-Splitting** : Isolation des dépendances lourdes (Three.js) dans des chunks distincts et chargement différé (*React.lazy* + *Suspense*) réduisant drastiquement le bundle initial.
+- **Replay Isolé & Persistance Robuste** : Lecteur 3D indépendant du cube live, seek instantané, sauvegarde `localStorage` et `IndexedDB` (`idb-keyval`) avec protection contre les dépassements de quota.
+- **Optimisation Bundle, SEO & Tests** : Isolation des dépendances lourdes (Three.js) en chunks distincts (*React.lazy* + *Suspense*), pré-rendu des métadonnées SEO, suite de tests unitaires (*Vitest*) et E2E (*Playwright*).
 - **Architecture Modulaire** : Découplage strict de la logique d'animation et de l'état du puzzle via *Zustand*, intégré dans une charte graphique sombre épurée avec *Tailwind CSS*.
