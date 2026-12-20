@@ -1,8 +1,14 @@
 // src/utils/smartCube/replayCodec.js
 import { CubeStateSimulator } from '../cubeMath.js';
-import { advanceSolvePhases, analyzeSolvePauses } from '../../store/useSmartCubeStore.js';
-import { detectRegrips } from './solveMetrics.js';
-import { safeTps } from './wcaStats.js';
+import { advanceSolvePhases } from '../../store/useSmartCubeStore.js';
+import {
+  detectRegrips,
+  getSolveElapsedMs,
+  getSolvePenalty,
+  getSolveTimestamp,
+  getSolveMovesArray
+} from './solveMetrics.js';
+import { normalizeSolveToV3 } from './sessionStorage.js';
 import { localizedPath } from '../../routes/routeConfig.js';
 
 const textEncoder = new TextEncoder();
@@ -85,21 +91,33 @@ function extractMovesAndDeltas(solve) {
 
     for (let i = 0; i < solve.moveTimings.length; i++) {
       const item = solve.moveTimings[i];
-      const mv = typeof item === 'string' ? item.trim() : String(item?.move || '').trim();
-      if (!mv) continue;
-
+      let mv = '';
       let stepTime = 0;
-      if (typeof item === 'object' && item !== null) {
-        if (typeof item.stepTime === 'number' && Number.isFinite(item.stepTime) && item.stepTime >= 0) {
-          stepTime = Math.round(item.stepTime);
-        } else if (typeof item.relMs === 'number' && Number.isFinite(item.relMs)) {
-          stepTime = Math.max(0, Math.round(item.relMs - prevRelMs));
-          prevRelMs = item.relMs;
-        } else if (i > 0 && typeof item.timestamp === 'number' && typeof solve.moveTimings[i - 1]?.timestamp === 'number') {
-          stepTime = Math.max(0, Math.round(item.timestamp - solve.moveTimings[i - 1].timestamp));
+
+      if (Array.isArray(item)) {
+        mv = String(item[0] ?? '').trim();
+        stepTime = Math.max(0, Math.round(Number(item[1]) || 0));
+        prevRelMs = i === 0 ? stepTime : prevRelMs + stepTime;
+      } else {
+        mv = typeof item === 'string' ? item.trim() : String(item?.move || '').trim();
+        if (typeof item === 'object' && item !== null) {
+          if (typeof item.stepTime === 'number' && Number.isFinite(item.stepTime) && item.stepTime >= 0) {
+            stepTime = Math.round(item.stepTime);
+            if (typeof item.relMs === 'number' && Number.isFinite(item.relMs)) {
+              prevRelMs = item.relMs;
+            } else {
+              prevRelMs = i === 0 ? stepTime : prevRelMs + stepTime;
+            }
+          } else if (typeof item.relMs === 'number' && Number.isFinite(item.relMs)) {
+            stepTime = Math.max(0, Math.round(item.relMs - prevRelMs));
+            prevRelMs = item.relMs;
+          } else if (i > 0 && typeof item.timestamp === 'number' && typeof solve.moveTimings[i - 1]?.timestamp === 'number') {
+            stepTime = Math.max(0, Math.round(item.timestamp - solve.moveTimings[i - 1].timestamp));
+          }
         }
       }
 
+      if (!mv) continue;
       moves.push(mv);
       deltas.push(stepTime);
     }
@@ -107,13 +125,7 @@ function extractMovesAndDeltas(solve) {
     return { moves, deltas };
   }
 
-  const moves = typeof solve?.moves === 'string'
-    ? solve.moves.trim().split(/\s+/).filter(Boolean)
-    : Array.isArray(solve?.moves)
-    ? solve.moves.map(m => String(m || '').trim()).filter(Boolean)
-    : [];
-
-  return { moves, deltas: [] };
+  return { moves: getSolveMovesArray(solve), deltas: [] };
 }
 
 /**
@@ -136,13 +148,12 @@ export async function encodeReplayPayload(solve) {
     throw new Error('Les données du replay dépassent les limites autorisées.');
   }
 
-  const rawElapsedMs = Number(solve.elapsedMs ?? solve.timeMs);
-  const elapsedMs = Math.round(rawElapsedMs);
+  const elapsedMs = Math.round(getSolveElapsedMs(solve));
   if (!Number.isFinite(elapsedMs) || elapsedMs <= 0 || elapsedMs > MAX_SOLVE_DURATION_MS) {
     throw new Error('Durée de résolution invalide pour le partage.');
   }
-  const penalty = solve.penalty === '+2' || solve.penalty === 'dnf' ? solve.penalty : (solve.isDnf ? 'dnf' : 'none');
-  const timestamp = Number(solve.timestamp ?? solve.date) || Date.now();
+  const penalty = getSolvePenalty(solve);
+  const timestamp = getSolveTimestamp(solve) || Date.now();
 
   const payload = {
     v: 1,
@@ -239,8 +250,7 @@ export async function decodeReplayPayload(encoded) {
     moveTimings.push({
       move: movesArr[i],
       stepTime,
-      relMs: runningRelMs,
-      timestamp: baseTs + runningRelMs
+      relMs: runningRelMs
     });
   }
 
@@ -285,7 +295,7 @@ export async function decodeReplayPayload(encoded) {
       lastF2LSplitMs: phaseState.lastF2LSplitMs,
       lastF2LMoves: phaseState.lastF2LMoves,
       moveHistory: moveTimings.slice(0, i + 1),
-      timestamp: entry.timestamp
+      timestamp: baseTs + entry.relMs
     });
   }
 
@@ -310,32 +320,23 @@ export async function decodeReplayPayload(encoded) {
     });
   }
 
-  const pauses = analyzeSolvePauses(moveTimings, phaseState.phaseSplits);
   const regrips = detectRegrips(moveTimings, [], phaseState.phaseSplits);
-  const tps = safeTps(moveTimings.length, roundedElapsedMs);
 
-  return {
+  return normalizeSolveToV3({
     id: `shared-${baseTs}-${moveTimings.length}`,
     solveNumber: typeof payload.n === 'number' && Number.isInteger(payload.n) && payload.n > 0 ? payload.n : null,
     timestamp: baseTs,
-    date: baseTs,
     elapsedMs: roundedElapsedMs,
-    timeMs: roundedElapsedMs,
-    moveCount: moveTimings.length,
-    tps,
-    scramble,
-    moves: movesArr.join(' '),
-    moveTimings,
-    pauses,
-    regrips,
-    crossFace: phaseState.crossFace || 'auto',
     penalty,
-    isDnf: penalty === 'dnf',
+    scramble,
+    crossFace: phaseState.crossFace || 'auto',
+    droppedPackets: 0,
+    moveTimings,
+    regrips,
     splits: phaseState.phaseSplits,
     f2lBreakdown: phaseState.f2lBreakdown,
-    steps: phaseState.phaseSteps,
     isShared: true
-  };
+  });
 }
 
 /**

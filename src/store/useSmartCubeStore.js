@@ -21,13 +21,16 @@ import {
   loadSmartCubeSolvesAsync,
   saveSmartCubeSolvesAsync,
   assignMissingSolveNumbers,
-  mergeImportedSolves
+  mergeImportedSolves,
+  normalizeSolveToV3
 } from '../utils/smartCube/sessionStorage.js';
-import { parseImportedSolvesJson } from '../utils/smartCube/solveExport.js';
+import { parseImportedSolvesInput } from '../utils/smartCube/solveExport.js';
 import {
   resolveMoveTiming,
   enrichPhaseSplits,
-  detectRegrips
+  detectRegrips,
+  PAUSE_THRESHOLD_MS,
+  analyzeSolvePauses
 } from '../utils/smartCube/solveMetrics.js';
 
 export const CFOP_PHASE_ORDER = Object.freeze(['cross', 'f2l', 'oll', 'pll']);
@@ -38,7 +41,7 @@ export const CFOP_PHASE_NAMES = Object.freeze({
   pll: 'PLL'
 });
 
-export const PAUSE_THRESHOLD_MS = 450;
+export { PAUSE_THRESHOLD_MS, analyzeSolvePauses };
 
 export function parseScramble(scrambleString) {
   if (!scrambleString || typeof scrambleString !== 'string') return [];
@@ -187,7 +190,7 @@ export function advanceSolvePhases({
   lastF2LSplitMs = null,
   lastF2LMoves = null,
   moveHistory = null,
-  timestamp = null
+  timestamp: _timestamp = null
 }) {
   const splits = { ...(phaseSplits || {}) };
   const steps = Array.isArray(phaseSteps) ? [...phaseSteps] : [];
@@ -205,8 +208,7 @@ export function advanceSolvePhases({
     : (splits.cross?.splitMs || splitMarker || 0);
   let f2lMoveMarker = typeof lastF2LMoves === 'number'
     ? lastF2LMoves
-    : (splits.cross?.moveCount ?? moveMarker ?? 0);
-  const nowTs = timestamp || Date.now();
+    : (splits.cross?.moves ?? splits.cross?.moveCount ?? moveMarker ?? 0);
   const history = Array.isArray(moveHistory) ? moveHistory : [];
   const pairKeys = ['f1', 'f2', 'f3', 'f4'];
 
@@ -289,16 +291,12 @@ export function advanceSolvePhases({
           const firstStep = hasMoves ? (Number(history[startMoveIndex]?.stepTime) || 0) : 0;
           const recognitionMs = moveCount > 0 ? Math.min(durationMs, Math.max(0, firstStep)) : 0;
           const executionMs = Math.max(0, durationMs - recognitionMs);
-          const tps = safeTps(moveCount, durationMs);
 
           breakdown[nextKey] = {
             slot: s.slot,
             durationMs,
             splitMs: elapsedMs,
-            timestamp: nowTs,
-            moveCount,
             moves: moveCount,
-            tps,
             startMoveIndex,
             endMoveIndex,
             recognitionMs,
@@ -352,21 +350,13 @@ export function advanceSolvePhases({
         slot: s,
         durationMs: 0,
         splitMs: elapsedMs,
-        timestamp: nowTs,
-        moveCount: 0,
         moves: 0,
-        tps: 0,
         startMoveIndex: null,
         endMoveIndex: null,
         recognitionMs: 0,
         executionMs: 0
       };
     }
-  }
-
-  splits.f2lBreakdown = breakdown;
-  if (splits.f2l) {
-    splits.f2l.breakdown = breakdown;
   }
 
   const enrichedSplits = enrichPhaseSplits(splits, history);
@@ -382,55 +372,6 @@ export function advanceSolvePhases({
     completedF2LSlots: completedSlots,
     lastF2LSplitMs: f2lMarker,
     lastF2LMoves: f2lMoveMarker
-  };
-}
-
-export function analyzeSolvePauses(moveHistory = [], phaseSplits = {}, thresholdMs = PAUSE_THRESHOLD_MS) {
-  if (!Array.isArray(moveHistory) || moveHistory.length <= 1) {
-    return { count: 0, totalPauseMs: 0, maxPauseMs: 0, items: [] };
-  }
-
-  const startTs = moveHistory[0]?.timestamp ?? 0;
-  const crossEnd = phaseSplits?.cross?.splitMs ?? Infinity;
-  const f2lEnd = phaseSplits?.f2l?.splitMs ?? Infinity;
-  const ollEnd = phaseSplits?.oll?.splitMs ?? Infinity;
-
-  const getPhaseAtElapsed = (relMs) => {
-    if (relMs <= crossEnd) return 'cross';
-    if (relMs <= f2lEnd) return 'f2l';
-    if (relMs <= ollEnd) return 'oll';
-    return 'pll';
-  };
-
-  const items = [];
-  let totalPauseMs = 0;
-  let maxPauseMs = 0;
-
-  for (let i = 1; i < moveHistory.length; i++) {
-    const entry = moveHistory[i];
-    const stepTime = Number(entry?.stepTime) || 0;
-    if (stepTime >= thresholdMs) {
-      const relMs = typeof entry?.relMs === 'number'
-        ? entry.relMs
-        : Math.max(0, (entry.timestamp ?? startTs) - startTs);
-      const phase = getPhaseAtElapsed(relMs);
-      totalPauseMs += stepTime;
-      if (stepTime > maxPauseMs) maxPauseMs = stepTime;
-      items.push({
-        moveIndex: i + 1,
-        move: entry.move,
-        durationMs: stepTime,
-        atMs: relMs,
-        phase
-      });
-    }
-  }
-
-  return {
-    count: items.length,
-    totalPauseMs,
-    maxPauseMs,
-    items
   };
 }
 
@@ -510,12 +451,9 @@ function trySampleGyro(samples, quaternion, lastSampleWallMs, solveStartMs, time
 function buildSolveRecord({
   now,
   elapsedMs,
-  moveCount,
-  tps,
   scramble,
   moveHistory,
   phaseSplits,
-  phaseSteps,
   f2lBreakdown,
   crossFace,
   gyroSamples,
@@ -523,46 +461,28 @@ function buildSolveRecord({
   solveNumber = null
 }) {
   const enrichedSplits = enrichPhaseSplits(phaseSplits, moveHistory);
-  const breakdownCopy = { ...(f2lBreakdown || {}) };
-  enrichedSplits.f2lBreakdown = breakdownCopy;
-  if (enrichedSplits.f2l) {
-    enrichedSplits.f2l.breakdown = breakdownCopy;
-  }
-
-  const pauses = analyzeSolvePauses(moveHistory, enrichedSplits);
   const regrips = detectRegrips(moveHistory, gyroSamples, enrichedSplits);
 
-  return {
+  return normalizeSolveToV3({
     id: `solve-${now}-${Math.random().toString(36).slice(2, 7)}`,
     ...(typeof solveNumber === 'number' && Number.isInteger(solveNumber) && solveNumber > 0
       ? { solveNumber }
       : {}),
     timestamp: now,
-    date: now,
     elapsedMs,
-    timeMs: elapsedMs,
-    moveCount,
-    tps,
+    penalty: 'none',
     scramble: scramble || '',
-    moves: moveHistory.map(m => m.move).join(' '),
-    moveTimings: moveHistory.map(m => ({
-      move: m.move,
-      timestamp: m.timestamp,
-      relMs: m.relMs ?? 0,
-      stepTime: m.stepTime,
-      cubeTimestamp: m.cubeTimestamp ?? null,
-      serial: m.serial ?? null
-    })),
-    pauses,
-    regrips,
     crossFace: crossFace || 'auto',
     droppedPackets: droppedPackets || 0,
-    penalty: 'none',
-    isDnf: false,
+    moveTimings: moveHistory.map(m => ({
+      move: m.move,
+      relMs: m.relMs ?? 0,
+      stepTime: m.stepTime ?? 0
+    })),
+    regrips,
     splits: enrichedSplits,
-    f2lBreakdown: breakdownCopy,
-    steps: Array.isArray(phaseSteps) ? [...phaseSteps] : []
-  };
+    f2lBreakdown: f2lBreakdown || {}
+  });
 }
 
 export function generateRandomScramble() {
@@ -1261,8 +1181,8 @@ export class SmartCubeStore {
   updateSolvePenalty(id, penalty) {
     this.state.sessionSolves = this.state.sessionSolves.map(s => {
       if (s.id !== id) return s;
-      const isDnf = penalty === 'dnf';
-      return { ...s, penalty, isDnf };
+      const { isDnf: _dropped, ...rest } = s;
+      return { ...rest, penalty };
     });
     saveSessionSolves(this.state.sessionSolves);
   }
@@ -2066,9 +1986,9 @@ const rawZustandStore = create((set, get) => {
       return hydrationPromise;
     },
 
-    importSolvesJson: async (rawText) => {
+    importSolvesJson: async (rawInput) => {
       await get().hydrateSolves();
-      const imported = parseImportedSolvesJson(rawText);
+      const imported = await parseImportedSolvesInput(rawInput);
       const merged = mergeImportedSolves(get().sessionSolves, imported, get().nextSolveNumber);
       const persistence = await persistSolveList(merged.solves, merged.nextSolveNumber);
       if (!persistence.ok) {
@@ -2091,7 +2011,7 @@ const rawZustandStore = create((set, get) => {
         ? record.solveNumber
         : currentCounter;
       const nextNum = Math.max(currentCounter, assignedNumber + 1);
-      const entry = { ...record, solveNumber: assignedNumber };
+      const entry = normalizeSolveToV3({ ...record, solveNumber: assignedNumber });
       const next = [...get().sessionSolves, entry];
       void persistSolveList(next, nextNum);
       set({ sessionSolves: next, nextSolveNumber: nextNum });
@@ -2115,8 +2035,8 @@ const rawZustandStore = create((set, get) => {
     updateSolvePenalty: (id, penalty) => {
       const next = get().sessionSolves.map(s => {
         if (s.id !== id) return s;
-        const isDnf = penalty === 'dnf';
-        return { ...s, penalty, isDnf };
+        const { isDnf: _dropped, ...rest } = s;
+        return { ...rest, penalty };
       });
       void persistSolveList(next, get().nextSolveNumber);
       set({ sessionSolves: next });

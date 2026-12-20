@@ -2,6 +2,7 @@
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reconstructF2LBreakdown } from '../../utils/smartCube/solvePhaseDetector';
+import { safeTps } from '../../utils/smartCube/wcaStats';
 
 function formatSeconds(ms) {
   if (ms === null || ms === undefined || isNaN(ms)) return '-';
@@ -28,8 +29,8 @@ export function F2LBreakdownView({ solve }) {
   const pairsData = useMemo(() => {
     if (!solve) return null;
 
-    // Check stored f2lBreakdown on splits or root
-    let breakdown = solve.splits?.f2lBreakdown || solve.f2lBreakdown;
+    // Check stored f2lBreakdown on root or legacy splits
+    let breakdown = solve.f2lBreakdown || solve.splits?.f2lBreakdown;
 
     // If not directly present, attempt reconstruction from scramble + moveTimings
     if ((!breakdown || Object.keys(breakdown).length === 0) && solve.scramble && Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
@@ -54,7 +55,9 @@ export function F2LBreakdownView({ solve }) {
         const moveCount = typeof entry.moveCount === 'number'
           ? entry.moveCount
           : (typeof entry.moves === 'number' ? entry.moves : null);
-        const tps = typeof entry.tps === 'number' ? entry.tps : null;
+        const tps = typeof entry.tps === 'number'
+          ? entry.tps
+          : (moveCount !== null ? safeTps(moveCount, dur) : null);
         totalDuration += dur;
         items.push({
           id: k,

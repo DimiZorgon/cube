@@ -1,12 +1,15 @@
 // src/utils/smartCube/sessionStorage.js
 import { createStore, get as idbGet, set as idbSet } from 'idb-keyval';
+import { getSolveMoves, getSolveMoveCount, getSolvePauses, getSolveTimestamp } from './solveMetrics.js';
 
 export const SESSIONS_STORAGE_KEY = 'rubiks_smartcube_sessions_v1';
 export const IDB_DB_NAME = 'cube_smartcube_db';
 export const IDB_STORE_NAME = 'smartcube_store';
-export const IDB_SOLVES_KEY = 'smartcube_solves_v2';
+export const IDB_SOLVES_V2_KEY = 'smartcube_solves_v2';
+export const IDB_SOLVES_KEY = 'smartcube_solves_v3';
 export const IDB_COUNTER_KEY = 'smartcube_next_solve_number';
 export const IDB_MIGRATED_KEY = 'smartcube_migrated_v1';
+export const IDB_MIGRATED_V3_KEY = 'smartcube_migrated_v3';
 
 const MIN_REASONABLE_EPOCH = 1577836800000; // 2020-01-01
 const COMPACT_KEEP_TIMINGS_COUNT = 200;
@@ -32,20 +35,243 @@ function isQuotaError(err) {
   );
 }
 
-/** Normalizes timestamps on a single solve entry while preserving all other fields. */
-export function sanitizeSolveEntry(solve) {
-  if (!solve || typeof solve !== 'object') return solve;
-  let ts = Number(solve.timestamp) || Number(solve.date) || 0;
+/** Normalizes moveTimings entries (tuples, v1/v2/v3 objects, or move strings) into clean v3 `{ move, relMs, stepTime }` objects. */
+export function normalizeMoveTimings(rawTimings) {
+  if (!Array.isArray(rawTimings) || rawTimings.length === 0) return [];
+  const out = [];
+  let prevRelMs = 0;
+  let firstTs = null;
+  let prevRawTs = null;
+
+  for (const item of rawTimings) {
+    if (Array.isArray(item)) {
+      const move = String(item[0] ?? '').trim();
+      if (!move) continue;
+      const step = Math.max(0, Math.round(Number(item[1]) || 0));
+      const relMs = out.length === 0 ? step : prevRelMs + step;
+      prevRelMs = relMs;
+      out.push({ move, relMs, stepTime: step });
+      continue;
+    }
+
+    if (typeof item === 'string') {
+      const move = item.trim();
+      if (!move) continue;
+      out.push({ move, relMs: prevRelMs, stepTime: 0 });
+      continue;
+    }
+
+    if (!item || typeof item !== 'object') continue;
+    const move = String(item.move ?? '').trim();
+    if (!move) continue;
+
+    const rawTs = typeof item.timestamp === 'number' && Number.isFinite(item.timestamp) ? item.timestamp : null;
+    if (firstTs === null && rawTs !== null) {
+      firstTs = rawTs;
+    }
+
+    let stepTime = 0;
+    if (typeof item.stepTime === 'number' && Number.isFinite(item.stepTime) && item.stepTime >= 0) {
+      stepTime = item.stepTime;
+    } else if (typeof item.relMs === 'number' && Number.isFinite(item.relMs) && item.relMs >= 0) {
+      stepTime = out.length === 0 ? item.relMs : Math.max(0, item.relMs - prevRelMs);
+    } else if (prevRawTs !== null && rawTs !== null) {
+      stepTime = Math.max(0, rawTs - prevRawTs);
+    }
+
+    let relMs;
+    if (typeof item.relMs === 'number' && Number.isFinite(item.relMs) && item.relMs >= 0) {
+      relMs = item.relMs;
+    } else if (typeof item.elapsedMs === 'number' && Number.isFinite(item.elapsedMs) && item.elapsedMs >= 0) {
+      relMs = item.elapsedMs;
+    } else if (firstTs !== null && rawTs !== null) {
+      relMs = Math.max(0, rawTs - firstTs);
+    } else {
+      relMs = out.length === 0 ? stepTime : prevRelMs + stepTime;
+    }
+
+    const roundedRelMs = Math.max(0, Math.round(relMs));
+    const roundedStepTime = Math.max(0, Math.round(stepTime));
+    prevRelMs = roundedRelMs;
+    if (rawTs !== null) prevRawTs = rawTs;
+
+    out.push({ move, relMs: roundedRelMs, stepTime: roundedStepTime });
+  }
+
+  return out;
+}
+
+/** Cleans CFOP splits into canonical v3 format (without f2lBreakdown, breakdown, moveCount, tps, executionTps, phase, name). */
+export function cleanSplitsToV3(rawSplits) {
+  const out = {};
+  if (!rawSplits || typeof rawSplits !== 'object') return out;
+
+  for (const phase of ['cross', 'f2l', 'oll', 'pll']) {
+    const entry = rawSplits[phase];
+    if (!entry || typeof entry !== 'object') continue;
+    const durationMs = Math.max(0, Number(entry.durationMs) || 0);
+    const splitMs = Math.max(0, Number(entry.splitMs) || 0);
+    const moves = Math.max(0, Number(entry.moves ?? entry.moveCount) || 0);
+    const skipped = Boolean(entry.skipped);
+    const startMoveIndex = typeof entry.startMoveIndex === 'number' && Number.isInteger(entry.startMoveIndex)
+      ? entry.startMoveIndex
+      : null;
+    const endMoveIndex = typeof entry.endMoveIndex === 'number' && Number.isInteger(entry.endMoveIndex)
+      ? entry.endMoveIndex
+      : null;
+    const recognitionMs = Math.max(0, Number(entry.recognitionMs) || 0);
+    const executionMs = typeof entry.executionMs === 'number' && Number.isFinite(entry.executionMs)
+      ? Math.max(0, entry.executionMs)
+      : Math.max(0, durationMs - recognitionMs);
+
+    out[phase] = {
+      durationMs,
+      splitMs,
+      moves,
+      skipped,
+      startMoveIndex,
+      endMoveIndex,
+      recognitionMs,
+      executionMs
+    };
+  }
+
+  return out;
+}
+
+/** Cleans F2L pair breakdown into canonical v3 format. */
+export function cleanF2lBreakdownToV3(rawBreakdown, rawSplits = null) {
+  const source = (rawBreakdown && typeof rawBreakdown === 'object' && Object.keys(rawBreakdown).length > 0)
+    ? rawBreakdown
+    : (rawSplits?.f2lBreakdown && typeof rawSplits.f2lBreakdown === 'object' && Object.keys(rawSplits.f2lBreakdown).length > 0)
+    ? rawSplits.f2lBreakdown
+    : (rawSplits?.f2l?.breakdown && typeof rawSplits.f2l.breakdown === 'object')
+    ? rawSplits.f2l.breakdown
+    : null;
+
+  const out = {};
+  if (!source) return out;
+
+  for (const key of ['f1', 'f2', 'f3', 'f4']) {
+    const pair = source[key];
+    if (!pair || typeof pair !== 'object' || !pair.slot) continue;
+    const durationMs = Math.max(0, Number(pair.durationMs) || 0);
+    const splitMs = Math.max(0, Number(pair.splitMs) || 0);
+    const moves = Math.max(0, Number(pair.moves ?? pair.moveCount) || 0);
+    const startMoveIndex = typeof pair.startMoveIndex === 'number' && Number.isInteger(pair.startMoveIndex)
+      ? pair.startMoveIndex
+      : null;
+    const endMoveIndex = typeof pair.endMoveIndex === 'number' && Number.isInteger(pair.endMoveIndex)
+      ? pair.endMoveIndex
+      : null;
+    const recognitionMs = Math.max(0, Number(pair.recognitionMs) || 0);
+    const executionMs = typeof pair.executionMs === 'number' && Number.isFinite(pair.executionMs)
+      ? Math.max(0, pair.executionMs)
+      : Math.max(0, durationMs - recognitionMs);
+
+    out[key] = {
+      slot: String(pair.slot),
+      durationMs,
+      splitMs,
+      moves,
+      startMoveIndex,
+      endMoveIndex,
+      recognitionMs,
+      executionMs
+    };
+  }
+
+  return out;
+}
+
+function resolveValidTimestamp(solve) {
+  let ts = Number(solve?.timestamp) || Number(solve?.date) || 0;
   if (ts < MIN_REASONABLE_EPOCH) {
-    const match = typeof solve.id === 'string' && solve.id.match(/^solve-(\d+)/);
+    const match = typeof solve?.id === 'string' && solve.id.match(/^solve-(\d+)/);
     const idTs = match ? Number(match[1]) : 0;
     ts = idTs >= MIN_REASONABLE_EPOCH ? idTs : Date.now();
-    return { ...solve, timestamp: ts, date: ts };
   }
-  if (solve.timestamp !== ts || solve.date !== ts) {
-    return { ...solve, timestamp: ts, date: ts };
+  return ts;
+}
+
+/** Normalizes timestamps on a single solve entry without duplicating `date`. */
+export function sanitizeSolveEntry(solve) {
+  if (!solve || typeof solve !== 'object') return solve;
+  const rawTs = Number(solve.timestamp) || Number(solve.date) || 0;
+  const ts = resolveValidTimestamp(solve);
+  if (solve.timestamp !== ts || 'date' in solve || rawTs < MIN_REASONABLE_EPOCH) {
+    const { date: _droppedDate, ...rest } = solve;
+    return { ...rest, timestamp: ts };
   }
   return solve;
+}
+
+/** Normalizes any v1/v2/v3 solve (including tuple moveTimings) into the canonical v3 internal schema. */
+export function normalizeSolveToV3(raw) {
+  if (!raw || typeof raw !== 'object') return raw;
+  const timestamp = resolveValidTimestamp(raw);
+  const id = typeof raw.id === 'string' && raw.id.trim()
+    ? raw.id.trim()
+    : `solve-${timestamp}-${Math.random().toString(36).slice(2, 7)}`;
+  const elapsedMs = Math.max(0, Number(raw.elapsedMs ?? raw.timeMs) || 0);
+  const penalty = raw.penalty === 'dnf' || raw.isDnf
+    ? 'dnf'
+    : (raw.penalty === '+2' ? '+2' : 'none');
+  const scramble = typeof raw.scramble === 'string' ? raw.scramble.trim() : '';
+  const crossFace = typeof raw.crossFace === 'string' && raw.crossFace.trim() ? raw.crossFace.trim() : 'auto';
+  const droppedPackets = Math.max(0, Number(raw.droppedPackets) || 0);
+
+  const regrips = raw.regrips && typeof raw.regrips === 'object' && Array.isArray(raw.regrips.items)
+    ? {
+        count: typeof raw.regrips.count === 'number' && Number.isFinite(raw.regrips.count)
+          ? raw.regrips.count
+          : raw.regrips.items.length,
+        items: raw.regrips.items.map(item => ({ ...item }))
+      }
+    : { count: 0, items: [] };
+
+  const splits = cleanSplitsToV3(raw.splits);
+  const f2lBreakdown = cleanF2lBreakdownToV3(raw.f2lBreakdown, raw.splits);
+  const moveTimings = normalizeMoveTimings(raw.moveTimings);
+
+  const record = {
+    id,
+    ...(typeof raw.solveNumber === 'number' && Number.isInteger(raw.solveNumber) && raw.solveNumber > 0
+      ? { solveNumber: raw.solveNumber }
+      : {}),
+    timestamp,
+    elapsedMs,
+    penalty,
+    scramble,
+    crossFace,
+    droppedPackets
+  };
+
+  if (moveTimings.length > 0) {
+    record.moveTimings = moveTimings;
+  } else {
+    const movesStr = Array.isArray(raw.moves)
+      ? raw.moves.map(m => (typeof m === 'string' ? m.trim() : String(m?.move ?? '').trim())).filter(Boolean).join(' ')
+      : (typeof raw.moves === 'string' ? raw.moves.trim() : '');
+    if (movesStr) {
+      record.moves = movesStr;
+    } else if (typeof raw.moveCount === 'number' && Number.isFinite(raw.moveCount) && raw.moveCount > 0) {
+      record.moveCount = raw.moveCount;
+    }
+    if (raw.pauses && typeof raw.pauses === 'object' && Array.isArray(raw.pauses.items)) {
+      record.pauses = raw.pauses;
+    }
+  }
+
+  record.regrips = regrips;
+  record.splits = splits;
+  record.f2lBreakdown = f2lBreakdown;
+
+  if (raw.isShared === true) {
+    record.isShared = true;
+  }
+
+  return record;
 }
 
 /**
@@ -110,10 +336,10 @@ export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNum
       skippedCount++;
       continue;
     }
-    const sanitized = sanitizeSolveEntry(raw);
-    const id = typeof sanitized.id === 'string' && sanitized.id.trim()
-      ? sanitized.id.trim()
-      : `solve-${sanitized.timestamp}-${Math.random().toString(36).slice(2, 7)}`;
+    const normalized = normalizeSolveToV3(raw);
+    const id = typeof normalized.id === 'string' && normalized.id.trim()
+      ? normalized.id.trim()
+      : `solve-${normalized.timestamp}-${Math.random().toString(36).slice(2, 7)}`;
 
     if (existingIds.has(id)) {
       skippedCount++;
@@ -122,19 +348,19 @@ export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNum
 
     existingIds.add(id);
     added.push({
-      ...sanitized,
+      ...normalized,
       id
     });
   }
 
   const combined = [
-    ...existing.map((s, idx) => ({ solve: sanitizeSolveEntry(s), originOrder: idx })),
+    ...existing.map((s, idx) => ({ solve: normalizeSolveToV3(s), originOrder: idx })),
     ...added.map((s, idx) => ({ solve: s, originOrder: existing.length + idx }))
   ];
 
   combined.sort((a, b) => {
-    const ta = Number(a.solve?.timestamp ?? a.solve?.date) || 0;
-    const tb = Number(b.solve?.timestamp ?? b.solve?.date) || 0;
+    const ta = getSolveTimestamp(a.solve);
+    const tb = getSolveTimestamp(b.solve);
     if (ta !== tb) return ta - tb;
     const na = Number(a.solve?.solveNumber) || 0;
     const nb = Number(b.solve?.solveNumber) || 0;
@@ -164,6 +390,18 @@ export function mergeImportedSolves(existingSolves, importedSolves, nextSolveNum
  * Legacy synchronous loader from localStorage.
  * Kept for backwards compatibility and Node verification tests.
  */
+function readRawLocalStorageSolves() {
+  if (typeof localStorage === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(SESSIONS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export function loadSmartCubeSolves() {
   if (typeof localStorage === 'undefined') return [];
   try {
@@ -171,18 +409,7 @@ export function loadSmartCubeSolves() {
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-
-    let modified = false;
-    const sanitized = parsed.map((s) => {
-      const next = sanitizeSolveEntry(s);
-      if (next !== s) modified = true;
-      return next;
-    });
-
-    if (modified) {
-      saveSmartCubeSolves(sanitized);
-    }
-    return sanitized;
+    return parsed.map(normalizeSolveToV3);
   } catch {
     return [];
   }
@@ -206,8 +433,17 @@ export function saveSmartCubeSolves(solves) {
       const cutoff = list.length - COMPACT_KEEP_TIMINGS_COUNT;
       const compacted = list.map((solve, idx) => {
         if (idx < cutoff && solve && typeof solve === 'object' && 'moveTimings' in solve) {
+          const moves = getSolveMoves(solve);
+          const moveCount = getSolveMoveCount(solve);
+          const pauses = getSolvePauses(solve);
           const { moveTimings: _dropped, ...rest } = solve;
-          return rest;
+          const preserved = { ...rest, pauses };
+          if (moves) {
+            preserved.moves = moves;
+          } else if (moveCount > 0) {
+            preserved.moveCount = moveCount;
+          }
+          return preserved;
         }
         return solve;
       });
@@ -223,7 +459,9 @@ export function saveSmartCubeSolves(solves) {
 }
 
 /**
- * Loads Smart Cube solves from IndexedDB (with one-shot migration from legacy localStorage).
+ * Loads Smart Cube solves from IndexedDB with one-shot migration from legacy localStorage (v1)
+ * and v2 (`smartcube_solves_v2`) into canonical v3 (`smartcube_solves_v3`).
+ * Leaves `smartcube_solves_v2` untouched as a backup.
  * Accepts an optional `customStore` for unit testing.
  */
 export async function loadSmartCubeSolvesAsync(customStore = null) {
@@ -235,29 +473,47 @@ export async function loadSmartCubeSolvesAsync(customStore = null) {
   }
 
   try {
-    const [migrated, existingIdbSolves, storedCounter] = await Promise.all([
+    const [migratedV1, migratedV3, existingV3Solves, existingV2Solves, storedCounter] = await Promise.all([
       idbGet(IDB_MIGRATED_KEY, store),
+      idbGet(IDB_MIGRATED_V3_KEY, store),
       idbGet(IDB_SOLVES_KEY, store),
+      idbGet(IDB_SOLVES_V2_KEY, store),
       idbGet(IDB_COUNTER_KEY, store)
     ]);
 
-    if (!migrated) {
-      const legacy = loadSmartCubeSolves();
-      const baseList = Array.isArray(existingIdbSolves) && existingIdbSolves.length > 0
-        ? existingIdbSolves
-        : legacy;
+    if (!migratedV3) {
+      let rawLegacy = [];
+      let sourceList;
 
-      const sanitized = baseList.map(sanitizeSolveEntry);
+      if (Array.isArray(existingV3Solves) && existingV3Solves.length > 0) {
+        sourceList = existingV3Solves;
+      } else if (Array.isArray(existingV2Solves) && existingV2Solves.length > 0) {
+        sourceList = existingV2Solves;
+      } else if (!migratedV1) {
+        rawLegacy = readRawLocalStorageSolves();
+        sourceList = rawLegacy;
+      } else {
+        sourceList = [];
+      }
+
+      const normalized = sourceList.map(normalizeSolveToV3);
       const startCounter = typeof storedCounter === 'number' && storedCounter > 0 ? storedCounter : 1;
-      const { solves, nextSolveNumber } = assignMissingSolveNumbers(sanitized, startCounter);
+      const { solves, nextSolveNumber } = assignMissingSolveNumbers(normalized, startCounter);
 
-      await Promise.all([
+      const writes = [
         idbSet(IDB_SOLVES_KEY, solves, store),
         idbSet(IDB_COUNTER_KEY, nextSolveNumber, store),
-        idbSet(IDB_MIGRATED_KEY, true, store)
-      ]);
+        idbSet(IDB_MIGRATED_KEY, true, store),
+        idbSet(IDB_MIGRATED_V3_KEY, true, store)
+      ];
 
-      if (typeof localStorage !== 'undefined') {
+      if (!migratedV1 && !Array.isArray(existingV2Solves) && rawLegacy.length > 0) {
+        writes.push(idbSet(IDB_SOLVES_V2_KEY, rawLegacy, store));
+      }
+
+      await Promise.all(writes);
+
+      if (!migratedV1 && typeof localStorage !== 'undefined') {
         try {
           localStorage.removeItem(SESSIONS_STORAGE_KEY);
         } catch {
@@ -268,7 +524,7 @@ export async function loadSmartCubeSolvesAsync(customStore = null) {
       return { solves, nextSolveNumber, storageError: false };
     }
 
-    const rawSolves = Array.isArray(existingIdbSolves) ? existingIdbSolves : [];
+    const rawSolves = Array.isArray(existingV3Solves) ? existingV3Solves : [];
     let needsPersist = false;
     const sanitized = rawSolves.map((s) => {
       const next = sanitizeSolveEntry(s);

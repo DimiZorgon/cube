@@ -52,7 +52,7 @@ describe('sessionStorage', () => {
   it('normalise les timestamps et assigne des solveNumber monotones', () => {
     const sanitized = sanitizeSolveEntry({ id: 'solve-1700000000000-aa', elapsedMs: 1000 });
     expect(sanitized.timestamp).toBe(1700000000000);
-    expect(sanitized.date).toBe(1700000000000);
+    expect(sanitized.date).toBeUndefined();
 
     const res = assignMissingSolveNumbers([{ id: 'a', solveNumber: 3 }, { id: 'b' }, { id: 'c', solveNumber: 5 }]);
     expect(res.modified).toBe(true);

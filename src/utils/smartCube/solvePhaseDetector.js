@@ -3,7 +3,6 @@
 // Supports all 6 cross orientations (U, D, F, B, R, L) and automatic cross face detection.
 
 import { isFaceletsSolved, CubeStateSimulator } from '../cubeMath.js';
-import { safeTps } from './wcaStats.js';
 
 export const CFOP_PHASES = Object.freeze(['cross', 'f2l', 'oll', 'pll', 'complete']);
 export const VALID_CROSS_FACES = Object.freeze(['U', 'D', 'F', 'B', 'R', 'L']);
@@ -415,9 +414,9 @@ export function detectActiveF2LCompletions(prevSlots, currSlots, timestamp, elap
  * Reconstructs the chronological 4 F2L pair completions (F1-F4) by replaying moves from scramble.
  *
  * @param {string} scramble - Scramble sequence
- * @param {Array<{ move: string, timestamp?: number, relMs?: number, stepTime?: number }>} moveTimings - Moves with timings
+ * @param {Array<{ move: string, timestamp?: number, relMs?: number, stepTime?: number } | [string, number] | string>} moveTimings - Moves with timings
  * @param {string} crossFace - Cross face (defaults to 'auto')
- * @returns {Record<string, { slot: string, durationMs: number, splitMs: number, timestamp: number, moveCount: number, moves: number, tps: number, startMoveIndex: number|null, endMoveIndex: number|null, recognitionMs: number, executionMs: number }>}
+ * @returns {Record<string, { slot: string, durationMs: number, splitMs: number, moves: number, startMoveIndex: number|null, endMoveIndex: number|null, recognitionMs: number, executionMs: number }>}
  */
 export function reconstructF2LBreakdown(scramble, moveTimings = [], crossFace = 'auto') {
   const sim = new CubeStateSimulator();
@@ -430,6 +429,7 @@ export function reconstructF2LBreakdown(scramble, moveTimings = [], crossFace = 
   const pairKeys = ['f1', 'f2', 'f3', 'f4'];
   let lastSplitMs = 0;
   let lastMoveIdx = 0;
+  let runningRelMs = 0;
   let effectiveCrossFace = crossFace || 'auto';
 
   const initialFacelets = sim.getFaceletString();
@@ -449,10 +449,7 @@ export function reconstructF2LBreakdown(scramble, moveTimings = [], crossFace = 
             slot: s.slot,
             durationMs: 0,
             splitMs: 0,
-            timestamp: moveTimings[0]?.timestamp || 0,
-            moveCount: 0,
             moves: 0,
-            tps: 0,
             startMoveIndex: null,
             endMoveIndex: null,
             recognitionMs: 0,
@@ -465,16 +462,30 @@ export function reconstructF2LBreakdown(scramble, moveTimings = [], crossFace = 
 
   for (let i = 0; i < moveTimings.length; i++) {
     const item = moveTimings[i];
-    const move = typeof item === 'string' ? item : item?.move;
+    let move = '';
+    let elapsedMs = runningRelMs;
+
+    if (Array.isArray(item)) {
+      move = String(item[0] ?? '').trim();
+      const stepTime = Math.max(0, Number(item[1]) || 0);
+      elapsedMs = i === 0 ? stepTime : runningRelMs + stepTime;
+    } else if (typeof item === 'string') {
+      move = item.trim();
+    } else if (item && typeof item === 'object') {
+      move = String(item.move ?? '').trim();
+      if (typeof item.elapsedMs === 'number' && Number.isFinite(item.elapsedMs)) {
+        elapsedMs = item.elapsedMs;
+      } else if (typeof item.relMs === 'number' && Number.isFinite(item.relMs)) {
+        elapsedMs = item.relMs;
+      } else if (i > 0 && typeof item.timestamp === 'number' && typeof moveTimings[0]?.timestamp === 'number') {
+        elapsedMs = Math.max(0, item.timestamp - moveTimings[0].timestamp);
+      } else if (typeof item.stepTime === 'number' && Number.isFinite(item.stepTime)) {
+        elapsedMs = i === 0 ? Math.max(0, item.stepTime) : runningRelMs + Math.max(0, item.stepTime);
+      }
+    }
+
     if (!move) continue;
-    const timestamp = typeof item === 'object' ? (item.timestamp || 0) : 0;
-    const elapsedMs = typeof item === 'object' && item.elapsedMs !== undefined
-      ? item.elapsedMs
-      : (typeof item === 'object' && item.relMs !== undefined
-        ? item.relMs
-        : (i > 0 && typeof item === 'object' && moveTimings[0]?.timestamp
-          ? item.timestamp - moveTimings[0].timestamp
-          : 0));
+    runningRelMs = elapsedMs;
 
     sim.applyMove(move);
     const currFacelets = sim.getFaceletString();
@@ -502,21 +513,18 @@ export function reconstructF2LBreakdown(scramble, moveTimings = [], crossFace = 
           const startMoveIndex = hasMoves ? lastMoveIdx : null;
           const endMoveIndex = hasMoves ? i : null;
           const moveCount = hasMoves ? i - lastMoveIdx + 1 : 0;
-          const firstStep = hasMoves && typeof moveTimings[startMoveIndex] === 'object'
-            ? (Number(moveTimings[startMoveIndex]?.stepTime) || 0)
-            : 0;
+          const firstEntry = hasMoves ? moveTimings[startMoveIndex] : null;
+          const firstStep = Array.isArray(firstEntry)
+            ? (Number(firstEntry[1]) || 0)
+            : (typeof firstEntry === 'object' && firstEntry !== null ? (Number(firstEntry.stepTime) || 0) : 0);
           const recognitionMs = moveCount > 0 ? Math.min(durationMs, Math.max(0, firstStep)) : 0;
           const executionMs = Math.max(0, durationMs - recognitionMs);
-          const tps = safeTps(moveCount, durationMs);
 
           f2lBreakdown[pairKey] = {
             slot: curr.slot,
             durationMs,
             splitMs: elapsedMs,
-            timestamp,
-            moveCount,
             moves: moveCount,
-            tps,
             startMoveIndex,
             endMoveIndex,
             recognitionMs,

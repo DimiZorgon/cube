@@ -4,6 +4,12 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Cross, Paper, Check, ArrowDownBox, Sparkles } from '@getpapillon/papicons';
 import { formatSolveTime } from '../../utils/smartCube/chartStats';
+import {
+  getSolveElapsedMs,
+  getSolveTimestamp,
+  getSolveMoveCount,
+  getSolveTps
+} from '../../utils/smartCube/solveMetrics';
 import '../../styles/pbCardModal.css';
 
 /**
@@ -25,7 +31,7 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
   // Extracted PB metrics
   const effectiveTimeMs = useMemo(() => {
     if (!pbSolve) return null;
-    const base = pbSolve.timeMs ?? pbSolve.elapsedMs ?? 0;
+    const base = getSolveElapsedMs(pbSolve);
     return pbSolve.penalty === '+2' ? base + 2000 : base;
   }, [pbSolve]);
 
@@ -40,13 +46,15 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
     return formatSolveTime(sessionStats.ao5);
   }, [sessionStats]);
 
-  const turns = pbSolve?.moveCount ?? pbSolve?.turns ?? null;
-  const tps = pbSolve?.tps ? Number(pbSolve.tps).toFixed(2) : (turns && effectiveTimeMs ? (turns / (effectiveTimeMs / 1000)).toFixed(2) : '-');
+  const rawTurns = pbSolve ? (getSolveMoveCount(pbSolve) || pbSolve.turns || null) : null;
+  const turns = rawTurns;
+  const derivedTps = pbSolve ? getSolveTps(pbSolve) : 0;
+  const tps = derivedTps > 0 ? derivedTps.toFixed(2) : (turns && effectiveTimeMs ? (turns / (effectiveTimeMs / 1000)).toFixed(2) : '-');
   const scramble = pbSolve?.scramble || '';
 
   const dateStr = useMemo(() => {
     if (!pbSolve) return new Date().toLocaleDateString();
-    const ts = pbSolve.timestamp || pbSolve.date;
+    const ts = getSolveTimestamp(pbSolve);
     return ts ? new Date(ts).toLocaleDateString() : new Date().toLocaleDateString();
   }, [pbSolve]);
 
@@ -74,7 +82,7 @@ export function SmartCubePbModal({ isOpen, onClose, pbSolve, sessionStats, puzzl
       f2lPct: sum > 0 ? (f2l / sum) * 100 : 25,
       ollPct: sum > 0 ? (oll / sum) * 100 : 25,
       pllPct: sum > 0 ? (pll / sum) * 100 : 25,
-      f2lBreakdown: s.f2lBreakdown || pbSolve?.f2lBreakdown || null
+      f2lBreakdown: pbSolve?.f2lBreakdown || s.f2lBreakdown || null
     };
   }, [pbSolve]);
 

@@ -131,6 +131,23 @@ export function calculateWcaMo3(solves) {
   return Math.round(sum / 3);
 }
 
+function resolveSolveMoveCount(solve) {
+  if (!solve || typeof solve !== 'object') return 0;
+  if (Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
+    return solve.moveTimings.length;
+  }
+  if (typeof solve.moveCount === 'number' && Number.isFinite(solve.moveCount) && solve.moveCount >= 0) {
+    return solve.moveCount;
+  }
+  if (typeof solve.moves === 'string' && solve.moves.trim()) {
+    return solve.moves.trim().split(/\s+/).filter(Boolean).length;
+  }
+  if (Array.isArray(solve.moves)) {
+    return solve.moves.filter(Boolean).length;
+  }
+  return 0;
+}
+
 /**
  * Computes complete summary statistics for a session.
  *
@@ -165,7 +182,16 @@ export function calculateSessionStats(solves) {
   const ao100 = calculateWcaAo100(solves);
 
   const validTps = solves
-    .map(s => (typeof s === 'object' ? s?.tps : null))
+    .map(s => {
+      if (!s || typeof s !== 'object') return null;
+      if (typeof s.tps === 'number' && Number.isFinite(s.tps) && s.tps > 0) {
+        return s.tps;
+      }
+      const moveCount = resolveSolveMoveCount(s);
+      const elapsedMs = Number(s.elapsedMs ?? s.timeMs) || 0;
+      const computed = safeTps(moveCount, elapsedMs);
+      return computed > 0 ? computed : null;
+    })
     .filter(t => typeof t === 'number' && t > 0);
 
   const avgTps = validTps.length > 0

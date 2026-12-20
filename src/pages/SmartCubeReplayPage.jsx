@@ -14,9 +14,20 @@ import { F2LBreakdownView } from '../components/SmartCube/F2LBreakdownView';
 import {
   useSmartCubeStore,
   CFOP_PHASE_ORDER,
-  CFOP_PHASE_NAMES,
-  analyzeSolvePauses
+  CFOP_PHASE_NAMES
 } from '../store/useSmartCubeStore';
+import {
+  getSolveElapsedMs,
+  getSolveTimestamp,
+  getSolveMoveCount,
+  getSolveTps,
+  getSolvePauses,
+  computeSolveFluency,
+  isSolveDnf,
+  getPhaseMoves,
+  getPhaseTps,
+  getPhaseExecutionTps
+} from '../utils/smartCube/solveMetrics';
 import { getSmartCubeSolveByNumberAsync } from '../utils/smartCube/sessionStorage';
 import { decodeReplayPayload, buildReplayShareUrl } from '../utils/smartCube/replayCodec';
 import { paths } from '../routes/routeConfig';
@@ -64,36 +75,24 @@ function formatSplitSeconds(ms) {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
-function computeFluencyScore(totalMs, pauses) {
-  if (!totalMs || totalMs <= 0) return 100;
-  const pauseMs = pauses?.totalPauseMs || 0;
-  const pauseCount = pauses?.count || 0;
-  const ratio = pauseMs / totalMs;
-  return Math.max(15, Math.min(100, Math.round(100 - ratio * 70 - pauseCount * 2)));
-}
-
 function buildSolveAnalysis(solve) {
   if (!solve) return null;
-  const totalMs = Math.max(1, solve.elapsedMs ?? solve.timeMs ?? 1);
+  const totalMs = Math.max(1, getSolveElapsedMs(solve) || 1);
   const splitsObj = solve.splits || {};
   const breakdown = CFOP_PHASE_ORDER.map(phase => {
     const s = splitsObj[phase] || {
-      phase,
-      name: CFOP_PHASE_NAMES[phase],
       durationMs: 0,
-      moveCount: 0,
       moves: 0,
-      tps: 0,
       recognitionMs: 0,
       executionMs: 0,
-      executionTps: 0,
       skipped: true
     };
     const durationMs = Number(s.durationMs) || 0;
-    const moves = Number(s.moves ?? s.moveCount) || 0;
+    const moves = getPhaseMoves(s);
     const recognitionMs = Number(s.recognitionMs) || 0;
     const executionMs = typeof s.executionMs === 'number' ? s.executionMs : Math.max(0, durationMs - recognitionMs);
-    const executionTps = Number(s.executionTps) || 0;
+    const tps = getPhaseTps(s);
+    const executionTps = getPhaseExecutionTps(s);
     const pct = Math.min(100, Math.max(0, Math.round((durationMs / totalMs) * 100)));
     return {
       phase,
@@ -101,7 +100,7 @@ function buildSolveAnalysis(solve) {
       name: CFOP_PHASE_NAMES[phase],
       durationMs,
       moves,
-      tps: Number(s.tps) || 0,
+      tps,
       recognitionMs,
       executionMs,
       executionTps,
@@ -110,13 +109,17 @@ function buildSolveAnalysis(solve) {
     };
   });
 
-  const pauses = solve.pauses || analyzeSolvePauses(solve.moveTimings || [], splitsObj);
+  const pauses = getSolvePauses(solve);
   const regrips = solve.regrips || { count: 0, items: [] };
-  const fluency = computeFluencyScore(totalMs, pauses);
+  const fluency = computeSolveFluency(solve, pauses);
+  const moveCount = getSolveMoveCount(solve);
+  const tps = getSolveTps(solve);
 
   return {
     solve,
     totalMs,
+    moveCount,
+    tps,
     breakdown,
     pauses,
     regrips,
@@ -200,7 +203,7 @@ export function SmartCubeReplayPage() {
   const analysis = useMemo(() => buildSolveAnalysis(solve), [solve]);
 
   const formattedDate = useMemo(() => {
-    const ts = Number(solve?.timestamp ?? solve?.date);
+    const ts = getSolveTimestamp(solve);
     if (!ts || Number.isNaN(ts)) return null;
     try {
       return new Intl.DateTimeFormat(i18n.language === 'en' ? 'en-US' : 'fr-FR', {
@@ -210,7 +213,7 @@ export function SmartCubeReplayPage() {
     } catch {
       return null;
     }
-  }, [i18n.language, solve?.date, solve?.timestamp]);
+  }, [i18n.language, solve]);
 
   const handleShare = async () => {
     if (!solve) return;
@@ -257,7 +260,7 @@ export function SmartCubeReplayPage() {
                 +2
               </span>
             )}
-            {(analysis.solve.penalty === 'dnf' || analysis.solve.isDnf) && (
+            {isSolveDnf(analysis.solve) && (
               <span className="px-1.5 py-0.5 rounded bg-rose-600/20 border border-rose-500/50 text-[10px] font-bold text-rose-300">
                 DNF
               </span>
@@ -274,13 +277,13 @@ export function SmartCubeReplayPage() {
               {t('smartCube.history.colSteps', 'Étapes')}
             </div>
             <div className="text-sm font-mono tabular-nums font-bold text-white">
-              {analysis.solve.moveCount ?? 0}
+              {analysis.moveCount}
             </div>
           </div>
           <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
             <div className="text-[10px] text-[#94a3b8] uppercase font-bold">TPS</div>
             <div className="text-sm font-mono tabular-nums font-bold text-[#9eb5aa]">
-              {Number(analysis.solve.tps || 0).toFixed(2)}
+              {analysis.tps.toFixed(2)}
             </div>
           </div>
           <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">

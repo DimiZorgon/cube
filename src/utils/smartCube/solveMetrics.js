@@ -12,12 +12,223 @@ const FACE_AXIS = Object.freeze({
 
 const REGRIP_FACES = new Set(['F', 'B', 'D', 'L']);
 
+export const PAUSE_THRESHOLD_MS = 450;
+
+const pausesCache = new WeakMap();
+const movesStrCache = new WeakMap();
+
 const PHASE_LABELS = Object.freeze({
   cross: 'Cross',
   f2l: 'F2L',
   oll: 'OLL',
   pll: 'PLL'
 });
+
+export function getSolveElapsedMs(solve) {
+  if (typeof solve === 'number' && Number.isFinite(solve)) {
+    return Math.max(0, solve);
+  }
+  return Math.max(0, Number(solve?.elapsedMs ?? solve?.timeMs) || 0);
+}
+
+export function getSolveTimestamp(solve) {
+  return Number(solve?.timestamp ?? solve?.date) || 0;
+}
+
+export function isSolveDnf(solve) {
+  return solve === 'DNF' || solve?.penalty === 'dnf' || Boolean(solve?.isDnf);
+}
+
+export function getSolvePenalty(solve) {
+  if (isSolveDnf(solve)) return 'dnf';
+  if (solve?.penalty === '+2') return '+2';
+  return 'none';
+}
+
+export function getSolveMovesArray(solve) {
+  if (!solve || typeof solve !== 'object') return [];
+  if (Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
+    const out = [];
+    for (const item of solve.moveTimings) {
+      let mv = '';
+      if (Array.isArray(item)) {
+        mv = String(item[0] ?? '').trim();
+      } else if (typeof item === 'string') {
+        mv = item.trim();
+      } else if (item && typeof item === 'object') {
+        mv = String(item.move ?? '').trim();
+      }
+      if (mv) out.push(mv);
+    }
+    return out;
+  }
+  if (typeof solve.moves === 'string' && solve.moves.trim()) {
+    return solve.moves.trim().split(/\s+/).filter(Boolean);
+  }
+  if (Array.isArray(solve.moves)) {
+    return solve.moves
+      .map(m => (typeof m === 'string' ? m.trim() : String(m?.move ?? '').trim()))
+      .filter(Boolean);
+  }
+  return [];
+}
+
+export function getSolveMoves(solve) {
+  if (!solve || typeof solve !== 'object') return '';
+  if (movesStrCache.has(solve)) {
+    return movesStrCache.get(solve);
+  }
+  const str = getSolveMovesArray(solve).join(' ');
+  movesStrCache.set(solve, str);
+  return str;
+}
+
+export function getSolveMoveCount(solve) {
+  if (!solve || typeof solve !== 'object') return 0;
+  if (Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
+    return solve.moveTimings.length;
+  }
+  if (typeof solve.moveCount === 'number' && Number.isFinite(solve.moveCount) && solve.moveCount >= 0) {
+    return solve.moveCount;
+  }
+  return getSolveMovesArray(solve).length;
+}
+
+export function getSolveTps(solve) {
+  if (!solve || typeof solve !== 'object') return 0;
+  if (typeof solve.tps === 'number' && Number.isFinite(solve.tps)) {
+    return solve.tps;
+  }
+  return safeTps(getSolveMoveCount(solve), getSolveElapsedMs(solve));
+}
+
+export function getPhaseMoves(split) {
+  return Math.max(0, Number(split?.moves ?? split?.moveCount) || 0);
+}
+
+export function getPhaseTps(split) {
+  if (!split || typeof split !== 'object') return 0;
+  if (typeof split.tps === 'number' && Number.isFinite(split.tps)) {
+    return split.tps;
+  }
+  return safeTps(getPhaseMoves(split), Math.max(0, Number(split.durationMs) || 0));
+}
+
+export function getPhaseExecutionTps(split) {
+  if (!split || typeof split !== 'object') return 0;
+  if (typeof split.executionTps === 'number' && Number.isFinite(split.executionTps)) {
+    return split.executionTps;
+  }
+  if (split.skipped) return 0;
+  const durationMs = Math.max(0, Number(split.durationMs) || 0);
+  const recognitionMs = Math.max(0, Number(split.recognitionMs) || 0);
+  const executionMs = typeof split.executionMs === 'number' && Number.isFinite(split.executionMs)
+    ? Math.max(0, split.executionMs)
+    : Math.max(0, durationMs - recognitionMs);
+  return safeTps(getPhaseMoves(split), executionMs);
+}
+
+export function analyzeSolvePauses(moveHistory = [], phaseSplits = {}, thresholdMs = PAUSE_THRESHOLD_MS) {
+  if (!Array.isArray(moveHistory) || moveHistory.length <= 1) {
+    return { count: 0, totalPauseMs: 0, maxPauseMs: 0, items: [] };
+  }
+
+  const firstEntry = moveHistory[0];
+  const firstIsObj = firstEntry && typeof firstEntry === 'object' && !Array.isArray(firstEntry);
+  const startTs = firstIsObj && typeof firstEntry.timestamp === 'number' && Number.isFinite(firstEntry.timestamp)
+    ? firstEntry.timestamp
+    : null;
+
+  let runningRelMs = 0;
+  if (Array.isArray(firstEntry)) {
+    runningRelMs = Math.max(0, Number(firstEntry[1]) || 0);
+  } else if (firstIsObj) {
+    if (typeof firstEntry.relMs === 'number' && Number.isFinite(firstEntry.relMs)) {
+      runningRelMs = Math.max(0, firstEntry.relMs);
+    } else if (typeof firstEntry.stepTime === 'number' && Number.isFinite(firstEntry.stepTime)) {
+      runningRelMs = Math.max(0, firstEntry.stepTime);
+    }
+  }
+
+  const items = [];
+  let totalPauseMs = 0;
+  let maxPauseMs = 0;
+
+  for (let i = 1; i < moveHistory.length; i++) {
+    const entry = moveHistory[i];
+    let move = '';
+    let stepTime = 0;
+    let relMs;
+
+    if (Array.isArray(entry)) {
+      move = String(entry[0] ?? '').trim();
+      stepTime = Math.max(0, Number(entry[1]) || 0);
+      relMs = runningRelMs + stepTime;
+    } else if (entry && typeof entry === 'object') {
+      move = String(entry.move ?? '').trim();
+      stepTime = Math.max(0, Number(entry.stepTime) || 0);
+      if (typeof entry.relMs === 'number' && Number.isFinite(entry.relMs)) {
+        relMs = Math.max(0, entry.relMs);
+      } else if (startTs !== null && typeof entry.timestamp === 'number' && Number.isFinite(entry.timestamp)) {
+        relMs = Math.max(0, entry.timestamp - startTs);
+      } else {
+        relMs = runningRelMs + stepTime;
+      }
+    } else {
+      relMs = runningRelMs;
+    }
+
+    runningRelMs = relMs;
+
+    if (stepTime >= thresholdMs) {
+      const phase = getPhaseAtElapsed(relMs, phaseSplits);
+      totalPauseMs += stepTime;
+      if (stepTime > maxPauseMs) maxPauseMs = stepTime;
+      items.push({
+        moveIndex: i + 1,
+        move,
+        durationMs: stepTime,
+        atMs: relMs,
+        phase
+      });
+    }
+  }
+
+  return {
+    count: items.length,
+    totalPauseMs,
+    maxPauseMs,
+    items
+  };
+}
+
+export function getSolvePauses(solve, fallbackMoveHistory = null) {
+  if (solve?.pauses && typeof solve.pauses === 'object' && Array.isArray(solve.pauses.items)) {
+    return solve.pauses;
+  }
+  const hasTimings = Array.isArray(solve?.moveTimings) && solve.moveTimings.length > 0;
+  if (solve && typeof solve === 'object' && !fallbackMoveHistory && pausesCache.has(solve)) {
+    return pausesCache.get(solve);
+  }
+  const sourceTimings = hasTimings ? solve.moveTimings : (Array.isArray(fallbackMoveHistory) ? fallbackMoveHistory : []);
+  const result = analyzeSolvePauses(sourceTimings, solve?.splits || {});
+  if (solve && typeof solve === 'object' && hasTimings) {
+    pausesCache.set(solve, result);
+  }
+  return result;
+}
+
+export function computeSolveFluency(solve, pausesOverride = null) {
+  if (typeof solve?.fluency === 'number' && Number.isFinite(solve.fluency)) {
+    return solve.fluency;
+  }
+  const totalMs = getSolveElapsedMs(solve);
+  if (totalMs <= 0) return 100;
+  const pauses = pausesOverride || getSolvePauses(solve);
+  const pauseMs = Number(pauses?.totalPauseMs) || 0;
+  const pauseCount = Number(pauses?.count) || 0;
+  return Math.max(15, Math.min(100, Math.round(100 - (pauseMs / totalMs) * 70 - pauseCount * 2)));
+}
 
 function getPhaseAtElapsed(relMs, phaseSplits = {}) {
   const crossEnd = phaseSplits?.cross?.splitMs ?? Infinity;
@@ -89,52 +300,56 @@ export function resolveMoveTiming({
 }
 
 export function enrichPhaseSplits(phaseSplits = {}, moveHistory = []) {
-  const splits = phaseSplits && typeof phaseSplits === 'object' ? { ...phaseSplits } : {};
+  const splits = {};
   const history = Array.isArray(moveHistory) ? moveHistory : [];
   let cursor = 0;
 
   for (const phase of ['cross', 'f2l', 'oll', 'pll']) {
-    const entry = splits[phase];
+    const entry = phaseSplits?.[phase];
     if (!entry || typeof entry !== 'object') continue;
 
     const durationMs = Math.max(0, Number(entry.durationMs) || 0);
-    const count = Math.max(0, Number(entry.moveCount ?? entry.moves) || 0);
+    const splitMs = Math.max(0, Number(entry.splitMs) || 0);
+    const moves = Math.max(0, Number(entry.moves ?? entry.moveCount) || 0);
+    const skipped = Boolean(entry.skipped);
 
-    if (entry.skipped || count === 0) {
+    if (skipped || moves === 0) {
       splits[phase] = {
-        ...entry,
+        durationMs,
+        splitMs,
+        moves,
+        skipped,
         startMoveIndex: null,
         endMoveIndex: null,
         recognitionMs: 0,
-        executionMs: durationMs,
-        executionTps: 0
+        executionMs: durationMs
       };
       continue;
     }
 
     const startMoveIndex = cursor;
-    const endMoveIndex = cursor + count - 1;
-    cursor += count;
+    const endMoveIndex = cursor + moves - 1;
+    cursor += moves;
 
-    const firstStep = Number(history[startMoveIndex]?.stepTime) || 0;
+    const rawFirst = history[startMoveIndex];
+    const firstStep = Array.isArray(rawFirst)
+      ? (Number(rawFirst[1]) || 0)
+      : (Number(rawFirst?.stepTime) || 0);
     const recognitionMs = phase === 'cross'
       ? 0
       : Math.min(durationMs, Math.max(0, firstStep));
     const executionMs = Math.max(0, durationMs - recognitionMs);
-    const executionTps = safeTps(count, executionMs);
 
     splits[phase] = {
-      ...entry,
+      durationMs,
+      splitMs,
+      moves,
+      skipped: false,
       startMoveIndex,
       endMoveIndex,
       recognitionMs,
-      executionMs,
-      executionTps
+      executionMs
     };
-  }
-
-  if (phaseSplits?.f2lBreakdown) {
-    splits.f2lBreakdown = phaseSplits.f2lBreakdown;
   }
 
   return splits;
@@ -226,14 +441,7 @@ export function buildAnnotatedReconstruction(solve) {
     return { segments: [], text: '' };
   }
 
-  let allMoves = [];
-  if (Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
-    allMoves = solve.moveTimings.map(m => (typeof m === 'string' ? m : m?.move)).filter(Boolean);
-  } else if (typeof solve.moves === 'string' && solve.moves.trim()) {
-    allMoves = solve.moves.trim().split(/\s+/).filter(Boolean);
-  } else if (Array.isArray(solve.moves)) {
-    allMoves = solve.moves.filter(Boolean);
-  }
+  const allMoves = getSolveMovesArray(solve);
 
   const rawSplits = solve.splits || {};
   const needsEnrich = rawSplits.cross && rawSplits.cross.startMoveIndex === undefined;
@@ -266,7 +474,7 @@ export function buildAnnotatedReconstruction(solve) {
       moves: segMoves,
       moveCount: segMoves.length,
       durationMs,
-      tps: entry.tps ?? safeTps(segMoves.length, durationMs)
+      tps: getPhaseTps(entry)
     });
   };
 
@@ -288,7 +496,7 @@ export function buildAnnotatedReconstruction(solve) {
         moves: segMoves,
         moveCount: segMoves.length,
         durationMs,
-        tps: pair.tps ?? safeTps(segMoves.length, durationMs)
+        tps: getPhaseTps(pair)
       });
     }
   } else {
@@ -298,9 +506,9 @@ export function buildAnnotatedReconstruction(solve) {
   pushPhaseSegment('oll', PHASE_LABELS.oll);
   pushPhaseSegment('pll', PHASE_LABELS.pll);
 
-  const totalMs = Math.max(0, Number(solve.elapsedMs ?? solve.timeMs) || 0);
-  const totalMoves = Number(solve.moveCount) || allMoves.length;
-  const totalTps = solve.tps ?? safeTps(totalMoves, totalMs);
+  const totalMs = getSolveElapsedMs(solve);
+  const totalMoves = getSolveMoveCount(solve);
+  const totalTps = getSolveTps(solve);
 
   const lines = [];
   if (solve.scramble) {

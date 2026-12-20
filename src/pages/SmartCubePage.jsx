@@ -26,9 +26,21 @@ import { useCubeStore } from '../store/useCubeStore';
 import {
   useSmartCubeStore,
   CFOP_PHASE_ORDER,
-  CFOP_PHASE_NAMES,
-  analyzeSolvePauses
+  CFOP_PHASE_NAMES
 } from '../store/useSmartCubeStore';
+import {
+  getSolveElapsedMs,
+  getSolveTimestamp,
+  getSolveMoves,
+  getSolveMoveCount,
+  getSolveTps,
+  getSolvePauses,
+  computeSolveFluency,
+  isSolveDnf,
+  getPhaseMoves,
+  getPhaseTps,
+  getPhaseExecutionTps
+} from '../utils/smartCube/solveMetrics';
 import { loadCachedMac } from '../utils/smartCube/macAddressUtils';
 import { playSolveVictorySound } from '../utils/audioSystem';
 import {
@@ -42,7 +54,9 @@ import {
   buildFullJsonExport,
   buildCsvExport,
   buildCsTimerExport,
-  downloadBlobFile
+  downloadBlobFile,
+  compressJsonToGzip,
+  isGzipSupported
 } from '../utils/smartCube/solveExport';
 import { buildReplayShareUrl } from '../utils/smartCube/replayCodec';
 import { paths } from '../routes/routeConfig';
@@ -129,36 +143,24 @@ function formatLiveTimer(ms) {
   return `${minutes}:${remainingSecs}`;
 }
 
-function computeFluencyScore(totalMs, pauses) {
-  if (!totalMs || totalMs <= 0) return 100;
-  const pauseMs = pauses?.totalPauseMs || 0;
-  const pauseCount = pauses?.count || 0;
-  const ratio = pauseMs / totalMs;
-  return Math.max(15, Math.min(100, Math.round(100 - ratio * 70 - pauseCount * 2)));
-}
-
 function buildSolveAnalysis(solve, fallbackMoveHistory = []) {
   if (!solve) return null;
-  const totalMs = Math.max(1, solve.elapsedMs ?? solve.timeMs ?? 1);
+  const totalMs = Math.max(1, getSolveElapsedMs(solve) || 1);
   const splitsObj = solve.splits || {};
   const breakdown = CFOP_PHASE_ORDER.map(phase => {
     const s = splitsObj[phase] || {
-      phase,
-      name: CFOP_PHASE_NAMES[phase],
       durationMs: 0,
-      moveCount: 0,
       moves: 0,
-      tps: 0,
       recognitionMs: 0,
       executionMs: 0,
-      executionTps: 0,
       skipped: true
     };
     const durationMs = Number(s.durationMs) || 0;
-    const moves = Number(s.moves ?? s.moveCount) || 0;
+    const moves = getPhaseMoves(s);
     const recognitionMs = Number(s.recognitionMs) || 0;
     const executionMs = typeof s.executionMs === 'number' ? s.executionMs : Math.max(0, durationMs - recognitionMs);
-    const executionTps = Number(s.executionTps) || 0;
+    const tps = getPhaseTps(s);
+    const executionTps = getPhaseExecutionTps(s);
     const pct = Math.min(100, Math.max(0, Math.round((durationMs / totalMs) * 100)));
     return {
       phase,
@@ -166,7 +168,7 @@ function buildSolveAnalysis(solve, fallbackMoveHistory = []) {
       name: CFOP_PHASE_NAMES[phase],
       durationMs,
       moves,
-      tps: Number(s.tps) || 0,
+      tps,
       recognitionMs,
       executionMs,
       executionTps,
@@ -175,16 +177,19 @@ function buildSolveAnalysis(solve, fallbackMoveHistory = []) {
     };
   });
 
-  const pauses = solve.pauses || analyzeSolvePauses(
-    solve.moveTimings || fallbackMoveHistory,
-    splitsObj
-  );
+  const pauses = getSolvePauses(solve, fallbackMoveHistory);
   const regrips = solve.regrips || { count: 0, items: [] };
-  const fluency = computeFluencyScore(totalMs, pauses);
+  const fluency = computeSolveFluency(solve, pauses);
+  const moveCount = getSolveMoveCount(solve);
+  const tps = getSolveTps(solve);
+  const moves = getSolveMoves(solve);
 
   return {
     solve,
     totalMs,
+    moveCount,
+    tps,
+    moves,
     breakdown,
     pauses,
     regrips,
@@ -586,7 +591,7 @@ export function SmartCubePage() {
     }
   };
 
-  const handleExport = (format = 'cstimer') => {
+  const handleExport = async (format = 'cstimer') => {
     setIsExportMenuOpen(false);
     if (!sessionSolves || sessionSolves.length === 0) {
       alert(t('timer.noSolvesToExport', 'Aucun temps à exporter dans cette session'));
@@ -596,7 +601,18 @@ export function SmartCubePage() {
     const stamp = Date.now();
     if (format === 'json') {
       const payload = buildFullJsonExport(sessionSolves);
-      downloadBlobFile(JSON.stringify(payload, null, 2), `smartcube_full_${stamp}.json`, 'application/json');
+      downloadBlobFile(JSON.stringify(payload), `smartcube_full_${stamp}.json`, 'application/json');
+      return;
+    }
+    if (format === 'json-gz') {
+      const payload = buildFullJsonExport(sessionSolves);
+      const jsonStr = JSON.stringify(payload);
+      if (isGzipSupported()) {
+        const gzBytes = await compressJsonToGzip(jsonStr);
+        downloadBlobFile(gzBytes, `smartcube_full_${stamp}.json.gz`, 'application/gzip');
+      } else {
+        downloadBlobFile(jsonStr, `smartcube_full_${stamp}.json`, 'application/json');
+      }
       return;
     }
     if (format === 'csv') {
@@ -613,8 +629,7 @@ export function SmartCubePage() {
     e.target.value = '';
     if (!file) return;
     try {
-      const text = await file.text();
-      const result = await importSolvesJson(text);
+      const result = await importSolvesJson(file);
       setImportStatus({
         type: 'success',
         text: t('smartCube.import.success', '{{added}} résolution(s) importée(s) ({{skipped}} doublon(s) ignoré(s)).', {
@@ -713,10 +728,7 @@ export function SmartCubePage() {
     else if (statsPeriod === 'month') cutoffMs = monthCutoffMs;
 
     const filtered = cutoffMs !== null
-      ? allSolves.filter(s => {
-          const ts = Number(s?.timestamp) || Number(s?.date) || 0;
-          return ts >= cutoffMs;
-        })
+      ? allSolves.filter(s => getSolveTimestamp(s) >= cutoffMs)
       : allSolves;
 
     const validSolves = [];
@@ -728,17 +740,17 @@ export function SmartCubePage() {
     let totalPauses = 0;
 
     filtered.forEach(s => {
-      const isDnf = s === 'DNF' || s?.penalty === 'dnf' || s?.isDnf;
-      if (isDnf) return;
+      if (isSolveDnf(s)) return;
       const eff = getEffectiveTime(s);
       if (typeof eff === 'number' && !isNaN(eff) && eff > 0) {
         validSolves.push(s);
         if (eff < bestSingleMs) bestSingleMs = eff;
         totalTimeMs += eff;
-        totalMoves += Number(s?.moveCount) || 0;
-        totalTps += Number(s?.tps) || 0;
-        totalFluency += computeFluencyScore(s?.elapsedMs ?? s?.timeMs, s?.pauses);
-        totalPauses += Number(s?.pauses?.count) || 0;
+        totalMoves += getSolveMoveCount(s);
+        totalTps += getSolveTps(s);
+        const pauses = getSolvePauses(s);
+        totalFluency += computeSolveFluency(s, pauses);
+        totalPauses += Number(pauses?.count) || 0;
       }
     });
 
@@ -1318,10 +1330,10 @@ export function SmartCubePage() {
 
               <div className="flex items-center gap-2.5 text-xs font-mono text-slate-300">
                 <span>
-                  {t('smartCube.telemetry.moves', 'Étapes')} <strong className="text-white">{postSolveAnalysis?.solve?.moveCount ?? moveCount}</strong>
+                  {t('smartCube.telemetry.moves', 'Étapes')} <strong className="text-white">{postSolveAnalysis?.moveCount ?? moveCount}</strong>
                 </span>
                 <span>
-                  {t('smartCube.telemetry.finalTps', 'TPS')} <strong className="text-[#9eb5aa]">{(postSolveAnalysis?.solve?.tps ?? finalTps ?? 0).toFixed(2)}</strong>
+                  {t('smartCube.telemetry.finalTps', 'TPS')} <strong className="text-[#9eb5aa]">{(postSolveAnalysis?.tps ?? finalTps ?? 0).toFixed(2)}</strong>
                 </span>
                 {postSolveAnalysis && (
                   <span>
@@ -1445,7 +1457,7 @@ export function SmartCubePage() {
                       <input
                         ref={importInputRef}
                         type="file"
-                        accept="application/json,.json"
+                        accept="application/json,.json,application/gzip,.gz,.json.gz"
                         onChange={handleImportFileChange}
                         className="hidden"
                       />
@@ -1453,10 +1465,10 @@ export function SmartCubePage() {
                         type="button"
                         onClick={() => importInputRef.current?.click()}
                         className="inline-flex items-center gap-1 px-2.5 min-h-10 sm:min-h-8 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-[#f0f1ed] cursor-pointer max-w-full"
-                        title={t('smartCube.history.import', 'Importer JSON')}
+                        title={t('smartCube.history.import', 'Importer JSON / .gz')}
                       >
                         <ArrowUpBox size={14} className="shrink-0" />
-                        <span className="truncate">{t('smartCube.history.import', 'Importer JSON')}</span>
+                        <span className="truncate">{t('smartCube.history.import', 'Importer JSON / .gz')}</span>
                       </button>
                     </>
                   )}
@@ -1479,6 +1491,13 @@ export function SmartCubePage() {
                             className="w-full text-left px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-[#252b2e] hover:text-white cursor-pointer"
                           >
                             {t('smartCube.export.json', 'JSON complet')}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleExport('json-gz')}
+                            className="w-full text-left px-3 py-2.5 text-xs font-semibold text-slate-200 hover:bg-[#252b2e] hover:text-white border-t border-[#394144] cursor-pointer"
+                          >
+                            {t('smartCube.export.jsonGz', 'Exporter en JSON compressé (.gz)')}
                           </button>
                           <button
                             type="button"
@@ -1598,12 +1617,12 @@ export function SmartCubePage() {
                     <div className="flex items-center gap-2 sm:gap-3 text-center">
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
                         <div className="text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.cfop.steps')}</div>
-                        <div className="text-sm font-mono font-bold text-white">{modalSolveAnalysis.solve.moveCount}</div>
+                        <div className="text-sm font-mono font-bold text-white">{modalSolveAnalysis.moveCount}</div>
                       </div>
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
                         <div className="text-[10px] text-[#94a3b8] uppercase font-bold">TPS</div>
                         <div className="text-sm font-mono font-bold text-[#9eb5aa]">
-                          {Number(modalSolveAnalysis.solve.tps || 0).toFixed(2)}
+                          {modalSolveAnalysis.tps.toFixed(2)}
                         </div>
                       </div>
                       <div className="px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
@@ -1718,12 +1737,12 @@ export function SmartCubePage() {
                   <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-2">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold uppercase tracking-wider text-[#94a3b8]">
-                        {t('smartCube.telemetry.moveTape', 'Séquence de mouvements')} ({modalSolveAnalysis.solve.moveCount})
+                        {t('smartCube.telemetry.moveTape', 'Séquence de mouvements')} ({modalSolveAnalysis.moveCount})
                       </span>
-                      {modalSolveAnalysis.solve.moves && (
+                      {modalSolveAnalysis.moves && (
                         <button
                           type="button"
-                          onClick={() => handleCopySequence(modalSolveAnalysis.solve.moves)}
+                          onClick={() => handleCopySequence(modalSolveAnalysis.moves)}
                           className="text-[11px] font-semibold text-[#9eb5aa] hover:underline cursor-pointer"
                         >
                           {isCopied
@@ -1733,7 +1752,7 @@ export function SmartCubePage() {
                       )}
                     </div>
                     <div className="flex flex-wrap gap-1 max-h-40 overflow-y-auto p-2 rounded-lg bg-[#252b2e] border border-[#394144] font-mono text-xs select-text">
-                      {(modalSolveAnalysis.solve.moves || '')
+                      {(modalSolveAnalysis.moves || '')
                         .split(/\s+/)
                         .filter(Boolean)
                         .map((mv, i) => (
@@ -1806,10 +1825,12 @@ export function SmartCubePage() {
                           const origIndex = solveIndex - 1;
                           const isNone = !solve.penalty || solve.penalty === 'none';
                           const isPlus2 = solve.penalty === '+2';
-                          const isDnf = solve.penalty === 'dnf' || solve.isDnf;
+                          const isDnf = isSolveDnf(solve);
                           const isBest = origIndex === bestSolveIndex;
                           const isWorst = origIndex === worstSolveIndex;
                           const ao5AtIdx = rollingAo5List[origIndex];
+                          const solveMoveCount = getSolveMoveCount(solve);
+                          const solveTps = getSolveTps(solve);
 
                           let timeColor = 'text-white';
                           if (isDnf) timeColor = 'text-rose-400 line-through';
@@ -1826,7 +1847,7 @@ export function SmartCubePage() {
                                 <div className="flex items-baseline gap-2 min-w-0">
                                   <span className="text-xs font-mono text-[#94a3b8]">#{solve.solveNumber ?? solveIndex}</span>
                                   <span className={`text-xl font-mono font-extrabold ${timeColor}`}>
-                                    {formatSolveTime(solve.elapsedMs ?? solve.timeMs, solve.penalty)}
+                                    {formatSolveTime(getSolveElapsedMs(solve), solve.penalty)}
                                   </span>
                                   {isBest && (
                                     <span className="px-1.5 py-0.5 rounded bg-emerald-950/60 border border-emerald-700/50 text-[10px] font-bold text-emerald-300">
@@ -1835,8 +1856,8 @@ export function SmartCubePage() {
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2.5 text-xs font-mono text-slate-300 shrink-0">
-                                  <span>{solve.moveCount ?? '-'}m</span>
-                                  <span className="text-[#9eb5aa]">{solve.tps ? Number(solve.tps).toFixed(2) : '-'} t/s</span>
+                                  <span>{solveMoveCount > 0 ? solveMoveCount : '-'}m</span>
+                                  <span className="text-[#9eb5aa]">{solveTps > 0 ? solveTps.toFixed(2) : '-'} t/s</span>
                                   <span className="text-amber-300">
                                     Ao5 {ao5AtIdx === 'DNF' ? 'DNF' : typeof ao5AtIdx === 'number' ? formatSolveTime(ao5AtIdx) : '-'}
                                   </span>
@@ -1919,10 +1940,12 @@ export function SmartCubePage() {
                                 const origIndex = solveIndex - 1;
                                 const isNone = !solve.penalty || solve.penalty === 'none';
                                 const isPlus2 = solve.penalty === '+2';
-                                const isDnf = solve.penalty === 'dnf' || solve.isDnf;
+                                const isDnf = isSolveDnf(solve);
                                 const isBest = origIndex === bestSolveIndex;
                                 const isWorst = origIndex === worstSolveIndex;
-                                const fluency = computeFluencyScore(solve.elapsedMs ?? solve.timeMs, solve.pauses);
+                                const fluency = computeSolveFluency(solve);
+                                const solveMoveCount = getSolveMoveCount(solve);
+                                const solveTps = getSolveTps(solve);
                                 const ao5AtIdx = rollingAo5List[origIndex];
                                 const ao12AtIdx = rollingAo12List[origIndex];
 
@@ -1941,11 +1964,11 @@ export function SmartCubePage() {
                                   <tr key={solve.id} className="hover:bg-[#252b2e]/60 transition-colors">
                                     <td className="py-2.5 px-2.5 text-[#94a3b8] font-semibold">#{solve.solveNumber ?? solveIndex}</td>
                                     <td className={`py-2.5 px-2.5 text-sm font-extrabold ${timeColor}`}>
-                                      {formatSolveTime(solve.elapsedMs ?? solve.timeMs, solve.penalty)}
+                                      {formatSolveTime(getSolveElapsedMs(solve), solve.penalty)}
                                     </td>
-                                    <td className="py-2.5 px-2 text-center text-slate-200">{solve.moveCount ?? '-'}</td>
+                                    <td className="py-2.5 px-2 text-center text-slate-200">{solveMoveCount > 0 ? solveMoveCount : '-'}</td>
                                     <td className="py-2.5 px-2 text-center text-[#9eb5aa]">
-                                      {solve.tps ? Number(solve.tps).toFixed(2) : '-'}
+                                      {solveTps > 0 ? solveTps.toFixed(2) : '-'}
                                     </td>
                                     <td className="py-2.5 px-2 text-center text-slate-300">{fluency}</td>
                                     <td className="py-2.5 px-2 text-center text-amber-300">

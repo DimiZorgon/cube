@@ -24,7 +24,7 @@ import {
   applyMoveInstant,
   invertSingleMove
 } from '../../utils/algoParser';
-import { buildAnnotatedReconstruction } from '../../utils/smartCube/solveMetrics';
+import { buildAnnotatedReconstruction, getSolveElapsedMs, getSolveMovesArray } from '../../utils/smartCube/solveMetrics';
 import { useSettingsStore } from '../../store/useSettingsStore';
 
 const AXIS_INDEX = { x: 0, y: 1, z: 2 };
@@ -44,45 +44,74 @@ function parseSolveSteps(solve) {
   if (!solve) return [];
 
   if (Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0) {
-    const firstTs = typeof solve.moveTimings[0]?.timestamp === 'number'
-      ? solve.moveTimings[0].timestamp
+    const firstItem = solve.moveTimings[0];
+    const firstTs = firstItem && typeof firstItem === 'object' && !Array.isArray(firstItem) && typeof firstItem.timestamp === 'number'
+      ? firstItem.timestamp
       : null;
     const steps = [];
     let runningMs = 0;
 
     for (let i = 0; i < solve.moveTimings.length; i++) {
       const item = solve.moveTimings[i];
-      const move = typeof item === 'string' ? item.trim() : String(item?.move || '').trim();
-      if (!move) continue;
-
+      let move = '';
       let stepTime = DEFAULT_STEP_MS;
-      if (typeof item === 'object' && item !== null) {
-        if (typeof item.stepTime === 'number' && !isNaN(item.stepTime) && item.stepTime >= 0) {
+      let hasExplicitStepTime = false;
+
+      if (Array.isArray(item)) {
+        move = String(item[0] ?? '').trim();
+        if (typeof item[1] === 'number' && Number.isFinite(item[1]) && item[1] >= 0) {
+          stepTime = item[1];
+          hasExplicitStepTime = true;
+        } else if (steps.length === 0) {
+          stepTime = 0;
+          hasExplicitStepTime = true;
+        }
+      } else if (typeof item === 'string') {
+        move = item.trim();
+        if (steps.length === 0) {
+          stepTime = 0;
+          hasExplicitStepTime = true;
+        }
+      } else if (item && typeof item === 'object') {
+        move = String(item.move ?? '').trim();
+        if (typeof item.stepTime === 'number' && Number.isFinite(item.stepTime) && item.stepTime >= 0) {
           stepTime = item.stepTime;
+          hasExplicitStepTime = true;
         } else if (
           i > 0 &&
           typeof item.timestamp === 'number' &&
           typeof solve.moveTimings[i - 1]?.timestamp === 'number'
         ) {
           stepTime = Math.max(0, item.timestamp - solve.moveTimings[i - 1].timestamp);
+          hasExplicitStepTime = true;
         } else if (steps.length === 0) {
           stepTime = 0;
+          hasExplicitStepTime = true;
         }
       }
 
+      if (!move) continue;
+
       let relMs;
-      if (typeof item === 'object' && item !== null && typeof item.elapsedMs === 'number' && !isNaN(item.elapsedMs)) {
+      if (item && typeof item === 'object' && !Array.isArray(item) && typeof item.relMs === 'number' && Number.isFinite(item.relMs)) {
+        relMs = Math.max(0, item.relMs);
+        runningMs = relMs;
+      } else if (item && typeof item === 'object' && !Array.isArray(item) && typeof item.elapsedMs === 'number' && Number.isFinite(item.elapsedMs)) {
         relMs = Math.max(0, item.elapsedMs);
+        runningMs = relMs;
       } else if (
         firstTs !== null &&
+        item &&
         typeof item === 'object' &&
-        item !== null &&
+        !Array.isArray(item) &&
         typeof item.timestamp === 'number' &&
-        !isNaN(item.timestamp)
+        Number.isFinite(item.timestamp)
       ) {
         relMs = Math.max(0, item.timestamp - firstTs);
+        runningMs = relMs;
       } else {
-        runningMs += stepTime || (steps.length === 0 ? 0 : DEFAULT_STEP_MS);
+        const delta = hasExplicitStepTime ? stepTime : (steps.length === 0 ? 0 : DEFAULT_STEP_MS);
+        runningMs = steps.length === 0 ? delta : runningMs + delta;
         relMs = runningMs;
       }
 
@@ -96,9 +125,7 @@ function parseSolveSteps(solve) {
     return steps;
   }
 
-  const rawMoves = typeof solve.moves === 'string'
-    ? solve.moves.trim().split(/\s+/).filter(Boolean)
-    : [];
+  const rawMoves = getSolveMovesArray(solve);
 
   return rawMoves.map((move, index) => ({
     index,
@@ -479,7 +506,7 @@ export function SolveReplayPlayer({
   }
 
   const totalMs = Math.max(
-    solve.elapsedMs || solve.timeMs || 0,
+    getSolveElapsedMs(solve),
     steps[steps.length - 1]?.relMs || 0
   );
   const currentRelMs = stepIndex > 0 ? steps[stepIndex - 1]?.relMs ?? 0 : 0;

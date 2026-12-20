@@ -2,7 +2,8 @@
 // Mathematical engine for Smart Cube history evolution charts
 // Implements progressive PB tracking, rolling WCA averages (Ao5, Ao12), and deltas.
 
-import { getEffectiveTime, calculateWcaAo5, calculateWcaAo12, safeTps } from './wcaStats.js';
+import { getEffectiveTime, calculateWcaAo5, calculateWcaAo12 } from './wcaStats.js';
+import { getSolveTimestamp, getSolveMoveCount, getSolveTps, isSolveDnf } from './solveMetrics.js';
 
 /**
  * Formats a time in milliseconds into standard speedcubing notation (ss.cc or m:ss.cc).
@@ -159,7 +160,7 @@ export function prepareEvolutionChartData(sessionSolves, xAxisMode = 'count') {
   let previousValidSolve = null;
 
   return sessionSolves.map((solve, index) => {
-    const isDnf = solve === 'DNF' || solve?.penalty === 'dnf' || solve?.isDnf;
+    const isDnf = isSolveDnf(solve);
     const penalty = solve?.penalty || 'none';
     const effectiveTime = isDnf ? null : getEffectiveTime(solve);
     const pbMs = progressivePbs[index] ?? null;
@@ -171,9 +172,11 @@ export function prepareEvolutionChartData(sessionSolves, xAxisMode = 'count') {
       previousValidSolve = solve;
     }
 
-    const timestamp = Number(solve?.timestamp) || Number(solve?.date) || Date.now();
-    const moveCount = typeof solve?.moveCount === 'number' ? solve.moveCount : null;
-    const tps = Number(solve?.tps) || (moveCount && effectiveTime ? safeTps(moveCount, effectiveTime) : null);
+    const timestamp = getSolveTimestamp(solve) || Date.now();
+    const rawMoveCount = typeof solve === 'object' ? getSolveMoveCount(solve) : 0;
+    const moveCount = rawMoveCount > 0 ? rawMoveCount : null;
+    const rawTps = typeof solve === 'object' ? getSolveTps(solve) : 0;
+    const tps = rawTps > 0 ? rawTps : null;
     const scramble = typeof solve?.scramble === 'string' ? solve.scramble : '';
 
     return {

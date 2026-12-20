@@ -35,12 +35,14 @@ describe('solveExport', () => {
     },
   ];
 
-  it('construit un export JSON complet et le ré-importe', () => {
+  it('construit un export JSON complet v3 et le ré-importe', () => {
     const exported = buildFullJsonExport(sampleSolves);
-    expect(exported.version).toBe(2);
+    expect(exported.version).toBe(3);
     expect(exported.source).toBe('cube-smartcube');
     expect(exported.count).toBe(3);
-    expect(exported.solves).toEqual(sampleSolves);
+    expect(exported.solves[0].id).toBe('s1');
+    expect(exported.solves[0].elapsedMs).toBe(12340);
+    expect(exported.solves[0].moves).toBe("R U R' U'");
 
     const parsed = parseImportedSolvesJson(JSON.stringify(exported));
     expect(parsed).toHaveLength(3);
