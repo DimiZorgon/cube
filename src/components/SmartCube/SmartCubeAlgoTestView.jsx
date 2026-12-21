@@ -595,9 +595,9 @@ export function SmartCubeAlgoTestView({
           />
 
           <div className="flex items-center gap-2 truncate">
-            <span className="text-xs sm:text-sm font-bold text-white truncate">
+            <h1 className="text-xs sm:text-sm font-bold text-white truncate">
               {caseData?.name || t('common.algorithm')}
-            </span>
+            </h1>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
               {caseData?.category || stage.toUpperCase()}
             </span>

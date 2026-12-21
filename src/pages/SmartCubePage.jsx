@@ -903,6 +903,7 @@ export function SmartCubePage() {
     <div className="flex flex-col h-[100dvh] w-full bg-[#1b2023] text-[#f0f1ed] overflow-hidden select-none">
       {/* 1. EN-TÊTE MINIMALISTE SUR UNE SEULE LIGNE : Retour + Connecté + Batterie + Déconnecter */}
       <header className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5 min-h-14 py-1.5 bg-[#202629] border-b border-[#394144] shrink-0 z-20">
+        <h1 className="sr-only">{t('smartCube.pageTitle', 'Smart Cube GAN Bluetooth 3D')}</h1>
         <BackButton
           onClick={() => navigate(paths.play())}
           label={t('app.play.smartCube.back', 'Jeux')}

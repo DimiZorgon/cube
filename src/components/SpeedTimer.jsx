@@ -548,6 +548,7 @@ export function SpeedTimer({ onBack }) {
         <div className="cstimer-brand-bar">
           <div className="cstimer-logo-badge">
             <Clock size={20} />
+            <h1 className="sr-only">{t('timer.pageTitle', 'Chronomètre Rubik’s Cube')}</h1>
             <span>CubeTimer</span>
           </div>
           <div className="cstimer-brand-actions">

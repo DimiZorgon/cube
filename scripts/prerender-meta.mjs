@@ -184,12 +184,20 @@ function listTrainingRoutes() {
 }
 
 function buildRouteHead(route, lang) {
-  return buildHead({
+  const head = buildHead({
     key: route.seoKey,
     lang,
     path: route.path,
     vars: route.vars?.[lang]
   });
+  if (route.forceNoindex) {
+    return {
+      ...head,
+      robots: 'noindex, follow',
+      jsonLd: null
+    };
+  }
+  return head;
 }
 
 function buildSitemapXml(indexableRoutes) {
@@ -227,11 +235,13 @@ async function main() {
     ...trainingRoutes,
     ...METHODS.filter(m => m.defaultSection).map(m => ({
       path: paths.method(m),
-      seoKey: `method.${m.key}.${m.defaultSection}`
+      seoKey: `method.${m.key}.${m.defaultSection}`,
+      forceNoindex: true
     })),
     ...PUZZLES.map(size => ({
       path: `/algos/${size}/`,
-      seoKey: 'algos'
+      seoKey: 'algos',
+      forceNoindex: true
     }))
   ];
 

@@ -379,6 +379,11 @@ export function CubeGame({ size, controlsRenderer, keyboardMapping, shuffleMoves
   return (
     <div className="app-container">
       <header className="header">
+        <h1 className="sr-only">
+          {trainingCase
+            ? t('game.case', { name: trainingCase.name })
+            : `Rubik's Cube ${size}x${size} 3D`}
+        </h1>
         <div className="header-left">
           <BackButton
             onClick={onBack}

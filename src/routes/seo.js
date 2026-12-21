@@ -27,7 +27,7 @@ const TEXTS = {
     home: {
       title: "Simulateur Rubik's Cube 3D Gratuit (2×2 à 5×5) | Cube Studio",
       description:
-        "Jouez gratuitement sur un simulateur de Rubik’s Cube 3D virtuel (2×2 Pocket Cube au 5×5) : chronomètre de speedcubing, Smart Cube GAN Bluetooth et méthodes CFOP, Ortega, Yau.",
+        "Simulateur Rubik’s Cube 3D virtuel gratuit (2×2 Pocket Cube au 5×5) : chrono speedcubing, Smart Cube GAN Bluetooth et guides CFOP, Ortega, Yau.",
       rawTitle: true
     },
     play: {
@@ -46,12 +46,12 @@ const TEXTS = {
         'Résolvez un Rubik’s Cube 3×3 virtuel en 3D gratuitement avec contrôles tactiles ou clavier, mélanges random-state, chronomètre et suivi de vos records.'
     },
     'game.4x4': {
-      title: 'Simulateur Rubik’s Cube 4×4 (Revenge) 3D en ligne gratuit',
+      title: 'Simulateur Rubik’s Cube 4×4 (Revenge) 3D gratuit',
       description:
         'Résolvez un Rubik’s Cube 4×4 (Rubik’s Revenge) en 3D dans votre navigateur avec mouvements de tranches, mélanges random-state et chronomètre.'
     },
     'game.5x5': {
-      title: 'Simulateur Rubik’s Cube 5×5 (Professor) 3D en ligne gratuit',
+      title: 'Simulateur Rubik’s Cube 5×5 (Professor) 3D gratuit',
       description:
         'Résolvez un Rubik’s Cube 5×5 (Professor’s Cube) en 3D avec mouvements de tranches, scramble random-state, contrôles clavier/tactile et chronomètre.'
     },
@@ -66,7 +66,7 @@ const TEXTS = {
         'Consultez une résolution Smart Cube en 3D, avec ses étapes CFOP, ses temps F2L et sa séquence de mouvements.'
     },
     timer: {
-      title: 'Chronomètre Rubik’s Cube en ligne – Scrambles Random-State',
+      title: 'Chronomètre Rubik’s Cube – Scrambles Random-State',
       description:
         'Chronomètre de speedcubing gratuit pour 2×2 à 5×5 : scrambles random-state, inspection 15s, statistiques Ao5/Ao12/Ao100, aperçu 2D et export csTimer.'
     },
@@ -76,13 +76,13 @@ const TEXTS = {
         'Personnalisez les couleurs, l’affichage, la taille et la vitesse de rotation du simulateur de Rubik’s Cube.'
     },
     algos: {
-      title: 'Méthodes & Algorithmes Rubik’s Cube (2×2 à 5×5, CFOP, Ortega)',
+      title: 'Méthodes & Algorithmes Rubik’s Cube (2×2 à 5×5)',
       description:
         'Apprenez à résoudre les Rubik’s Cubes 2×2 Pocket Cube à 5×5 avec nos guides 3D interactifs : méthode débutant, Ortega, CFOP (F2L, OLL, PLL), Blind et Yau.'
     },
     'method.simple2x2': {
       name: 'Méthode débutant 2×2 (Pocket Cube)',
-      title: 'Résoudre le Rubik’s Cube 2×2 (Pocket Cube) – Méthode débutant',
+      title: 'Résoudre le 2×2 Pocket Cube – Méthode débutant 3D',
       description:
         'Apprenez comment résoudre un Rubik’s Cube 2×2 (Pocket Cube) facilement en 3 étapes avec démonstrations 3D interactives et algorithmes débutant.'
     },
@@ -109,7 +109,7 @@ const TEXTS = {
     },
     'method.simple3x3': {
       name: 'Méthode débutant 3×3',
-      title: 'Comment résoudre un Rubik’s Cube 3×3 – Méthode débutant 3D',
+      title: 'Résoudre le Rubik’s Cube 3×3 – Méthode débutant 3D',
       description:
         'Tutoriel étape par étape pour résoudre le Rubik’s Cube 3×3 facilement : croix blanche, coins, belge (2e couronne) et dernière couche en 3D.'
     },
@@ -146,17 +146,17 @@ const TEXTS = {
     },
     'method.blind3x3': {
       name: 'Méthode à l’aveugle 3×3',
-      title: 'Résoudre un Rubik’s Cube 3×3 à l’aveugle (Blind / Old Pochmann)',
+      title: 'Rubik’s Cube 3×3 à l’aveugle (Blind Old Pochmann)',
       description:
         'Apprenez le Rubik’s Cube 3×3 à l’aveugle (3BLD) : méthode Old Pochmann, mémorisation Speffz, buffers, parité et setups en 3D.'
     },
     'method.blind3x3.guide': {
-      title: 'Rubik’s Cube à l’aveugle (3BLD) – Guide Old Pochmann & Speffz',
+      title: 'Rubik’s Cube à l’aveugle (3BLD) – Guide Speffz',
       description:
         'Cours complet pour résoudre le Rubik’s Cube 3×3 à l’aveugle : méthode Old Pochmann, patron Speffz interactif, buffers, cycles et parité.'
     },
     'method.blind3x3.algorithms': {
-      title: 'Blindfolded 3×3 – Les 3 algorithmes essentiels (Old Pochmann)',
+      title: 'Blindfolded 3×3 – Les 3 algorithmes Old Pochmann',
       description:
         'T-Perm, Y-Perm modifiée et Ra-Perm : maîtrisez les 3 seuls algorithmes nécessaires pour résoudre le Rubik’s Cube 3×3 à l’aveugle.'
     },
@@ -172,13 +172,13 @@ const TEXTS = {
     },
     'method.simple4x4': {
       name: 'Méthode débutant 4×4',
-      title: 'Résoudre le Rubik’s Cube 4×4 – Méthode débutant par réduction',
+      title: 'Résoudre le Rubik’s Cube 4×4 – Méthode débutant',
       description:
         'Apprenez à résoudre le Rubik’s Cube 4×4 par réduction : les 6 centres, appariement des arêtes, phase 3×3 et algorithmes de parité OLL/PLL en 3D.'
     },
     'method.yau4x4': {
       name: 'Méthode Yau 4×4',
-      title: 'Méthode Yau Rubik’s Cube 4×4 – Arêtes 3-2-3 & Parités OLL/PLL',
+      title: 'Méthode Yau 4×4 – Arêtes 3-2-3 & Parités OLL/PLL',
       description:
         'Maîtrisez la méthode de speedcubing Yau sur 4×4 : centres opposés, 3 arêtes de croix, derniers centres, pairing 3-2-3 et parités en 3D.'
     },
@@ -203,13 +203,13 @@ const TEXTS = {
         'Apprenez l’algorithme de parité OLL du Rubik’s Cube 4×4 (Lucas parity et pure parity) avec démonstration interactive en 3D.'
     },
     'method.yau4x4.pll-parity': {
-      title: 'Parité PLL 4×4 – Algorithmes d’arêtes et coins en 3D (Yau)',
+      title: 'Parité PLL 4×4 – Algorithmes arêtes & coins (Yau)',
       description:
         'Résolvez tous les cas de parité PLL sur Rubik’s Cube 4×4 (arêtes opposées, adjacentes, coins diagonaux) avec démonstrations 3D.'
     },
     'method.professor5x5': {
       name: 'Méthode Professor 5×5',
-      title: 'Résoudre le Rubik’s Cube 5×5 (Professor) – Méthode réduction',
+      title: 'Résoudre le 5×5 Professor – Méthode réduction 3D',
       description:
         'Apprenez à résoudre le Rubik’s Cube 5×5 par réduction : centres en barres 1×3, arêtes Slice-Flip-Slice, parité d’arête et phase 3×3 en 3D.'
     },
@@ -219,7 +219,7 @@ const TEXTS = {
         'Résolvez les 6 centres du Rubik’s Cube 5×5 avec la technique des barres 1×3 et les commutateurs de fin de centre en 3D.'
     },
     'method.professor5x5.edges': {
-      title: 'Rubik’s Cube 5×5 – Appariement des arêtes (Slice-Flip-Slice)',
+      title: 'Rubik’s Cube 5×5 – Arêtes Slice-Flip-Slice en 3D',
       description:
         'Regroupez les arêtes du 5×5 (arête centrale + 2 ailes) efficacement grâce à la technique Slice-Flip-Slice démontrée en 3D.'
     },
@@ -229,7 +229,7 @@ const TEXTS = {
         'Apprenez les algorithmes pour terminer les deux dernières arêtes du Rubik’s Cube 5×5 sans détruire les centres déjà résolus.'
     },
     'method.professor5x5.parity': {
-      title: 'Parité 5×5 – Algorithme de l’arête centrale inversée en 3D',
+      title: 'Parité 5×5 – Algorithme d’arête inversée en 3D',
       description:
         'Corrigez la parité d’arête du Rubik’s Cube 5×5 (aile/arête centrale retournée) avec l’algorithme illustré pas à pas en 3D.'
     },
@@ -255,23 +255,23 @@ const TEXTS = {
     home: {
       title: "Free 3D Virtual Rubik's Cube Simulator (2x2–5x5) | Cube Studio",
       description:
-        "Play a free 3D virtual Rubik's Cube simulator online (2x2 Pocket Cube, 3x3, 4x4, 5x5). Includes a random-state speedcubing timer, GAN Smart Cube Bluetooth tracker, and CFOP/Ortega guides.",
+        "Free 3D virtual Rubik's Cube simulator online (2x2 Pocket Cube to 5x5) with random-state speed timer, GAN Smart Cube Bluetooth, and CFOP guides.",
       rawTitle: true
     },
     play: {
-      title: "Virtual Rubik's Cube Simulator 3D – 2x2 Pocket Cube to 5x5",
+      title: "3D Virtual Rubik's Cube Simulator – 2x2 to 5x5",
       description:
-        "Choose a free 3D virtual Rubik's Cube simulator (2x2 Pocket Cube, 3x3, 4x4 Revenge, 5x5 Professor), connect a GAN Smart Cube, or train with our speedcubing timer."
+        "Play a free 3D virtual Rubik's Cube (2x2 Pocket Cube, 3x3, 4x4 Revenge, 5x5 Professor), connect a GAN Smart Cube, or train with our speed timer."
     },
     'game.2x2': {
-      title: "2x2 Pocket Cube Simulator Online – Free 3D Virtual Rubik's Cube",
+      title: "2x2 Pocket Cube 3D Simulator – Free Online Cube",
       description:
-        "Play the 2x2 Pocket Cube online in 3D for free. Virtual 2x2 Rubik's Cube simulator with random-state scrambles, speed timer, keyboard/touch controls, and PB tracking."
+        "Play the 2x2 Pocket Cube online in 3D for free. Virtual 2x2 simulator with random-state scrambles, speed timer, keyboard/touch controls, and PB tracking."
     },
     'game.3x3': {
       title: "3x3 Virtual Rubik's Cube Simulator Online – Free 3D Cube",
       description:
-        "Solve a free 3D virtual 3x3 Rubik's Cube online in your browser with keyboard or touch controls, random-state scrambles, built-in timer, and personal-best tracking."
+        "Solve a free 3D virtual 3x3 Rubik's Cube online with keyboard or touch controls, random-state scrambles, built-in timer, and personal-best tracking."
     },
     'game.4x4': {
       title: "4x4 Rubik's Cube Simulator Online – Free 3D Revenge Cube",
@@ -279,14 +279,14 @@ const TEXTS = {
         "Play a free 3D virtual 4x4 Rubik's Cube (Rubik's Revenge) simulator online with wide slice moves, random-state scrambles, and a built-in speed timer."
     },
     'game.5x5': {
-      title: "5x5 Professor's Cube Simulator Online – Free 3D Rubik's Cube",
+      title: "5x5 Professor's Cube 3D Simulator – Free Online",
       description:
         "Solve a free 3D virtual 5x5 Professor's Cube online in your browser with wide slice moves, random-state scrambles, and a built-in timer."
     },
     smartCube: {
       title: 'GAN Smart Cube Timer & 3D Bluetooth Tracker Online',
       description:
-        'Connect your GAN Smart Cube via Web Bluetooth for real-time 3D tracking, automatic CFOP & F2L splits, pause/regrip analysis, 3D solve replay, and csTimer export.'
+        'Connect your GAN Smart Cube via Web Bluetooth for live 3D tracking, CFOP & F2L splits, pause/regrip analysis, 3D solve replay, and csTimer export.'
     },
     smartCubeReplay: {
       title: 'Smart Cube 3D replay',
@@ -294,9 +294,9 @@ const TEXTS = {
         'Review a Smart Cube solve in 3D, including its CFOP stages, F2L splits, and move sequence.'
     },
     timer: {
-      title: "Free Online Speedcubing Timer – Random-State Rubik's Scrambles",
+      title: "Free Online Speedcubing Timer – WCA Scrambles",
       description:
-        "Online Rubik's Cube speedcubing timer with random-state scrambles for 2x2 Pocket Cube to 5x5, 15s inspection, Ao5/Ao12/Ao100 stats, 2D net preview, and csTimer export."
+        "Free Rubik's Cube timer with random-state scrambles (2x2 Pocket Cube to 5x5), 15s inspection, Ao5/Ao12/Ao100 stats, 2D net preview, and csTimer export."
     },
     settings: {
       title: 'Cube Settings',
@@ -304,19 +304,19 @@ const TEXTS = {
         "Customise colours, display, size, and turn speed in the Rubik's Cube simulator."
     },
     algos: {
-      title: "Rubik's Cube Solving Methods & Algorithms (CFOP, 2x2 Pocket Cube)",
+      title: "Rubik's Cube Methods & Algorithms (CFOP, 2x2–5x5)",
       description:
         "Interactive 3D Rubik's Cube tutorials and algorithm sheets from 2x2 Pocket Cube to 5x5: Beginner guides, Ortega, CFOP Method (F2L, OLL, PLL), 3BLD, and Yau."
     },
     'method.simple2x2': {
       name: '2x2 Pocket Cube beginner method',
-      title: 'How to Solve a 2x2 Pocket Cube – Easy Beginner Method (3D)',
+      title: 'Solve a 2x2 Pocket Cube – Beginner Method (3D)',
       description:
         "Learn how to solve a 2x2 Pocket Cube (2x2 Rubik's Cube) in 3 easy steps with interactive 3D demonstrations and beginner-friendly algorithms."
     },
     'method.ortega2x2': {
       name: '2x2 Pocket Cube Ortega method',
-      title: 'Ortega Method for 2x2 Pocket Cube – OLL & PBL Algorithms (3D)',
+      title: 'Ortega Method (2x2 Pocket Cube) – OLL & PBL (3D)',
       description:
         'Master the 2x2 Pocket Cube with the Ortega speedcubing method: first face tips, all 7 OLL cases, and 5 PBL algorithms with interactive 3D animations.'
     },
@@ -326,65 +326,65 @@ const TEXTS = {
         'Learn how to build an efficient first face on the 2x2 Pocket Cube for the Ortega method with explained cases and 3D demos.'
     },
     'method.ortega2x2.oll': {
-      title: '2x2 Pocket Cube OLL Algorithms – All 7 Ortega Cases in 3D',
+      title: '2x2 Pocket Cube OLL – 7 Ortega Algorithms (3D)',
       description:
         'Learn all 7 Ortega OLL algorithms for the 2x2 Pocket Cube (Sune, Anti-Sune, H, Pi, T, U, and L) with recognition diagrams and 3D animations.'
     },
     'method.ortega2x2.pbl': {
-      title: '2x2 Pocket Cube PBL Algorithms – Ortega Permutation Cases in 3D',
+      title: '2x2 Pocket Cube PBL – 5 Ortega Algorithms (3D)',
       description:
         'Master all 5 Permutation of Both Layers (PBL) algorithms in the 2x2 Pocket Cube Ortega method with interactive 3D demonstrations.'
     },
     'method.simple3x3': {
       name: '3x3 beginner method',
-      title: "How to Solve a 3x3 Rubik's Cube – Layer-by-Layer Beginner Guide",
+      title: "How to Solve a 3x3 Rubik's Cube – Beginner Guide",
       description:
         "Step-by-step 3D tutorial on how to solve a 3x3 Rubik's Cube for beginners: white cross, first corners, second layer, and last layer algorithms."
     },
     'method.cfop3x3': {
       name: '3x3 CFOP method',
-      title: "CFOP Method (Fridrich) for 3x3 Rubik's Cube – F2L, OLL & PLL",
+      title: "CFOP Method (Fridrich) 3x3 – F2L, OLL & PLL",
       description:
         "Complete CFOP method (Fridrich) guide for the 3x3 Rubik's Cube: all 41 F2L, 57 OLL, and 21 PLL algorithms plus 2-Look variants with interactive 3D demos."
     },
     'method.cfop3x3.f2l': {
-      title: 'CFOP Method (3x3) – All 41 F2L Algorithms & Interactive 3D Guide',
+      title: 'CFOP Method (3x3) – 41 F2L Algorithms & 3D Guide',
       description:
         "Master the 3x3 CFOP method (Fridrich): all 41 F2L (First Two Layers) cases plus 2-Look OLL, Full OLL, and PLL algorithms with diagrams, quiz, and 3D demos."
     },
     'method.cfop3x3.2look-oll': {
-      title: 'CFOP Method – 2-Look OLL Algorithms (10 Cases with 3D Demos)',
+      title: 'CFOP Method – 2-Look OLL (10 Cases, 3D Demos)',
       description:
         'Learn 2-Look OLL for the 3x3 CFOP method: orient the last layer in two easy steps using 10 essential algorithms with interactive 3D animations.'
     },
     'method.cfop3x3.oll': {
-      title: 'CFOP Method – All 57 OLL Algorithms with 3D Demos & Diagrams',
+      title: 'CFOP Method – All 57 OLL Algorithms (3D Demos)',
       description:
         'Complete sheet of all 57 OLL (Orientation of the Last Layer) algorithms for the 3x3 CFOP method, with top-face diagrams, recognition quiz, and 3D demos.'
     },
     'method.cfop3x3.2look-pll': {
-      title: 'CFOP Method – 2-Look PLL Algorithms (6 Cases with 3D Demos)',
+      title: 'CFOP Method – 2-Look PLL (6 Cases, 3D Demos)',
       description:
         'Learn 2-Look PLL for the 3x3 CFOP method: permute the last layer in two steps using 6 essential PLL algorithms with interactive 3D demonstrations.'
     },
     'method.cfop3x3.pll': {
-      title: 'CFOP Method – All 21 PLL Algorithms with 3D Demos & Arrows',
+      title: 'CFOP Method – All 21 PLL Algorithms (3D Demos)',
       description:
         'Complete list of all 21 PLL (Permutation of the Last Layer) algorithms for the 3x3 CFOP method, with arrow diagrams, recognition quiz, and 3D demos.'
     },
     'method.blind3x3': {
       name: '3x3 blindfolded method',
-      title: "How to Solve a Rubik's Cube Blindfolded (3BLD Old Pochmann)",
+      title: "Solve a 3x3 Blindfolded (3BLD Old Pochmann)",
       description:
         'Learn 3x3 blindfolded (3BLD) solving step by step with Old Pochmann, interactive Speffz letter scheme, buffers, parity, and setup moves.'
     },
     'method.blind3x3.guide': {
-      title: '3x3 Blindfolded (3BLD) Guide – Old Pochmann & Speffz Scheme',
+      title: '3x3 Blindfolded (3BLD) – Old Pochmann & Speffz',
       description:
         "Complete tutorial on solving the 3x3 Rubik's Cube blindfolded: Old Pochmann method, interactive Speffz memorisation net, buffers, cycles, and parity."
     },
     'method.blind3x3.algorithms': {
-      title: '3x3 Blindfolded (3BLD) – The 3 Core Old Pochmann Algorithms',
+      title: '3x3 Blindfolded (3BLD) – 3 Old Pochmann Algs',
       description:
         'Learn the T-Perm, modified Y-Perm, and Ra-Perm: the only three algorithms required to solve a 3x3 Rubik’s Cube blindfolded.'
     },
@@ -400,18 +400,18 @@ const TEXTS = {
     },
     'method.simple4x4': {
       name: '4x4 beginner method',
-      title: "How to Solve a 4x4 Rubik's Cube – Beginner Reduction Guide (3D)",
+      title: "How to Solve a 4x4 Cube – Beginner Reduction (3D)",
       description:
         "Learn how to solve the 4x4 Rubik's Cube (Rubik's Revenge) by reduction: 6 centres, edge pairing, 3x3 stage, and OLL/PLL parity algorithms in 3D."
     },
     'method.yau4x4': {
       name: '4x4 Yau method',
-      title: "Yau Method for 4x4 Rubik's Cube – 3-2-3 Edge Pairing & Parities",
+      title: "Yau Method (4x4) – 3-2-3 Pairing & Parities",
       description:
         "Master the 4x4 Rubik's Cube with the Yau speedcubing method: opposite centres, 3 cross edges, last 4 centres, 3-2-3 edge pairing, and OLL/PLL parities in 3D."
     },
     'method.yau4x4.centers-cross': {
-      title: 'Yau Method (4x4) – Opposite Centres & First 3 Cross Edges',
+      title: 'Yau Method (4x4) – Centres & 3 Cross Edges',
       description:
         'Step 1 of the 4x4 Yau method: solve two opposite centres and pair three cross edges early with interactive 3D demonstrations.'
     },
@@ -431,13 +431,13 @@ const TEXTS = {
         'Learn the best 4x4 Rubik’s Cube OLL parity algorithms (Lucas parity and pure single-edge flip) with step-by-step 3D animations.'
     },
     'method.yau4x4.pll-parity': {
-      title: '4x4 PLL Parity Algorithms – Opposite & Adjacent Edge Swap in 3D',
+      title: '4x4 PLL Parity – Opposite & Adjacent Swaps (3D)',
       description:
         'Learn all 4x4 Rubik’s Cube PLL parity algorithms (opposite edges, adjacent edges, diagonal corners) with interactive 3D demonstrations.'
     },
     'method.professor5x5': {
       name: '5x5 Professor method',
-      title: "How to Solve a 5x5 Professor's Cube – Reduction Method (3D)",
+      title: "Solve a 5x5 Professor's Cube – Reduction (3D)",
       description:
         "Learn how to solve the 5x5 Rubik's Cube (Professor's Cube) by reduction: 1x3 centre bars, Slice-Flip-Slice edge pairing, edge parity, and 3x3 finish in 3D."
     },
@@ -447,7 +447,7 @@ const TEXTS = {
         'Build all 6 centres of the 5x5 Rubik’s Cube using 1x3 centre bars and last-two-centres commutators with interactive 3D demos.'
     },
     'method.professor5x5.edges': {
-      title: "5x5 Professor's Cube – Slice-Flip-Slice Edge Pairing in 3D",
+      title: "5x5 Professor's Cube – Slice-Flip-Slice Pairing",
       description:
         'Pair the first 10 trefoil edges of the 5x5 Rubik’s Cube (midges and wings) using the fast Slice-Flip-Slice technique in 3D.'
     },
@@ -457,7 +457,7 @@ const TEXTS = {
         'Solve the last two edges of the 5x5 Rubik’s Cube cleanly without breaking solved centres using interactive 3D algorithms.'
     },
     'method.professor5x5.parity': {
-      title: '5x5 Edge Parity Algorithm – Flip Reversed Wing/Midge in 3D',
+      title: '5x5 Edge Parity – Flip Reversed Wing/Midge (3D)',
       description:
         'Fix single-edge parity on the 5x5 Professor’s Cube with the fastest wing-flip parity algorithm demonstrated step by step in 3D.'
     },
