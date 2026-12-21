@@ -8,9 +8,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANGS, METHODS, PUZZLES, listIndexableRoutes, paths } from '../src/routes/routeConfig.js';
+import { LANGS, METHODS, PUZZLES, listIndexableRoutes, localizedPath, paths } from '../src/routes/routeConfig.js';
 import { listCases, seoCaseName } from '../src/routes/caseLookup.js';
-import { buildHead, hasSeoEntry, methodName, serializeJsonLd } from '../src/routes/seo.js';
+import { BRAND, buildHead, hasSeoEntry, methodName, serializeJsonLd } from '../src/routes/seo.js';
 import frMessages from '../src/i18n/fr.js';
 import enMessages from '../src/i18n/en.js';
 
@@ -60,7 +60,63 @@ function injectJsonLd(html, jsonLd) {
   return cleaned.replace(/<\/head>/i, tag);
 }
 
-function injectHeadIntoHtml(template, head) {
+function buildFallbackLinks(lang, routeSeoKey) {
+  const isEn = lang === 'en';
+  const links = [
+    { href: localizedPath(paths.home(), lang), label: isEn ? 'Home' : 'Accueil' },
+    { href: localizedPath(paths.play(), lang), label: isEn ? '3D Simulators' : 'Simulateurs 3D' },
+    { href: localizedPath(paths.smartCube(), lang), label: 'Smart Cube GAN' },
+    { href: localizedPath(paths.timer(), lang), label: isEn ? 'Speed Timer' : 'Chronomètre' },
+    { href: localizedPath(paths.algos(), lang), label: isEn ? 'Solving Methods' : 'Méthodes & Algorithmes' }
+  ];
+
+  // Ajoute des liens directs vers les méthodes/sections sœurs pour renforcer le maillage interne HTML
+  if (typeof routeSeoKey === 'string' && routeSeoKey.startsWith('method.')) {
+    const [, methodKey] = routeSeoKey.split('.');
+    const method = METHODS.find(m => m.key === methodKey);
+    if (method && method.sections.length > 0) {
+      for (const sec of method.sections) {
+        links.push({
+          href: localizedPath(paths.method(method, sec.slug), lang),
+          label: `${method.size} ${method.slug.toUpperCase()} – ${sec.slug}`
+        });
+      }
+    }
+  } else if (routeSeoKey === 'algos' || routeSeoKey === 'home') {
+    for (const method of METHODS) {
+      links.push({
+        href: localizedPath(paths.method(method, method.defaultSection || null), lang),
+        label: methodName(method.key, lang)
+      });
+    }
+  }
+
+  return links
+    .map(({ href, label }) => `<a href="${escapeHtmlAttr(href)}">${escapeHtmlText(label)}</a>`)
+    .join(' · ');
+}
+
+function injectRootFallback(html, head, routeSeoKey) {
+  const heading = head.title.replace(new RegExp(`\\s*\\|\\s*${BRAND}$`), '');
+  const navLinks = buildFallbackLinks(head.lang, routeSeoKey);
+  const fallback = [
+    '<div id="root">',
+    '  <main style="max-width:720px;margin:2rem auto;padding:0 1rem;font-family:system-ui,sans-serif;color:#f0f1ed;">',
+    `    <h1>${escapeHtmlText(heading)}</h1>`,
+    `    <p>${escapeHtmlText(head.description)}</p>`,
+    `    <nav aria-label="Navigation">${navLinks}</nav>`,
+    '  </main>',
+    '</div>'
+  ].join('\n');
+
+  const rootRe = /<div\s+id="root">\s*<\/div>/i;
+  if (!rootRe.test(html)) {
+    throw new Error('Conteneur <div id="root"></div> introuvable dans le template HTML.');
+  }
+  return html.replace(rootRe, fallback);
+}
+
+function injectHeadIntoHtml(template, head, routeSeoKey) {
   let html = template;
 
   html = html.replace(/<html\s+lang="[^"]*"/i, `<html lang="${escapeHtmlAttr(head.lang)}"`);
@@ -81,6 +137,7 @@ function injectHeadIntoHtml(template, head) {
   html = replaceLinkHref(html, 'rel="alternate"\\s+hreflang="x-default"', head.alternates['x-default']);
 
   html = injectJsonLd(html, head.jsonLd);
+  html = injectRootFallback(html, head, routeSeoKey);
 
   return html;
 }
@@ -197,7 +254,7 @@ async function main() {
   for (const lang of LANGS) {
     for (const route of allPrerenderRoutes) {
       const head = buildRouteHead(route, lang);
-      const html = injectHeadIntoHtml(templates[lang], head);
+      const html = injectHeadIntoHtml(templates[lang], head, route.seoKey);
       const targets = outputFilePaths(route.path, lang);
       for (const target of targets) {
         await mkdir(dirname(target), { recursive: true });
