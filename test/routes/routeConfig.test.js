@@ -58,10 +58,19 @@ describe('routeConfig', () => {
     expect(sectionBySlug(cfop, '2look-oll')?.id).toBe('2-LOOK OLL');
     expect(sectionById(cfop, 'PLL')?.slug).toBe('pll');
     expect(sectionBySlug(cfop, 'none')).toBeNull();
+
+    const blind = findMethod('3x3', 'blind');
+    expect(blind).not.toBeNull();
+    expect(blind.key).toBe('blind3x3');
+    expect(sectionBySlug(blind, 'quiz-speffz')?.id).toBe('QUIZ_SPEFFZ');
+    expect(sectionById(blind, 'QUIZ_SPEFFZ')?.slug).toBe('quiz-speffz');
+    expect(sectionBySlug(blind, 'memo')?.id).toBe('MEMO');
+    expect(sectionById(blind, 'MEMO')?.slug).toBe('memo');
   });
 
   it('génère des chemins canoniques avec slash final et liste uniquement les routes piliers indexables', () => {
     const cfop = findMethodByKey('cfop3x3');
+    const blind = findMethodByKey('blind3x3');
     expect(paths.home()).toBe('/');
     expect(paths.timer()).toBe('/play/timer/');
     expect(paths.smartCube()).toBe('/play/smart-cube/');
@@ -81,6 +90,10 @@ describe('routeConfig', () => {
     expect(paths.smartCubeReplay(':solveNum')).toBe('/smart-cube/replay/:solveNum');
     expect(paths.smartCubeReplay()).toBe('/smart-cube/replay/');
     expect(paths.method(cfop, 'pll')).toBe('/algos/3x3/cfop/pll/');
+    expect(paths.method(blind, 'quiz-speffz')).toBe('/algos/3x3/blind/quiz-speffz/');
+    expect(paths.method(blind, 'memo')).toBe('/algos/3x3/blind/memo/');
+    expect(localizedPath(paths.method(blind, 'quiz-speffz'), 'en')).toBe('/en/algos/3x3/blind/quiz-speffz/');
+    expect(localizedPath(paths.method(blind, 'memo'), 'en')).toBe('/en/algos/3x3/blind/memo/');
     expect(paths.training(cfop, 'pll t')).toBe('/algos/3x3/cfop/test/pll%20t/');
 
     const routes = listIndexableRoutes();
@@ -91,6 +104,8 @@ describe('routeConfig', () => {
     expect(routes.some((r) => r.path === '/settings/')).toBe(false);
     expect(routes.some((r) => r.path === '/algos/3x3/cfop/')).toBe(false);
     expect(routes.some((r) => r.path === '/algos/3x3/cfop/pll/')).toBe(true);
+    expect(routes.some((r) => r.path === '/algos/3x3/blind/quiz-speffz/' && r.seoKey === 'method.blind3x3.quiz-speffz')).toBe(true);
+    expect(routes.some((r) => r.path === '/algos/3x3/blind/memo/' && r.seoKey === 'method.blind3x3.memo')).toBe(true);
     expect(routes.some((r) => r.path === '/play/virtual/4x4/')).toBe(true);
     expect(routes.some((r) => r.path === '/play/smart-cube/analytics/')).toBe(true);
     expect(routes.some((r) => r.path === '/play/daily/cross/')).toBe(true);

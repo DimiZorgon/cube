@@ -246,6 +246,16 @@ const TEXTS = {
       description:
         'Tous les setup moves des coins vers la cible P en méthode Old Pochmann pour le 3×3 à l’aveugle, lettre par lettre (notation Speffz).'
     },
+    'method.blind3x3.quiz-speffz': {
+      title: 'Blindfolded 3×3 – Quiz Speffz 3D chronométré',
+      description:
+        'Entraînez-vous à identifier instantanément les lettres Speffz (A–X) sur un cube 3D interactif orientable pour le 3×3 à l’aveugle (3BLD).'
+    },
+    'method.blind3x3.memo': {
+      title: 'Blindfolded 3×3 – Calculateur de mémo Old Pochmann',
+      description:
+        'Générez automatiquement la mémo 3BLD (cycles d’arêtes, cycles de coins, ruptures de cycle, flips/twists et parité Ra-Perm) depuis n’importe quel mélange.'
+    },
     'method.simple4x4': {
       name: 'Méthode débutant 4×4',
       title: 'Résoudre le Rubik’s Cube 4×4 – Méthode débutant',
@@ -543,6 +553,16 @@ const TEXTS = {
       title: '3x3 Blindfolded (3BLD) – Speffz Corner Setup Moves Table',
       description:
         'Complete A–X Speffz corner setup moves to target P for 3x3 blindfolded Old Pochmann solving, with interactive 3D previews.'
+    },
+    'method.blind3x3.quiz-speffz': {
+      title: '3x3 Blindfolded (3BLD) – Timed 3D Speffz Quiz',
+      description:
+        'Practise rapid Speffz lettering identification (A–X) on an interactive 3D cube with custom orientations for 3x3 blindfolded (3BLD).'
+    },
+    'method.blind3x3.memo': {
+      title: '3x3 Blindfolded (3BLD) – Old Pochmann Memo Calculator',
+      description:
+        'Automatically compute 3BLD memo from any scramble: edge and corner cycles, letter pairs, cycle breaks, flips/twists, and Ra-Perm parity.'
     },
     'method.simple4x4': {
       name: '4x4 beginner method',

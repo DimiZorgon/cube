@@ -62,6 +62,7 @@ function injectJsonLd(html, jsonLd) {
 
 function buildFallbackLinks(lang, routeSeoKey) {
   const isEn = lang === 'en';
+  const blindMethod = METHODS.find(m => m.key === 'blind3x3');
   const links = [
     { href: localizedPath(paths.home(), lang), label: isEn ? 'Home' : 'Accueil' },
     { href: localizedPath(paths.play(), lang), label: isEn ? 'Play' : 'Jouer' },
@@ -74,6 +75,18 @@ function buildFallbackLinks(lang, routeSeoKey) {
     { href: localizedPath(paths.timer(), lang), label: isEn ? 'Speed Timer' : 'Chronomètre' },
     { href: localizedPath(paths.algos(), lang), label: isEn ? 'Solving Methods' : 'Méthodes & Algorithmes' },
     { href: localizedPath(paths.twoSidedPllQuiz(), lang), label: isEn ? '2-Sided PLL Quiz' : 'Quiz 2-Sided PLL' },
+    ...(blindMethod
+      ? [
+          {
+            href: localizedPath(paths.method(blindMethod, 'quiz-speffz'), lang),
+            label: isEn ? '3BLD Speffz 3D Quiz' : 'Quiz Speffz 3D (3BLD)'
+          },
+          {
+            href: localizedPath(paths.method(blindMethod, 'memo'), lang),
+            label: isEn ? '3BLD Memo Calculator' : 'Calculateur mémo 3BLD'
+          }
+        ]
+      : []),
     { href: localizedPath(paths.solver(), lang), label: isEn ? 'Solver' : 'Solveur' }
   ];
 
@@ -83,18 +96,24 @@ function buildFallbackLinks(lang, routeSeoKey) {
     const method = METHODS.find(m => m.key === methodKey);
     if (method && method.sections.length > 0) {
       for (const sec of method.sections) {
-        links.push({
-          href: localizedPath(paths.method(method, sec.slug), lang),
-          label: `${method.size} ${method.slug.toUpperCase()} – ${sec.slug}`
-        });
+        const href = localizedPath(paths.method(method, sec.slug), lang);
+        if (!links.some(link => link.href === href)) {
+          links.push({
+            href,
+            label: `${method.size} ${method.slug.toUpperCase()} – ${sec.slug}`
+          });
+        }
       }
     }
   } else if (routeSeoKey === 'algos' || routeSeoKey === 'home') {
     for (const method of METHODS) {
-      links.push({
-        href: localizedPath(paths.method(method, method.defaultSection || null), lang),
-        label: methodName(method.key, lang)
-      });
+      const href = localizedPath(paths.method(method, method.defaultSection || null), lang);
+      if (!links.some(link => link.href === href)) {
+        links.push({
+          href,
+          label: methodName(method.key, lang)
+        });
+      }
     }
   }
 

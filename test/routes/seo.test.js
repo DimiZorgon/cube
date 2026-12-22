@@ -84,12 +84,28 @@ describe('seo', () => {
       'algos.3x3',
       'algos.4x4',
       'algos.5x5',
-      'solver'
+      'solver',
+      'method.blind3x3.quiz-speffz',
+      'method.blind3x3.memo'
     ];
     for (const key of newKeys) {
       expect(hasSeoEntry(key, 'fr')).toBe(true);
       expect(hasSeoEntry(key, 'en')).toBe(true);
     }
+
+    const blindQuizFr = buildHead({ key: 'method.blind3x3.quiz-speffz', lang: 'fr', path: '/algos/3x3/blind/quiz-speffz/' });
+    expect(blindQuizFr.robots).toBe('index, follow');
+    expect(blindQuizFr.canonical).toBe('https://cube.noullez.com/algos/3x3/blind/quiz-speffz/');
+    expect(blindQuizFr.alternates.en).toBe('https://cube.noullez.com/en/algos/3x3/blind/quiz-speffz/');
+    expect(blindQuizFr.jsonLd['@graph'].some((n) => n['@type'] === 'LearningResource')).toBe(true);
+    expect(blindQuizFr.jsonLd['@graph'].some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
+
+    const blindMemoEn = buildHead({ key: 'method.blind3x3.memo', lang: 'en', path: '/algos/3x3/blind/memo/' });
+    expect(blindMemoEn.robots).toBe('index, follow');
+    expect(blindMemoEn.canonical).toBe('https://cube.noullez.com/en/algos/3x3/blind/memo/');
+    expect(blindMemoEn.alternates.fr).toBe('https://cube.noullez.com/algos/3x3/blind/memo/');
+    expect(blindMemoEn.jsonLd['@graph'].some((n) => n['@type'] === 'LearningResource')).toBe(true);
+    expect(blindMemoEn.jsonLd['@graph'].some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
 
     const dailyHead = buildHead({ key: 'daily.cross', lang: 'fr', path: '/play/daily/cross/' });
     expect(dailyHead.jsonLd['@graph'].some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);

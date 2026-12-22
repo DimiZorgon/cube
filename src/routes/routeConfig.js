@@ -81,7 +81,9 @@ export const METHODS = [
       { slug: 'guide', id: 'GUIDE' },
       { slug: 'algorithms', id: 'CORE_ALGOS' },
       { slug: 'edges-setup', id: 'EDGES_SETUP' },
-      { slug: 'corners-setup', id: 'CORNERS_SETUP' }
+      { slug: 'corners-setup', id: 'CORNERS_SETUP' },
+      { slug: 'quiz-speffz', id: 'QUIZ_SPEFFZ' },
+      { slug: 'memo', id: 'MEMO' }
     ]
   },
   { key: 'simple4x4', size: '4x4', slug: 'simple', sections: [] },
