@@ -586,7 +586,7 @@ export function SmartCubeAlgoTestView({
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-[#171a1c] text-[#e2e8f0] select-none overflow-hidden">
       {/* 1. TOPBAR */}
-      <header className="h-14 border-b border-[#2d3539] px-3 sm:px-5 flex items-center justify-between shrink-0 bg-[#1b2023] z-20">
+      <header className="min-h-14 py-1.5 border-b border-[#2d3539] px-2.5 sm:px-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shrink-0 bg-[#1b2023] z-20">
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
           <BackButton
             onClick={onBack}
@@ -598,19 +598,21 @@ export function SmartCubeAlgoTestView({
             <h1 className="text-xs sm:text-sm font-bold text-white truncate">
               {caseData?.name || t('common.algorithm')}
             </h1>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
               {caseData?.category || stage.toUpperCase()}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 ml-auto">
           <select
+            id="smart-cube-brand-algo-test"
+            name="smartCubeBrand"
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value)}
             disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
             aria-label={t('smartCube.brand.label', 'Marque du cube')}
-            className="min-h-[44px] sm:min-h-[34px] px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#3b4347] text-slate-200 focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
+            className="min-h-[40px] sm:min-h-[34px] w-[84px] sm:w-auto sm:max-w-[140px] truncate px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#3b4347] text-slate-200 focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
           >
             <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
             {SMART_CUBE_BRANDS.map((b) => (

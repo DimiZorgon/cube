@@ -49,7 +49,8 @@ import {
   PHASE_BAR_COLORS,
   PHASE_BADGE_STYLES,
   formatSolveTime,
-  formatSplitSeconds
+  formatSplitSeconds,
+  getCfopCaseDisplayName
 } from '../../utils/smartCube/formatters';
 import { useClipboardCopy } from '../../hooks/useClipboardCopy';
 import { useShareSolve } from '../../hooks/useShareSolve';
@@ -372,7 +373,7 @@ export function SmartCubeAnalyticsPanel({
   const isModal = mode === 'modal';
 
   return (
-    <div className={isModal ? 'w-full sm:max-w-2xl h-[100dvh] sm:h-[85dvh] bg-[#1b2023] sm:rounded-xl rounded-none border-0 sm:border border-[#394144] flex flex-col overflow-hidden' : 'w-full bg-[#1b2023] rounded-xl border border-[#394144] flex flex-col overflow-hidden'}>
+    <div className={isModal ? 'w-full max-w-full sm:max-w-2xl h-[100dvh] sm:h-[85dvh] bg-[#1b2023] sm:rounded-xl rounded-none border-0 sm:border border-[#394144] flex flex-col overflow-hidden' : 'w-full max-w-full min-w-0 bg-[#1b2023] rounded-xl border border-[#394144] flex flex-col overflow-hidden'}>
       {/* Header */}
       <div className="flex flex-col bg-[#202629] border-b border-[#394144] shrink-0">
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 sm:py-2.5">
@@ -414,13 +415,7 @@ export function SmartCubeAnalyticsPanel({
                 <span className="truncate">{t('smartCube.pbCard.button', 'Carte PB')}</span>
               </button>
             )}
-            {(shareError || copySeqError) && (
-          <div role="alert" className="mx-3 sm:mx-4 mb-2 px-3 py-1.5 rounded-lg border bg-rose-950/50 border-rose-700/60 text-rose-200 text-xs font-medium">
-            {shareError || copySeqError}
-          </div>
-        )}
-
-        {!solveAnalysis && (
+            {!solveAnalysis && (
               <>
                 <input
                   ref={importInputRef}
@@ -645,12 +640,12 @@ export function SmartCubeAnalyticsPanel({
                   )}
                   {solveAnalysis.solve.analysis.detectedCases?.ollId && (
                     <span className="px-2 py-1 rounded bg-[#363222] border border-[#6b6036] text-amber-200">
-                      OLL {solveAnalysis.solve.analysis.detectedCases.ollId.replace('foll_', '#')}
+                      OLL {getCfopCaseDisplayName(solveAnalysis.solve.analysis.detectedCases.ollId, t)}
                     </span>
                   )}
                   {solveAnalysis.solve.analysis.detectedCases?.pllId && (
-                    <span className="px-2 py-1 rounded bg-[#2e2a3a] border border-[#574c75] text-violet-200 uppercase">
-                      PLL {solveAnalysis.solve.analysis.detectedCases.pllId.replace('pll_', '')}
+                    <span className="px-2 py-1 rounded bg-[#2e2a3a] border border-[#574c75] text-violet-200">
+                      PLL {getCfopCaseDisplayName(solveAnalysis.solve.analysis.detectedCases.pllId, t)}
                     </span>
                   )}
                 </div>

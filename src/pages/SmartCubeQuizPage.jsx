@@ -547,10 +547,10 @@ export function SmartCubeQuizPage() {
 
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-[#171a1c] text-[#f0f1ed] overflow-hidden select-none">
-      <header className="h-14 border-b border-[#2d3539] px-3 sm:px-5 flex items-center justify-between gap-2 shrink-0 bg-[#1b2023] z-20">
-        <div className="flex items-center gap-2 min-w-0">
+      <header className="min-h-14 py-1.5 border-b border-[#2d3539] px-2.5 sm:px-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 shrink-0 bg-[#1b2023] z-20">
+        <div className="flex items-center gap-2 min-w-0 shrink-0 sm:shrink">
           <BackButton to={paths.smartCube()} label={t('smartCube.title', 'Smart Cube')} compactOnMobile />
-          <h1 className="text-xs sm:text-sm font-bold text-white truncate">
+          <h1 className="hidden sm:block text-sm font-bold text-white truncate">
             {t('smartCube.hub.quiz.title', 'Quiz OLL / PLL')}
           </h1>
           {sessionTimes.length > 0 && (
@@ -560,13 +560,15 @@ export function SmartCubeQuizPage() {
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-1.5 min-w-0 shrink-0 ml-auto">
           <select
+            id="smart-cube-brand-quiz"
+            name="smartCubeBrand"
             aria-label={t('smartCube.brand.label', { defaultValue: 'Marque du cube' })}
             value={selectedBrand}
             onChange={(e) => handleBrandChange(e.target.value)}
             disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
-            className="min-h-9 px-2 rounded-full bg-[#252b2e] border border-[#394144] text-[11px] font-semibold text-slate-200 cursor-pointer disabled:opacity-60"
+            className="min-h-9 w-[84px] sm:w-auto sm:max-w-[140px] truncate px-2 rounded-full bg-[#252b2e] border border-[#394144] text-[11px] font-semibold text-slate-200 cursor-pointer disabled:opacity-60"
           >
             <option value="auto">{t('smartCube.brand.auto', { defaultValue: SMART_CUBE_BRAND_LABELS.auto })}</option>
             <option value="gan">{SMART_CUBE_BRAND_LABELS.gan}</option>
@@ -579,14 +581,14 @@ export function SmartCubeQuizPage() {
               {activeBrand}
             </span>
           )}
-          <span className="px-2 py-1 rounded-full bg-[#252b2e] border border-[#394144] font-mono text-[11px] text-slate-300">
+          <span className="px-2 py-1 rounded-full bg-[#252b2e] border border-[#394144] font-mono text-[11px] text-slate-300 shrink-0">
             {connectionStatus === 'connected' && typeof batteryLevel === 'number' ? `${batteryLevel}%` : '--%'}
           </span>
           <button
             type="button"
             onClick={handleConnectClick}
             disabled={connectionStatus === 'connecting'}
-            className={`min-h-9 px-3 rounded-full text-xs font-bold border cursor-pointer disabled:opacity-50 ${
+            className={`min-h-9 px-2.5 sm:px-3 rounded-full text-[11px] sm:text-xs font-bold border cursor-pointer disabled:opacity-50 whitespace-nowrap shrink-0 ${
               connectionStatus === 'connected'
                 ? 'bg-[#252b2e] border-[#56615e] text-slate-200 hover:border-rose-400'
                 : 'bg-[#9eb5aa] border-[#9eb5aa] text-[#1b2023] hover:bg-[#b0c6bc]'

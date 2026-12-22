@@ -427,7 +427,7 @@ export function SmartCubePage() {
   return (
     <div className="flex flex-col h-[100dvh] w-full bg-[#1b2023] text-[#f0f1ed] overflow-hidden select-none">
       {/* 1. EN-TÊTE MINIMALISTE SUR UNE SEULE LIGNE : Retour + Connecté + Batterie + Déconnecter */}
-      <header className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5 min-h-14 py-1.5 bg-[#202629] border-b border-[#394144] shrink-0 z-20">
+      <header className="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 px-2.5 sm:px-5 min-h-14 py-1.5 bg-[#202629] border-b border-[#394144] shrink-0 z-20">
         <h1 className="sr-only">{t('smartCube.pageTitle', 'Smart Cube GAN Bluetooth 3D')}</h1>
         <BackButton
           onClick={() => navigate(paths.smartCube())}
@@ -435,17 +435,17 @@ export function SmartCubePage() {
           compactOnMobile
         />
 
-        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap sm:flex-nowrap justify-end">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-wrap lg:flex-nowrap justify-end ml-auto">
           <Link
             to={paths.smartCubeQuiz()}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-full text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] shrink-0"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-full text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] shrink-0"
           >
             <Sparkles size={13} className="text-[#9eb5aa]" />
             <span>{t('smartCube.hub.quiz.short', 'Quiz')}</span>
           </Link>
           <Link
             to={paths.smartCubeAnalytics()}
-            className="hidden sm:inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-full text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] shrink-0"
+            className="hidden lg:inline-flex items-center gap-1.5 px-2.5 min-h-8 rounded-full text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] hover:border-[#9eb5aa] shrink-0"
           >
             <Clock size={13} className="text-[#9eb5aa]" />
             <span>{t('smartCube.hub.analytics.short', 'Analyse')}</span>
@@ -453,11 +453,13 @@ export function SmartCubePage() {
           <ConnectionStatusPill status={connectionStatus} />
 
           <select
+            id="smart-cube-brand-training"
+            name="smartCubeBrand"
             value={selectedBrand}
             onChange={(e) => setSelectedBrand(e.target.value)}
             disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
             aria-label={t('smartCube.brand.label', 'Marque du cube')}
-            className="min-h-10 sm:min-h-8 px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
+            className="min-h-10 sm:min-h-8 w-[84px] sm:w-auto sm:max-w-[140px] truncate px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
           >
             <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
             {SMART_CUBE_BRANDS.map((b) => (

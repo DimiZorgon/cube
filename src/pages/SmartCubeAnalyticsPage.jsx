@@ -22,24 +22,24 @@ export function SmartCubeAnalyticsPage() {
   }, [hydrateSolves]);
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[#1b2023] text-[#f0f1ed] flex flex-col">
+    <div className="min-h-[100dvh] w-full max-w-full overflow-x-hidden bg-[#1b2023] text-[#f0f1ed] flex flex-col">
       <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 min-h-14 py-2 bg-[#202629] border-b border-[#394144]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <BackButton to={paths.smartCube()} label={t('smartCube.title')} />
+        <div className="flex items-center gap-2 min-w-0 flex-1">
+          <BackButton to={paths.smartCube()} label={t('smartCube.title')} compactOnMobile />
           <h1 className="text-sm sm:text-base font-extrabold text-white truncate">
             {t('smartCube.hub.analytics.title')}
           </h1>
         </div>
         <Link
           to={paths.smartCubeTraining()}
-          className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-lg bg-[#9eb5aa] hover:bg-[#b9c9bf] text-[#1b2023] text-xs font-bold transition-colors shrink-0"
+          className="min-h-10 sm:min-h-9 inline-flex items-center justify-center gap-1.5 px-3 rounded-lg bg-[#9eb5aa] hover:bg-[#b9c9bf] text-[#1b2023] text-xs font-bold transition-colors shrink-0"
         >
           <Play size={14} />
           <span>{t('smartCube.hub.training.title')}</span>
         </Link>
       </header>
 
-      <main className="flex-1 w-full max-w-5xl mx-auto p-3 sm:p-5 flex flex-col gap-3">
+      <main className="flex-1 w-full max-w-5xl min-w-0 mx-auto p-3 sm:p-5 flex flex-col gap-3">
         {persistenceError && (
           <div role="alert" className="rounded-lg border border-rose-700/60 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
             {t('smartCube.history.persistenceError')}

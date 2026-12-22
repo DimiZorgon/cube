@@ -825,11 +825,13 @@ export function DailyCrossView({
 
             <div className="flex items-center gap-2 flex-wrap">
               <select
+                id="smart-cube-brand-daily-cross"
+                name="smartCubeBrand"
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
                 disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
                 aria-label={t('smartCube.brand.label', 'Marque du cube')}
-                className="min-h-9 px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-xs font-semibold text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer"
+                className="min-h-9 max-w-[140px] truncate px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-xs font-semibold text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer"
               >
                 <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
                 {SMART_CUBE_BRANDS.map((b) => (

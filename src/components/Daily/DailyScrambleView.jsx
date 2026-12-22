@@ -26,7 +26,7 @@ import {
   getSolveMoveCount,
   getSolveTps
 } from '../../utils/smartCube/solveMetrics';
-import { PHASE_BADGE_STYLES } from '../../utils/smartCube/formatters';
+import { PHASE_BADGE_STYLES, getCfopCaseDisplayName } from '../../utils/smartCube/formatters';
 import { formatTimerValue } from '../../utils/timerUtils';
 import { playTimerBeep, playSolveVictorySound } from '../../utils/audioSystem';
 import { paths } from '../../routes/routeConfig';
@@ -710,11 +710,13 @@ export function DailyScrambleView({
 
             <div className="flex items-center gap-2 flex-wrap">
               <select
+                id="smart-cube-brand-daily-scramble"
+                name="smartCubeBrand"
                 value={selectedBrand}
                 onChange={(e) => setSelectedBrand(e.target.value)}
                 disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
                 aria-label={t('smartCube.brand.label', 'Marque du cube')}
-                className="min-h-9 px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-xs font-semibold text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer"
+                className="min-h-9 max-w-[140px] truncate px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-xs font-semibold text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer"
               >
                 <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
                 {SMART_CUBE_BRANDS.map((b) => (
@@ -976,12 +978,12 @@ export function DailyScrambleView({
                     )}
                     {smartAnalysis.solve.analysis.detectedCases?.ollId && (
                       <span className="px-2 py-1 rounded bg-[#363222] border border-[#6b6036] text-amber-200">
-                        OLL {smartAnalysis.solve.analysis.detectedCases.ollId.replace('foll_', '#')}
+                        OLL {getCfopCaseDisplayName(smartAnalysis.solve.analysis.detectedCases.ollId, t)}
                       </span>
                     )}
                     {smartAnalysis.solve.analysis.detectedCases?.pllId && (
-                      <span className="px-2 py-1 rounded bg-[#2e2a3a] border border-[#574c75] text-violet-200 uppercase">
-                        PLL {smartAnalysis.solve.analysis.detectedCases.pllId.replace('pll_', '')}
+                      <span className="px-2 py-1 rounded bg-[#2e2a3a] border border-[#574c75] text-violet-200">
+                        PLL {getCfopCaseDisplayName(smartAnalysis.solve.analysis.detectedCases.pllId, t)}
                       </span>
                     )}
                   </div>
