@@ -74,6 +74,12 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
 
   const isQuizAvailable = ['OLL', '2-LOOK OLL', 'PLL', '2-LOOK PLL'].includes(activeSection);
   const quizCases = useMemo(() => groups.flatMap(g => g.cases), [groups]);
+  const weaknessDrillPath = useMemo(() => {
+    const base = `${paths.smartCubeQuiz()}?mode=weakness-drill`;
+    if (['OLL', '2-LOOK OLL'].includes(activeSection)) return `${base}&category=OLL`;
+    if (['PLL', '2-LOOK PLL'].includes(activeSection)) return `${base}&category=PLL`;
+    return base;
+  }, [activeSection]);
 
   return (
     <div className="trainer-page">
@@ -105,6 +111,14 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
               </Link>
             </>
           )}
+          <Link
+            to={weaknessDrillPath}
+            className="trainer-icon-btn"
+            title={t('smartCube.quiz.weaknessDrill.button', { defaultValue: 'Drill points faibles' })}
+          >
+            <Sparkles size={15} />
+            <span>{t('smartCube.quiz.weaknessDrill.button', { defaultValue: 'Drill points faibles' })}</span>
+          </Link>
           {['PLL', '2-LOOK PLL'].includes(activeSection) && (
             <Link
               to={paths.twoSidedPllQuiz()}

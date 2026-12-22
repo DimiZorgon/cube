@@ -5,6 +5,7 @@
 // Arrêt auto : OLL (face U orientée + F2L intact) / PLL (cube 100% résolu).
 // Enregistrement automatique dans useAlgoStatsStore avec origin: 'quiz'.
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router';
 import { Canvas } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
@@ -27,7 +28,15 @@ import {
 } from '../store/useSmartCubeStore';
 import { useLearnedAlgosStore } from '../store/useLearnedAlgosStore';
 import { useAlgoStatsStore } from '../store/useAlgoStatsStore';
-import { ganBleDriver as defaultGanBleDriver } from '../utils/smartCube/ganBleDriver';
+import {
+  smartCubeDriver,
+  SMART_CUBE_BRAND_LABELS
+} from '../utils/smartCube/smartCubeDriverManager';
+import {
+  selectWeakDrillCases,
+  pickNextWeightedDrillCase,
+  advanceDrillCaseState
+} from '../utils/smartCube/weaknessDrill';
 import { loadCachedMac } from '../utils/smartCube/macAddressUtils';
 import { createCaseCubies, mapPhysicalToLogicalAlgoMove } from '../utils/algoParser';
 import { CubeStateSimulator, SOLVED_FACELETS } from '../utils/cubeMath';
@@ -58,6 +67,7 @@ function pickRandom(list, excludeId = null) {
 
 export function SmartCubeQuizPage() {
   const { t } = useTranslation();
+  const [searchParams] = useSearchParams();
   useSeo('smartCubeQuiz');
 
   const controlsRef = useRef(null);
@@ -67,6 +77,11 @@ export function SmartCubeQuizPage() {
   const errorMessage = useSmartCubeStore(state => state.errorMessage);
   const connect = useSmartCubeStore(state => state.connect);
   const disconnect = useSmartCubeStore(state => state.disconnect);
+  const storeSelectedBrand = useSmartCubeStore(state => state.selectedBrand);
+  const setStoreSelectedBrand = useSmartCubeStore(state => state.setSelectedBrand);
+  const activeBrand = useSmartCubeStore(state => state.activeBrand);
+  const pendingMacBrand = useSmartCubeStore(state => state.pendingMacBrand);
+  const pendingMacDeviceName = useSmartCubeStore(state => state.pendingMacDeviceName);
   const isBluetoothSupported = typeof navigator !== 'undefined' && Boolean(navigator.bluetooth);
   const isMacModalOpen = useSmartCubeStore(state => state.isMacModalOpen);
   const openMacModal = useSmartCubeStore(state => state.openMacModal);
@@ -75,12 +90,37 @@ export function SmartCubeQuizPage() {
   const clearMac = useSmartCubeStore(state => state.clearMac);
   const macAddress = useSmartCubeStore(state => state.macAddress);
 
+  const [localBrand, setLocalBrand] = useState(() => smartCubeDriver.selectedBrand || 'auto');
+  const selectedBrand = storeSelectedBrand || localBrand;
+
+  const handleBrandChange = useCallback((nextBrand) => {
+    setLocalBrand(nextBrand);
+    smartCubeDriver.setSelectedBrand(nextBrand);
+    if (typeof setStoreSelectedBrand === 'function') {
+      setStoreSelectedBrand(nextBrand);
+    }
+  }, [setStoreSelectedBrand]);
+
   const learnedIds = useLearnedAlgosStore(state => state.learnedIds);
+  const statsByCase = useAlgoStatsStore(state => state.statsByCase);
+  const isAlgoStatsHydrated = useAlgoStatsStore(state => state.isHydrated);
   const hydrateAlgoStats = useAlgoStatsStore(state => state.hydrate);
   const recordAttempt = useAlgoStatsStore(state => state.recordAttempt);
+  const [hasHydratedCallSettled, setHasHydratedCallSettled] = useState(false);
 
   useEffect(() => {
-    void hydrateAlgoStats();
+    let cancelled = false;
+    setHasHydratedCallSettled(false);
+    Promise.resolve(hydrateAlgoStats())
+      .catch(() => null)
+      .finally(() => {
+        if (!cancelled) {
+          setHasHydratedCallSettled(true);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [hydrateAlgoStats]);
 
   // Filtres
@@ -106,10 +146,29 @@ export function SmartCubeQuizPage() {
     [categoryMode, masteryFilter, selectedFamilies, preset, learnedIds]
   );
 
+  const drillCategoryMode = preset === '2look-oll'
+    ? 'OLL'
+    : preset === '2look-pll'
+    ? 'PLL'
+    : categoryMode;
+
+  const weakDrillSelection = useMemo(
+    () => selectWeakDrillCases(statsByCase, { categoryMode: drillCategoryMode }),
+    [statsByCase, drillCategoryMode]
+  );
+
   // Machine d'états : 'setup' | 'generating' | 'scrambling' | 'solving' | 'completed'
   const [phase, setPhase] = useState('setup');
   const phaseRef = useRef('setup');
   useEffect(() => { phaseRef.current = phase; }, [phase]);
+
+  const [isWeaknessDrill, setIsWeaknessDrill] = useState(false);
+  const isWeaknessDrillRef = useRef(false);
+  const drillCasesRef = useRef([]);
+  const drillStateRef = useRef({ turnCount: 0, cases: {} });
+  const [activeDrillCases, setActiveDrillCases] = useState([]);
+  const [drillTurnCount, setDrillTurnCount] = useState(0);
+  const resolvedUrlDrillRef = useRef(null);
 
   const [currentCase, setCurrentCase] = useState(null);
   const currentCaseRef = useRef(null);
@@ -151,10 +210,15 @@ export function SmartCubeQuizPage() {
     if (nextPreset === '2look-pll') setCategoryMode('PLL');
   };
 
-  const startNextCase = useCallback(async () => {
-    if (filteredCases.length === 0) return;
+  const launchNextCase = useCallback(async (options = {}) => {
+    const useDrill = options.drill ?? isWeaknessDrillRef.current;
+    const pool = options.pool ?? (useDrill ? drillCasesRef.current : filteredCases);
+    if (!pool || pool.length === 0) return;
+
     const reqId = ++reqIdRef.current;
-    const chosen = pickRandom(filteredCases, lastCaseIdRef.current);
+    const chosen = useDrill
+      ? pickNextWeightedDrillCase(pool, drillStateRef.current, lastCaseIdRef.current)
+      : pickRandom(pool, lastCaseIdRef.current);
     if (!chosen) return;
     lastCaseIdRef.current = chosen.id;
 
@@ -214,6 +278,59 @@ export function SmartCubeQuizPage() {
       phaseRef.current = 'setup';
     }
   }, [filteredCases, t]);
+
+  const startNextCase = useCallback(() => {
+    void launchNextCase();
+  }, [launchNextCase]);
+
+  const startNormalQuiz = useCallback(() => {
+    isWeaknessDrillRef.current = false;
+    setIsWeaknessDrill(false);
+    drillCasesRef.current = [];
+    setActiveDrillCases([]);
+    lastCaseIdRef.current = null;
+    void launchNextCase({ drill: false, pool: filteredCases });
+  }, [filteredCases, launchNextCase]);
+
+  const startWeaknessDrill = useCallback((casesOverride = null) => {
+    const cases = Array.isArray(casesOverride) ? casesOverride : weakDrillSelection.cases;
+    if (!cases || cases.length === 0) return;
+
+    isWeaknessDrillRef.current = true;
+    setIsWeaknessDrill(true);
+    drillCasesRef.current = cases;
+    setActiveDrillCases(cases);
+    drillStateRef.current = { turnCount: 0, cases: {} };
+    setDrillTurnCount(0);
+    lastCaseIdRef.current = null;
+    void launchNextCase({ drill: true, pool: cases });
+  }, [launchNextCase, weakDrillSelection.cases]);
+
+  // Résolution différée des paramètres ?mode=weakness-drill&category=OLL|PLL|BOTH après hydratation
+  useEffect(() => {
+    if (!hasHydratedCallSettled || !isAlgoStatsHydrated) return;
+
+    const searchKey = searchParams.toString();
+    const mode = searchParams.get('mode');
+    if (mode !== 'weakness-drill') {
+      resolvedUrlDrillRef.current = null;
+      return;
+    }
+    if (resolvedUrlDrillRef.current === searchKey) return;
+    resolvedUrlDrillRef.current = searchKey;
+
+    const rawCat = String(searchParams.get('category') || '').toUpperCase();
+    const resolvedCat = rawCat === 'OLL' || rawCat === 'PLL' ? rawCat : 'BOTH';
+    setPreset(null);
+    setSelectedFamilies([]);
+    setCategoryMode(resolvedCat);
+
+    const latestStats = useAlgoStatsStore.getState().statsByCase;
+    const selection = selectWeakDrillCases(latestStats, { categoryMode: resolvedCat });
+    if (selection.cases.length > 0) {
+      startWeaknessDrill(selection.cases);
+    }
+  }, [hasHydratedCallSettled, isAlgoStatsHydrated, searchParams, startWeaknessDrill]);
 
   const handleSkipScramble = useCallback(() => {
     const tokens = scrambleMovesRef.current;
@@ -355,6 +472,16 @@ export function SmartCubeQuizPage() {
           solveId: null
         });
 
+        if (isWeaknessDrillRef.current) {
+          drillStateRef.current = advanceDrillCaseState(
+            drillStateRef.current,
+            activeCase.id,
+            durationMs,
+            activeCase.avgDurationMs
+          );
+          setDrillTurnCount(drillStateRef.current.turnCount);
+        }
+
         setLastResult({
           caseItem: activeCase,
           durationMs,
@@ -371,9 +498,9 @@ export function SmartCubeQuizPage() {
     }
   }, [recordAttempt]);
 
-  // Abonnement exclusif aux mouvements BLE (n'écrase plus le singleton onMove ni onFacelets)
+  // Abonnement exclusif aux mouvements BLE multi-marques (n'écrase plus le singleton onMove ni onFacelets)
   useEffect(() => {
-    const unsubscribe = defaultGanBleDriver.subscribeMove(
+    const unsubscribe = smartCubeDriver.subscribeMove(
       (ev) => handleIncomingTurn(ev),
       { exclusive: true }
     );
@@ -404,10 +531,13 @@ export function SmartCubeQuizPage() {
   const handleConnectClick = () => {
     if (connectionStatus === 'connected') {
       disconnect();
-    } else if (!macAddress && !loadCachedMac()) {
-      openMacModal();
     } else {
-      void connect(null, null, { autoStartScramble: false }).catch(() => {});
+      smartCubeDriver.setSelectedBrand(selectedBrand);
+      void connect(null, null, { autoStartScramble: false, brand: selectedBrand }).catch((err) => {
+        if (err?.code === 'MAC_REQUIRED') {
+          openMacModal?.();
+        }
+      });
     }
   };
 
@@ -431,13 +561,32 @@ export function SmartCubeQuizPage() {
         </div>
 
         <div className="flex items-center gap-1.5 shrink-0">
+          <select
+            aria-label={t('smartCube.brand.label', { defaultValue: 'Marque du cube' })}
+            value={selectedBrand}
+            onChange={(e) => handleBrandChange(e.target.value)}
+            disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
+            className="min-h-9 px-2 rounded-full bg-[#252b2e] border border-[#394144] text-[11px] font-semibold text-slate-200 cursor-pointer disabled:opacity-60"
+          >
+            <option value="auto">{t('smartCube.brand.auto', { defaultValue: SMART_CUBE_BRAND_LABELS.auto })}</option>
+            <option value="gan">{SMART_CUBE_BRAND_LABELS.gan}</option>
+            <option value="gocube">{SMART_CUBE_BRAND_LABELS.gocube}</option>
+            <option value="qiyi">{SMART_CUBE_BRAND_LABELS.qiyi}</option>
+            <option value="moyu">{SMART_CUBE_BRAND_LABELS.moyu}</option>
+          </select>
+          {connectionStatus === 'connected' && activeBrand && (
+            <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full bg-[#252b2e] border border-[#385a49] text-[10px] font-bold uppercase text-[#9eb5aa]">
+              {activeBrand}
+            </span>
+          )}
           <span className="px-2 py-1 rounded-full bg-[#252b2e] border border-[#394144] font-mono text-[11px] text-slate-300">
             {connectionStatus === 'connected' && typeof batteryLevel === 'number' ? `${batteryLevel}%` : '--%'}
           </span>
           <button
             type="button"
             onClick={handleConnectClick}
-            className={`min-h-9 px-3 rounded-full text-xs font-bold border cursor-pointer ${
+            disabled={connectionStatus === 'connecting'}
+            className={`min-h-9 px-3 rounded-full text-xs font-bold border cursor-pointer disabled:opacity-50 ${
               connectionStatus === 'connected'
                 ? 'bg-[#252b2e] border-[#56615e] text-slate-200 hover:border-rose-400'
                 : 'bg-[#9eb5aa] border-[#9eb5aa] text-[#1b2023] hover:bg-[#b0c6bc]'
@@ -445,6 +594,8 @@ export function SmartCubeQuizPage() {
           >
             {connectionStatus === 'connected'
               ? t('smartCube.action.disconnect', 'Déconnecter')
+              : connectionStatus === 'connecting'
+              ? t('smartCube.action.connecting', 'Connexion...')
               : t('smartCube.action.connect', 'Connecter cube')}
           </button>
         </div>
@@ -567,22 +718,114 @@ export function SmartCubeQuizPage() {
               <button
                 type="button"
                 disabled={filteredCases.length === 0}
-                onClick={startNextCase}
+                onClick={startNormalQuiz}
                 className="min-h-11 rounded-lg bg-[#9eb5aa] hover:bg-[#b9c9bf] disabled:opacity-40 text-[#1b2023] text-xs font-extrabold cursor-pointer flex items-center justify-center gap-2"
               >
                 <Sparkles size={15} />
                 <span>{t('quiz.smartCube.start', { count: filteredCases.length, defaultValue: `Démarrer (${filteredCases.length} cas)` })}</span>
               </button>
+
+              <div className="rounded-xl bg-[#202629] border border-[#394144] p-3 flex flex-col gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#9eb5aa]">
+                    {t('smartCube.quiz.weaknessDrill.title', { defaultValue: 'Drill points faibles' })}
+                  </span>
+                  {weakDrillSelection.cases.length > 0 && (
+                    <span className="px-2 py-0.5 rounded-full bg-[#252b2e] border border-[#394144] font-mono text-[10px] text-slate-300">
+                      {weakDrillSelection.cases.length}/{weakDrillSelection.totalRanked}
+                    </span>
+                  )}
+                </div>
+
+                {!isAlgoStatsHydrated ? (
+                  <p className="text-[11px] text-[#94a3b8]">
+                    {t('smartCube.quiz.weaknessDrill.loading', { defaultValue: 'Chargement des statistiques OLL/PLL…' })}
+                  </p>
+                ) : weakDrillSelection.totalRanked === 0 ? (
+                  <p role="status" className="text-[11px] text-[#94a3b8] leading-relaxed">
+                    {t('smartCube.quiz.weaknessDrill.empty', {
+                      defaultValue: 'Aucune statistique OLL/PLL enregistrée. Effectuez des essais au quiz ou des solves complets pour cibler vos cas les plus lents ou irréguliers.'
+                    })}
+                  </p>
+                ) : (
+                  <ul
+                    aria-label={t('smartCube.quiz.weaknessDrill.listLabel', { defaultValue: 'Cas ciblés' })}
+                    className="flex flex-col gap-1.5 max-h-44 overflow-y-auto pr-0.5"
+                  >
+                    {weakDrillSelection.cases.map((item) => (
+                      <li
+                        key={item.caseId}
+                        className="rounded-lg bg-[#181c1e] border border-[#2d3539] px-2.5 py-1.5 flex flex-col gap-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                          <span className="font-bold text-white truncate">
+                            {item.category} {item.name}
+                          </span>
+                          <span className="font-mono text-[11px] font-bold text-amber-300 shrink-0">
+                            {t('smartCube.quiz.weaknessDrill.score', {
+                              score: item.weaknessScore.toFixed(2),
+                              defaultValue: `Score ${item.weaknessScore.toFixed(2)}`
+                            })}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 font-mono text-[10px] text-slate-300">
+                          <span>
+                            {formatMs(item.avgDurationMs)}s (±{formatMs(item.stdDevMs)}s)
+                          </span>
+                          <span className="text-[#94a3b8]">
+                            Rec {formatMs(item.avgRecognitionMs)}s · Exéc {formatMs(item.avgExecutionMs)}s · {item.avgTps.toFixed(1)} TPS
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <button
+                  type="button"
+                  disabled={!isAlgoStatsHydrated || weakDrillSelection.totalRanked === 0}
+                  onClick={() => startWeaknessDrill()}
+                  className="min-h-10 rounded-lg bg-[#2b3c35] hover:bg-[#354b42] border border-[#4e7263] disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-extrabold cursor-pointer flex items-center justify-center gap-2 px-3"
+                >
+                  <Sparkles size={15} />
+                  <span>
+                    {weakDrillSelection.cases.length > 0
+                      ? t('smartCube.quiz.weaknessDrill.startButton', {
+                          count: weakDrillSelection.cases.length,
+                          defaultValue: `Drill points faibles (${weakDrillSelection.cases.length} cas)`
+                        })
+                      : t('smartCube.quiz.weaknessDrill.button', {
+                          defaultValue: 'Drill points faibles'
+                        })}
+                  </span>
+                </button>
+              </div>
             </div>
           ) : (
             <div className="flex flex-col gap-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
-                  {currentCase?.category}
-                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#283832] border border-[#385a49] text-[#9eb5aa]">
+                    {currentCase?.category}
+                  </span>
+                  {isWeaknessDrill && (
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#352b20] border border-amber-600/50 text-amber-200 truncate">
+                      {t('smartCube.quiz.weaknessDrill.activeBadge', {
+                        count: activeDrillCases.length,
+                        turn: drillTurnCount,
+                        defaultValue: `Drill (${activeDrillCases.length} cas)`
+                      })}
+                    </span>
+                  )}
+                </div>
                 <button
                   type="button"
-                  onClick={() => { reqIdRef.current += 1; setPhase('setup'); }}
+                  onClick={() => {
+                    reqIdRef.current += 1;
+                    isWeaknessDrillRef.current = false;
+                    setIsWeaknessDrill(false);
+                    setPhase('setup');
+                  }}
                   className="text-xs font-semibold text-[#94a3b8] hover:text-white cursor-pointer"
                 >
                   {t('quiz.smartCube.changeFilters', 'Filtres')}
@@ -720,12 +963,14 @@ export function SmartCubeQuizPage() {
 
       <MacAddressModal
         isOpen={isMacModalOpen}
+        brand={pendingMacBrand}
+        deviceName={pendingMacDeviceName}
         initialMac={macAddress ?? (loadCachedMac() || '')}
         onClose={closeMacModal}
         onSaveAndConnect={(mac, remember) => {
           if (!remember) clearMac();
           setMacAddress(mac, remember);
-          void connect(null, mac, { autoStartScramble: false }).catch(() => {});
+          void connect(null, mac, { autoStartScramble: false, brand: pendingMacBrand || selectedBrand }).catch(() => {});
         }}
         onForget={clearMac}
       />
