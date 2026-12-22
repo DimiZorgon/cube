@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import * as THREE from 'three';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import { AlertTriangle, Sparkles, Clock, Play } from '@getpapillon/papicons';
@@ -12,6 +11,16 @@ import { CubeLighting } from '../components/CubeLighting';
 import { MacAddressModal } from '../components/SmartCube/MacAddressModal';
 import { SmartCubeAnalyticsPanel } from '../components/SmartCube/SmartCubeAnalyticsPanel';
 import { buildSolveAnalysis } from '../utils/smartCube/solveMetrics';
+import {
+  PHASE_BADGE_STYLES,
+  formatSolveTime,
+  formatSplitSeconds,
+  formatLiveTimer
+} from '../utils/smartCube/formatters';
+import {
+  createGyroScratchQuaternions,
+  applyGanGyroToGroup
+} from '../utils/smartCube/quaternionMath';
 import { useCubeStore } from '../store/useCubeStore';
 import {
   useSmartCubeStore,
@@ -23,67 +32,14 @@ import { playSolveVictorySound } from '../utils/audioSystem';
 import { paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
 
-const PHASE_BADGE_STYLES = {
-  cross: 'border-[#41494c] bg-[#252b2e] text-sky-300',
-  f2l: 'border-[#41494c] bg-[#252b2e] text-[#9eb5aa]',
-  oll: 'border-[#41494c] bg-[#252b2e] text-amber-300',
-  pll: 'border-[#41494c] bg-[#252b2e] text-violet-300'
-};
-
-function safeNormalizeQuaternion([x, y, z, w]) {
-  if (![x, y, z, w].every(v => typeof v === 'number' && !isNaN(v))) {
-    return [0, 0, 0, 1];
-  }
-  const lenSq = x * x + y * y + z * z + w * w;
-  if (lenSq < 0.000001) {
-    return [0, 0, 0, 1];
-  }
-  const inv = 1 / Math.sqrt(lenSq);
-  return [x * inv, y * inv, z * inv, w * inv];
-}
-
-function mapGanToThreeQuaternion(raw) {
-  if (!raw || raw.length < 4) return [0, 0, 0, 1];
-  return safeNormalizeQuaternion([raw[0], raw[2], -raw[1], raw[3]]);
-}
-
-function formatSolveTime(ms, penalty = 'none') {
-  if (penalty === 'dnf') return 'DNF';
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  const effectiveMs = penalty === '+2' ? ms + 2000 : ms;
-  const totalSeconds = effectiveMs / 1000;
-  if (totalSeconds < 60) {
-    const formatted = totalSeconds.toFixed(2);
-    return penalty === '+2' ? `${formatted}+` : formatted;
-  }
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSecs = (totalSeconds % 60).toFixed(2).padStart(5, '0');
-  const formatted = `${minutes}:${remainingSecs}`;
-  return penalty === '+2' ? `${formatted}+` : formatted;
-}
-
-function formatSplitSeconds(ms) {
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  return `${(ms / 1000).toFixed(2)}s`;
-}
-
-function formatLiveTimer(ms) {
-  if (typeof ms !== 'number' || isNaN(ms) || ms <= 0) return '0.00';
-  const totalSeconds = ms / 1000;
-  if (totalSeconds < 60) {
-    return totalSeconds.toFixed(2);
-  }
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSecs = (totalSeconds % 60).toFixed(2).padStart(5, '0');
-  return `${minutes}:${remainingSecs}`;
-}
-
 function SmartCube3DScene({ controlsRef }) {
   const gyroGroupRef = useRef(null);
+  const gyroScratchRef = useRef(null);
   const isGyroActive = useSmartCubeStore(state => state.isGyroActive);
   const gyroQuaternion = useSmartCubeStore(state => state.gyroQuaternion);
   const gyroZeroQuaternion = useSmartCubeStore(state => state.gyroZeroQuaternion);
 
+  // Applique la pose gyroscopique GAN par frame sans allocation de THREE.Quaternion
   useFrame(() => {
     if (!gyroGroupRef.current) return;
 
@@ -91,28 +47,16 @@ function SmartCube3DScene({ controlsRef }) {
       if (controlsRef?.current) {
         controlsRef.current.enabled = false;
       }
-
-      const liveArr = mapGanToThreeQuaternion(gyroQuaternion);
-      const qLive = new THREE.Quaternion(...liveArr);
-
-      let qTarget = qLive;
-      if (gyroZeroQuaternion) {
-        const isResetIdentity = Array.isArray(gyroQuaternion) &&
-          gyroQuaternion[0] === 0 &&
-          gyroQuaternion[1] === 0 &&
-          gyroQuaternion[2] === 0 &&
-          gyroQuaternion[3] === 1;
-
-        if (isResetIdentity) {
-          qTarget = new THREE.Quaternion(0, 0, 0, 1);
-        } else {
-          const zeroArr = mapGanToThreeQuaternion(gyroZeroQuaternion);
-          const qZero = new THREE.Quaternion(...zeroArr);
-          qTarget = qZero.clone().invert().multiply(qLive);
-        }
+      if (!gyroScratchRef.current) {
+        gyroScratchRef.current = createGyroScratchQuaternions();
       }
-
-      gyroGroupRef.current.quaternion.slerp(qTarget, 0.3);
+      applyGanGyroToGroup(
+        gyroGroupRef.current,
+        gyroQuaternion,
+        gyroZeroQuaternion,
+        gyroScratchRef.current,
+        0.3
+      );
     } else {
       if (controlsRef?.current) {
         controlsRef.current.enabled = true;

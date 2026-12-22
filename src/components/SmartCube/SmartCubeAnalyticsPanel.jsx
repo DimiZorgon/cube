@@ -45,22 +45,16 @@ import {
   compressJsonToGzip,
   isGzipSupported
 } from '../../utils/smartCube/solveExport';
-import { buildReplayShareUrl } from '../../utils/smartCube/replayCodec';
+import {
+  PHASE_BAR_COLORS,
+  PHASE_BADGE_STYLES,
+  formatSolveTime,
+  formatSplitSeconds
+} from '../../utils/smartCube/formatters';
+import { useClipboardCopy } from '../../hooks/useClipboardCopy';
+import { useShareSolve } from '../../hooks/useShareSolve';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { paths } from '../../routes/routeConfig';
-
-const PHASE_BAR_COLORS = {
-  cross: 'bg-sky-600',
-  f2l: 'bg-[#385a49]',
-  oll: 'bg-amber-600',
-  pll: 'bg-violet-600'
-};
-
-const PHASE_BADGE_STYLES = {
-  cross: 'border-[#41494c] bg-[#252b2e] text-sky-300',
-  f2l: 'border-[#41494c] bg-[#252b2e] text-[#9eb5aa]',
-  oll: 'border-[#41494c] bg-[#252b2e] text-amber-300',
-  pll: 'border-[#41494c] bg-[#252b2e] text-violet-300'
-};
 
 function getMoveBadgeStyle(face) {
   switch (face) {
@@ -72,26 +66,6 @@ function getMoveBadgeStyle(face) {
     case 'L': return 'bg-orange-500/15 text-orange-300 border-orange-500/50';
     default:  return 'bg-slate-800 text-slate-200 border-slate-600';
   }
-}
-
-function formatSolveTime(ms, penalty = 'none') {
-  if (penalty === 'dnf') return 'DNF';
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  const effectiveMs = penalty === '+2' ? ms + 2000 : ms;
-  const totalSeconds = effectiveMs / 1000;
-  if (totalSeconds < 60) {
-    const formatted = totalSeconds.toFixed(2);
-    return penalty === '+2' ? `${formatted}+` : formatted;
-  }
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSecs = (totalSeconds % 60).toFixed(2).padStart(5, '0');
-  const formatted = `${minutes}:${remainingSecs}`;
-  return penalty === '+2' ? `${formatted}+` : formatted;
-}
-
-function formatSplitSeconds(ms) {
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  return `${(ms / 1000).toFixed(2)}s`;
 }
 
 function TrashIcon({ className = 'w-3.5 h-3.5', ...props }) {
@@ -137,9 +111,20 @@ export function SmartCubeAnalyticsPanel({
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isPbModalOpen, setIsPbModalOpen] = useState(false);
   const [importStatus, setImportStatus] = useState(null);
-  const [isCopied, setIsCopied] = useState(false);
-  const [isShareCopied, setIsShareCopied] = useState(false);
+  const importStatusTimerRef = useRef(null);
+  const { copied: isCopied, error: copySeqError, copy: copySequence } = useClipboardCopy(2000);
+  const { sharedId, shareError, shareSolve } = useShareSolve(i18n.language, 2000);
+  const isShareCopied = Boolean(sharedId);
+  const isMobileViewport = useMediaQuery('(max-width: 639px)');
   const [referenceNowMs, setReferenceNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    setSelectedSolveId(initialSelectedSolveId);
+  }, [initialSelectedSolveId]);
+
+  useEffect(() => () => {
+    if (importStatusTimerRef.current) clearTimeout(importStatusTimerRef.current);
+  }, []);
 
   useEffect(() => {
     setReferenceNowMs(Date.now());
@@ -221,6 +206,23 @@ export function SmartCubeAnalyticsPanel({
       }
     });
 
+    if (historyTab !== 'stats') {
+      return {
+        totalCount: 0,
+        validCount: 0,
+        avgTimeMs: null,
+        bestSingleMs: null,
+        avgMoves: null,
+        avgTps: null,
+        avgFluency: null,
+        avgPauses: null,
+        bestAo5Ms: null,
+        bestAo12Ms: null,
+        bestAo50Ms: null,
+        bestAo100Ms: null
+      };
+    }
+
     const pAo5 = computeRollingAverage(filtered, 5).filter(v => typeof v === 'number' && !isNaN(v));
     const pAo12 = computeRollingAverage(filtered, 12).filter(v => typeof v === 'number' && !isNaN(v));
     const pAo50 = [];
@@ -248,9 +250,12 @@ export function SmartCubeAnalyticsPanel({
       bestAo50Ms: pAo50.length > 0 ? Math.min(...pAo50) : null,
       bestAo100Ms: pAo100.length > 0 ? Math.min(...pAo100) : null
     };
-  }, [sessionSolves, statsPeriod, referenceNowMs]);
+  }, [historyTab, sessionSolves, statsPeriod, referenceNowMs]);
 
   const distributionData = useMemo(() => {
+    if (historyTab !== 'distribution') {
+      return { buckets: [], maxCount: 0, totalValid: 0 };
+    }
     const allSolves = Array.isArray(sessionSolves) ? sessionSolves : [];
     const sliced = distRange === 'all' ? allSolves : allSolves.slice(-Number(distRange));
     const validSecs = [];
@@ -283,7 +288,7 @@ export function SmartCubeAnalyticsPanel({
       buckets[idx].count += 1;
     });
     return { buckets, maxCount: Math.max(1, ...buckets.map(b => b.count)), totalValid: validSecs.length };
-  }, [sessionSolves, distRange]);
+  }, [historyTab, sessionSolves, distRange]);
 
   const inspectedSolve = useMemo(
     () => (selectedSolveId ? sessionSolves.find(s => s.id === selectedSolveId) || null : null),
@@ -352,34 +357,16 @@ export function SmartCubeAnalyticsPanel({
         text: err?.message || t('smartCube.import.error', 'Échec de l’import JSON.')
       });
     }
-    setTimeout(() => setImportStatus(null), 5000);
+    if (importStatusTimerRef.current) clearTimeout(importStatusTimerRef.current);
+    importStatusTimerRef.current = setTimeout(() => setImportStatus(null), 5000);
   };
 
   const handleCopySequence = (movesString) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard && movesString) {
-      navigator.clipboard.writeText(movesString).then(() => {
-        setIsCopied(true);
-        setTimeout(() => setIsCopied(false), 2000);
-      }).catch(() => {});
-    }
+    void copySequence(movesString);
   };
 
-  const handleShareSolve = async (solveToShare) => {
-    if (!solveToShare) return;
-    try {
-      const shareUrl = await buildReplayShareUrl(
-        solveToShare,
-        typeof window !== 'undefined' ? window.location.origin : '',
-        i18n.language
-      );
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        setIsShareCopied(true);
-        setTimeout(() => setIsShareCopied(false), 2000);
-      }
-    } catch {
-      // ignore clipboard errors
-    }
+  const handleShareSolve = (solveToShare) => {
+    void shareSolve(solveToShare);
   };
 
   const isModal = mode === 'modal';
@@ -427,7 +414,13 @@ export function SmartCubeAnalyticsPanel({
                 <span className="truncate">{t('smartCube.pbCard.button', 'Carte PB')}</span>
               </button>
             )}
-            {!solveAnalysis && (
+            {(shareError || copySeqError) && (
+          <div role="alert" className="mx-3 sm:mx-4 mb-2 px-3 py-1.5 rounded-lg border bg-rose-950/50 border-rose-700/60 text-rose-200 text-xs font-medium">
+            {shareError || copySeqError}
+          </div>
+        )}
+
+        {!solveAnalysis && (
               <>
                 <input
                   ref={importInputRef}
@@ -491,6 +484,12 @@ export function SmartCubeAnalyticsPanel({
             )}
           </div>
         </div>
+
+        {(shareError || copySeqError) && (
+          <div role="alert" className="mx-3 sm:mx-4 mb-2 px-3 py-1.5 rounded-lg border bg-rose-950/50 border-rose-700/60 text-rose-200 text-xs font-medium">
+            {shareError || copySeqError}
+          </div>
+        )}
 
         {!solveAnalysis && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 px-3 sm:px-4 pb-2.5 min-w-0">
@@ -721,9 +720,8 @@ export function SmartCubeAnalyticsPanel({
               <div className="text-xs text-[#64748b] italic py-8 text-center">
                 {t('smartCube.history.empty', 'Aucun temps enregistré')}
               </div>
-            ) : (
-              <>
-                <div className="sm:hidden flex flex-col gap-2">
+            ) : isMobileViewport ? (
+              <div className="flex flex-col gap-2">
                   {[...sessionSolves].reverse().map((solve, revIdx) => {
                     const solveIndex = sessionSolves.length - revIdx;
                     const origIndex = solveIndex - 1;
@@ -774,8 +772,8 @@ export function SmartCubeAnalyticsPanel({
                     );
                   })}
                 </div>
-
-                <div className="hidden sm:block rounded-xl bg-[#202629] border border-[#394144] overflow-hidden">
+            ) : (
+              <div className="rounded-xl bg-[#202629] border border-[#394144] overflow-hidden">
                   <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
@@ -841,7 +839,6 @@ export function SmartCubeAnalyticsPanel({
                     </table>
                   </div>
                 </div>
-              </>
             )}
           </div>
         ) : historyTab === 'stats' ? (

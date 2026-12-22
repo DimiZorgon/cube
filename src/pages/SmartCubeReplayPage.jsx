@@ -22,44 +22,18 @@ import {
   buildSolveAnalysis
 } from '../utils/smartCube/solveMetrics';
 import { getSmartCubeSolveByNumberAsync } from '../utils/smartCube/sessionStorage';
-import { decodeReplayPayload, buildReplayShareUrl } from '../utils/smartCube/replayCodec';
+import { decodeReplayPayload } from '../utils/smartCube/replayCodec';
+import {
+  PHASE_BAR_COLORS,
+  PHASE_BADGE_STYLES,
+  formatSolveTime,
+  formatSplitSeconds
+} from '../utils/smartCube/formatters';
+import { useShareSolve } from '../hooks/useShareSolve';
+import { useClipboardCopy } from '../hooks/useClipboardCopy';
 import { paths } from '../routes/routeConfig';
 import { BackButton } from '../components/BackButton';
 import { useSeo } from '../routes/useSeo';
-
-const PHASE_BAR_COLORS = {
-  cross: 'bg-sky-600',
-  f2l: 'bg-[#385a49]',
-  oll: 'bg-amber-600',
-  pll: 'bg-violet-600'
-};
-
-const PHASE_BADGE_STYLES = {
-  cross: 'border-[#41494c] bg-[#252b2e] text-sky-300',
-  f2l: 'border-[#41494c] bg-[#252b2e] text-[#9eb5aa]',
-  oll: 'border-[#41494c] bg-[#252b2e] text-amber-300',
-  pll: 'border-[#41494c] bg-[#252b2e] text-violet-300'
-};
-
-function formatSolveTime(ms, penalty = 'none') {
-  if (penalty === 'dnf') return 'DNF';
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  const effectiveMs = penalty === '+2' ? ms + 2000 : ms;
-  const totalSeconds = effectiveMs / 1000;
-  if (totalSeconds < 60) {
-    const formatted = totalSeconds.toFixed(2);
-    return penalty === '+2' ? `${formatted}+` : formatted;
-  }
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSecs = (totalSeconds % 60).toFixed(2).padStart(5, '0');
-  const formatted = `${minutes}:${remainingSecs}`;
-  return penalty === '+2' ? `${formatted}+` : formatted;
-}
-
-function formatSplitSeconds(ms) {
-  if (typeof ms !== 'number' || isNaN(ms) || ms < 0) return '--';
-  return `${(ms / 1000).toFixed(2)}s`;
-}
 
 export function SmartCubeReplayPage() {
   const { t, i18n } = useTranslation();
@@ -68,23 +42,26 @@ export function SmartCubeReplayPage() {
   const sharedDataParam = searchParams.get('d');
   useSeo('smartCubeReplay');
 
-  const hydrateSolves = useSmartCubeStore(state => state.hydrateSolves);
   const attachOptimalCrossToSolve = useSmartCubeStore(state => state.attachOptimalCrossToSolve);
 
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'not_found' | 'invalid_link'
+  const [decodeError, setDecodeError] = useState(null);
   const [solve, setSolve] = useState(null);
   const [source, setSource] = useState('local'); // 'local' | 'shared'
-  const [shareCopied, setShareCopied] = useState(false);
-  const [scrambleCopied, setScrambleCopied] = useState(false);
+  const { sharedId, shareError, shareSolve } = useShareSolve(i18n.language);
+  const shareCopied = Boolean(sharedId);
+  const { copied: scrambleCopied, error: scrambleCopyError, copy: copyScramble } = useClipboardCopy(1600);
   const [optimalCross, setOptimalCross] = useState(null);
   const [optimalCrossLoading, setOptimalCrossLoading] = useState(false);
   const [optimalCrossError, setOptimalCrossError] = useState(null);
 
+  // Charge le solve depuis le lien partagé (?d=...) ou l'historique local (sans double lecture IDB)
   useEffect(() => {
     let cancelled = false;
 
     async function loadSolve() {
       setStatus('loading');
+      setDecodeError(null);
       setSolve(null);
 
       if (sharedDataParam) {
@@ -94,8 +71,9 @@ export function SmartCubeReplayPage() {
           setSolve(decoded);
           setSource('shared');
           setStatus('ready');
-        } catch {
+        } catch (err) {
           if (cancelled) return;
+          setDecodeError(err?.message || null);
           setStatus('invalid_link');
         }
         return;
@@ -103,11 +81,10 @@ export function SmartCubeReplayPage() {
 
       if (solveNum) {
         try {
-          const { solves } = await hydrateSolves();
-          if (cancelled) return;
           const targetNum = Number(solveNum);
-          let found = Array.isArray(solves)
-            ? solves.find(s => Number(s?.solveNumber) === targetNum) || null
+          const inMemorySolves = useSmartCubeStore.getState().sessionSolves;
+          let found = Array.isArray(inMemorySolves)
+            ? inMemorySolves.find(s => Number(s?.solveNumber) === targetNum) || null
             : null;
 
           if (!found && Number.isInteger(targetNum) && targetNum > 0) {
@@ -136,7 +113,7 @@ export function SmartCubeReplayPage() {
     return () => {
       cancelled = true;
     };
-  }, [hydrateSolves, sharedDataParam, solveNum]);
+  }, [sharedDataParam, solveNum]);
 
   const analysis = useMemo(() => buildSolveAnalysis(solve), [solve]);
   const deepAnalysis = useMemo(() => {
@@ -213,33 +190,12 @@ export function SmartCubeReplayPage() {
     }
   }, [i18n.language, solve]);
 
-  const handleShare = async () => {
-    if (!solve) return;
-    try {
-      const shareUrl = await buildReplayShareUrl(
-        solve,
-        typeof window !== 'undefined' ? window.location.origin : '',
-        i18n.language
-      );
-      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-        await navigator.clipboard.writeText(shareUrl);
-        setShareCopied(true);
-        setTimeout(() => setShareCopied(false), 2000);
-      }
-    } catch {
-      // ignore clipboard/share errors
-    }
+  const handleShare = () => {
+    void shareSolve(solve);
   };
 
-  const handleCopyScramble = async () => {
-    if (!solve?.scramble) return;
-    try {
-      await navigator.clipboard.writeText(solve.scramble);
-      setScrambleCopied(true);
-      setTimeout(() => setScrambleCopied(false), 1600);
-    } catch {
-      // ignore clipboard errors
-    }
+  const handleCopyScramble = () => {
+    void copyScramble(solve?.scramble);
   };
 
   const focusClass = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9eb5aa]';
@@ -504,12 +460,17 @@ export function SmartCubeReplayPage() {
               type="button"
               onClick={handleCopyScramble}
               aria-live="polite"
-              className={`inline-flex items-center gap-1 px-2 py-1 rounded bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-[11px] font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
+              className={`min-h-11 sm:min-h-8 inline-flex items-center gap-1.5 px-3 sm:px-2.5 py-1 rounded bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-[11px] font-semibold text-[#f0f1ed] cursor-pointer ${focusClass}`}
             >
               {scrambleCopied ? <Check size={12} /> : <Paper size={12} />}
               <span>{scrambleCopied ? t('smartCube.replay.copied', 'Copié') : t('smartCube.replay.copy', 'Copier')}</span>
             </button>
           </div>
+          {scrambleCopyError && (
+            <p role="alert" className="text-[11px] text-rose-300">
+              {scrambleCopyError}
+            </p>
+          )}
           <div className="font-mono text-xs sm:text-sm text-slate-200 select-text break-words">
             {analysis.solve.scramble}
           </div>
@@ -572,6 +533,13 @@ export function SmartCubeReplayPage() {
 
       {/* Body */}
       <main className="flex-1 w-full max-w-6xl mx-auto p-3 sm:p-5">
+        {shareError && (
+          <div role="alert" className="mb-3 rounded-lg border border-rose-700/60 bg-rose-950/50 px-3 py-2 text-xs text-rose-200 flex items-center gap-2">
+            <AlertTriangle size={14} className="shrink-0" />
+            <span>{shareError}</span>
+          </div>
+        )}
+
         {status === 'loading' && (
           <div className="rounded-xl bg-[#202629] border border-[#394144] p-8 text-center text-sm text-[#94a3b8]">
             {t('smartCube.replay.loading', 'Chargement du replay...')}
@@ -591,7 +559,7 @@ export function SmartCubeReplayPage() {
               </h2>
               <p className="text-xs sm:text-sm text-[#94a3b8]">
                 {status === 'invalid_link'
-                  ? t('smartCube.replay.invalidLinkDesc', 'Ce lien partagé est corrompu ou incomplet.')
+                  ? (decodeError || t('smartCube.replay.invalidLinkDesc', 'Ce lien partagé est corrompu ou incomplet.'))
                   : t('smartCube.replay.notFoundDesc', 'Cette résolution n’existe pas dans l’historique local de ce navigateur.')}
               </p>
             </div>

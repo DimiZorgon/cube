@@ -1,7 +1,7 @@
 // src/components/SmartCube/SolveReplayPlayer.jsx
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
   Play,
@@ -15,7 +15,7 @@ import {
   Clock,
   Globe
 } from '@getpapillon/papicons';
-import { Cubie } from '../Cubie';
+import { AnimatedCube3D } from './AnimatedCube3D';
 import { CubeLighting } from '../CubeLighting';
 import {
   createCaseCubies,
@@ -31,8 +31,9 @@ import {
   getSolvePauses
 } from '../../utils/smartCube/solveMetrics';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { useClipboardCopy } from '../../hooks/useClipboardCopy';
 
-const AXIS_INDEX = { x: 0, y: 1, z: 2 };
 const SPEED_OPTIONS = [0.25, 0.5, 1, 2];
 const DEFAULT_STEP_MS = 350;
 
@@ -172,70 +173,6 @@ function getSegmentBarColor(phase, idx) {
   return 'bg-[#9eb5aa]';
 }
 
-function AnimatedReplayCube({ cubies, activeAnim, onFinishAnim }) {
-  const pivotRefs = useRef({});
-  const currentAngle = useRef(0);
-  const finishedRef = useRef(false);
-
-  useLayoutEffect(() => {
-    currentAngle.current = 0;
-    finishedRef.current = false;
-    Object.values(pivotRefs.current).forEach(grp => {
-      if (grp) grp.rotation.set(0, 0, 0);
-    });
-  }, [cubies, activeAnim]);
-
-  useFrame((_, delta) => {
-    if (!activeAnim || finishedRef.current) return;
-
-    const targetAngle = (Math.PI / 2) * activeAnim.quarterTurns;
-    const durationSec = Math.max(0.04, (activeAnim.durationMs || 180) / 1000);
-    const angularSpeed = targetAngle / durationSec;
-
-    currentAngle.current += angularSpeed * Math.min(delta, 0.1);
-    const clampedAngle = Math.min(currentAngle.current, targetAngle);
-    const rotValue = clampedAngle * -activeAnim.direction;
-
-    for (const c of cubies) {
-      const grp = pivotRefs.current[c.id];
-      if (!grp) continue;
-      const isMoving = activeAnim.value.some(
-        v => Math.abs(c.position[AXIS_INDEX[activeAnim.axis]] - v) < 0.1
-      );
-      if (isMoving) {
-        grp.rotation[activeAnim.axis] = rotValue;
-      } else {
-        grp.rotation.set(0, 0, 0);
-      }
-    }
-
-    if (currentAngle.current >= targetAngle) {
-      finishedRef.current = true;
-      onFinishAnim();
-    }
-  });
-
-  return (
-    <group>
-      {cubies.map(data => (
-        <group
-          key={data.id}
-          ref={el => {
-            pivotRefs.current[data.id] = el;
-          }}
-        >
-          <Cubie
-            position={data.position}
-            initialPosition={data.initialPosition}
-            rotation={data.rotation}
-            faceColors={data.faceColors}
-          />
-        </group>
-      ))}
-    </group>
-  );
-}
-
 export function SolveReplayPlayer({
   solve,
   layout = 'compact',
@@ -250,7 +187,7 @@ export function SolveReplayPlayer({
 }) {
   const { t } = useTranslation();
   const cameraSpeed = useSettingsStore(state => state.cameraSpeed);
-  const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const steps = useMemo(() => parseSolveSteps(solve), [solve]);
   const pauses = useMemo(() => getSolvePauses(solve), [solve]);
   const pauseByMoveIndex = useMemo(() => {
@@ -304,8 +241,9 @@ export function SolveReplayPlayer({
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [timingMode, setTimingMode] = useState(showTimingModeToggle ? 'realtime' : 'uniform');
   const [activeAnim, setActiveAnim] = useState(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, error: copyError, copy: copyReconstruction } = useClipboardCopy(1600);
 
+  // Réinitialise l'état de lecture 3D dès que le solve ou le scramble change
   useEffect(() => {
     setCubies(initialCubies);
     setStepIndex(0);
@@ -527,15 +465,8 @@ export function SolveReplayPlayer({
     return steps.map(s => s.move).join(' ');
   }, [reconstruction.text, segmentsWithMoves, steps]);
 
-  const handleCopyReconstruction = async () => {
-    if (!copyText) return;
-    try {
-      await navigator.clipboard.writeText(copyText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1600);
-    } catch {
-      // ignore clipboard errors
-    }
+  const handleCopyReconstruction = () => {
+    void copyReconstruction(copyText);
   };
 
   if (!solve || steps.length === 0) {
@@ -592,10 +523,10 @@ export function SolveReplayPlayer({
           </div>
         </div>
 
-        <Canvas camera={{ position: size === 5 ? [6.4, 5.8, 6.8] : size === 4 ? [5.3, 4.8, 5.6] : size === 2 ? [3.3, 2.9, 3.6] : [4.2, 3.8, 4.5], fov: 48 }}>
+        <Canvas dpr={[1, 2]} camera={{ position: size === 5 ? [6.4, 5.8, 6.8] : size === 4 ? [5.3, 4.8, 5.6] : size === 2 ? [3.3, 2.9, 3.6] : [4.2, 3.8, 4.5], fov: 48 }}>
           <CubeLighting />
           <group rotation={flipZ2 ? [0, 0, Math.PI] : [0, 0, 0]}>
-            <AnimatedReplayCube
+            <AnimatedCube3D
               cubies={cubies}
               activeAnim={activeAnim}
               onFinishAnim={handleFinishAnim}
@@ -838,6 +769,12 @@ export function SolveReplayPlayer({
           </span>
         </button>
       </div>
+
+      {copyError && (
+        <p role="alert" className="text-[11px] text-rose-300">
+          {copyError}
+        </p>
+      )}
 
       <div
         className={`flex flex-col gap-2.5 ${

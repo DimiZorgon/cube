@@ -2,9 +2,9 @@
 // Comparaison "Ta croix vs Croix optimale" + lecture 3D pas à pas.
 // Orientation : Blanc en haut (face U, convention CubeStateSimulator — aucun flip z2).
 // Aucune annotation textuelle automatique sur les mouvements (conforme au cahier des charges).
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
   Play,
@@ -13,7 +13,7 @@ import {
   ChevronRight,
   ArrowLeftBox
 } from '@getpapillon/papicons';
-import { Cubie } from '../Cubie';
+import { AnimatedCube3D } from './AnimatedCube3D';
 import { CubeLighting } from '../CubeLighting';
 import {
   createCaseCubies,
@@ -24,66 +24,7 @@ import {
 } from '../../utils/algoParser';
 import { useSettingsStore } from '../../store/useSettingsStore';
 
-const AXIS_INDEX = { x: 0, y: 1, z: 2 };
 const SPEED_OPTIONS = [0.5, 1, 2];
-
-function AnimatedCrossCube({ cubies, activeAnim, onFinishAnim }) {
-  const pivotRefs = useRef({});
-  const currentAngle = useRef(0);
-  const finishedRef = useRef(false);
-
-  useLayoutEffect(() => {
-    currentAngle.current = 0;
-    finishedRef.current = false;
-    Object.values(pivotRefs.current).forEach(grp => {
-      if (grp) grp.rotation.set(0, 0, 0);
-    });
-  }, [cubies, activeAnim]);
-
-  useFrame((_, delta) => {
-    if (!activeAnim || finishedRef.current) return;
-    const targetAngle = (Math.PI / 2) * activeAnim.quarterTurns;
-    const durationSec = Math.max(0.06, (activeAnim.durationMs || 260) / 1000);
-    currentAngle.current += (targetAngle / durationSec) * Math.min(delta, 0.1);
-    const clamped = Math.min(currentAngle.current, targetAngle);
-    const rotValue = clamped * -activeAnim.direction;
-
-    for (const c of cubies) {
-      const grp = pivotRefs.current[c.id];
-      if (!grp) continue;
-      const isMoving = activeAnim.value.some(
-        v => Math.abs(c.position[AXIS_INDEX[activeAnim.axis]] - v) < 0.1
-      );
-      if (isMoving) grp.rotation[activeAnim.axis] = rotValue;
-      else grp.rotation.set(0, 0, 0);
-    }
-
-    if (currentAngle.current >= targetAngle) {
-      finishedRef.current = true;
-      onFinishAnim();
-    }
-  });
-
-  return (
-    <group>
-      {cubies.map(data => (
-        <group
-          key={data.id}
-          ref={el => {
-            pivotRefs.current[data.id] = el;
-          }}
-        >
-          <Cubie
-            position={data.position}
-            initialPosition={data.initialPosition}
-            rotation={data.rotation}
-            faceColors={data.faceColors}
-          />
-        </group>
-      ))}
-    </group>
-  );
-}
 
 export function OptimalCrossPlayer({
   scramble = '',
@@ -255,9 +196,9 @@ export function OptimalCrossPlayer({
       {!isLoading && !error && optimalCross && (
         <>
           <div className="relative w-full h-56 sm:h-64 rounded-lg bg-[#1b2023] border border-[#394144] overflow-hidden touch-none">
-            <Canvas camera={{ position: [4.2, 3.8, 4.5], fov: 48 }}>
+            <Canvas dpr={[1, 2]} camera={{ position: [4.2, 3.8, 4.5], fov: 48 }}>
               <CubeLighting />
-              <AnimatedCrossCube
+              <AnimatedCube3D
                 cubies={cubies}
                 activeAnim={activeAnim}
                 onFinishAnim={handleFinishAnim}
