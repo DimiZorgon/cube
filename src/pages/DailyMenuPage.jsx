@@ -1,13 +1,13 @@
 // src/pages/DailyMenuPage.jsx
 // Sous-menu PLAY > DAILY : 3 défis quotidiens déterministes + calendrier/streak local.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { Check, ChevronRight, Clock, Grid, Sparkles } from '@getpapillon/papicons';
 import { BackButton } from '../components/BackButton';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { DailyCalendarPanel } from '../components/Daily/DailyCalendarPanel';
-import { formatLocalDateKey } from '../utils/daily/dailyDate';
+import { useTodayDateKey } from '../hooks/useTodayDateKey';
 import { generateDailyChallengesInWorker } from '../utils/daily/dailyChallengeClient';
 import { isDailyModeCompleted } from '../utils/daily/dailyStreak';
 import { useDailyHistoryStore } from '../store/useDailyHistoryStore';
@@ -33,7 +33,7 @@ export function DailyMenuPage() {
   const { t } = useTranslation();
   useSeo('daily');
 
-  const todayKey = useMemo(() => formatLocalDateKey(), []);
+  const todayKey = useTodayDateKey();
   const historyByDate = useDailyHistoryStore(state => state.historyByDate);
   const isHydrated = useDailyHistoryStore(state => state.isHydrated);
   const hydrate = useDailyHistoryStore(state => state.hydrate);

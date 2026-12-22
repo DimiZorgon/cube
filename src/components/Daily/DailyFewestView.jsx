@@ -22,6 +22,7 @@ import { MoveButton } from '../MoveButton';
 import { useCubeStore } from '../../store/useCubeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useDailyHistoryStore } from '../../store/useDailyHistoryStore';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { getMoveParams } from '../../utils/algoParser';
 import { CubeStateSimulator, SOLVED_FACELETS } from '../../utils/cubeMath';
 import { computeMoveMetrics, rotationToCanonicalMove } from '../../utils/virtualMoveMetrics';
@@ -53,9 +54,7 @@ export function DailyFewestView({
 
   const recordFewestAttempt = useDailyHistoryStore(state => state.recordFewestAttempt);
 
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768
-  );
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const [touchOnly, setTouchOnly] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -74,16 +73,9 @@ export function DailyFewestView({
   const isSolvedRef = useRef(false);
 
   const cameraMapping = useCubeStore(state => state.cameraMapping);
-  const activeRotation = useCubeStore(state => state.activeRotation);
   const cameraSpeed = useSettingsStore(state => state.cameraSpeed);
 
   const liveMetrics = useMemo(() => computeMoveMetrics(moveLog), [moveLog]);
-
-  useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   const setupHiddenScrambledCube = useCallback(() => {
     if (!internalScramble) return;
@@ -148,7 +140,7 @@ export function DailyFewestView({
 
   const applyVirtualAxisRotation = useCallback((axis, sliceArr, direction) => {
     if (!internalScramble || isSolvedRef.current || targetMoves === null) return;
-    if (!isRunning && moveLogRef.current.length === 0 && activeRotation !== null) return;
+    if (!isRunning && moveLogRef.current.length === 0 && useCubeStore.getState().activeRotation !== null) return;
 
     const canonical = rotationToCanonicalMove(axis, sliceArr, direction, 3);
     if (!canonical) return;
@@ -204,7 +196,6 @@ export function DailyFewestView({
     internalScramble,
     targetMoves,
     isRunning,
-    activeRotation,
     recordFewestAttempt,
     dateKey
   ]);

@@ -3,8 +3,7 @@
 // Cube virtuel 3D + Smart-Cube + lecture 3D pas à pas de la croix optimale.
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as THREE from 'three';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import confetti from 'canvas-confetti';
 import {
@@ -18,6 +17,7 @@ import {
   Unlock
 } from '@getpapillon/papicons';
 import { RubiksCube } from '../RubiksCube';
+import { DailySmartCubeScene } from './DailySmartCubeScene';
 import { CubeLighting } from '../CubeLighting';
 import { CameraMapper } from '../CameraMapper';
 import { CustomLockControls } from '../LockCamera';
@@ -28,6 +28,7 @@ import { useCubeStore } from '../../store/useCubeStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useSmartCubeStore } from '../../store/useSmartCubeStore';
 import { useDailyHistoryStore } from '../../store/useDailyHistoryStore';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { loadCachedMac } from '../../utils/smartCube/macAddressUtils';
 import { solveOptimalCrossInWorker } from '../../utils/smartCube/optimalCrossClient';
 import { isCrossSolved } from '../../utils/smartCube/solvePhaseDetector';
@@ -46,61 +47,6 @@ const CROSS_KEYBOARD_MAPPING = Object.freeze({
   b: 'B', B: "B'",
   m: 'M', M: "M'"
 });
-
-function safeNormalizeQuaternion([x, y, z, w]) {
-  if (![x, y, z, w].every(v => typeof v === 'number' && !Number.isNaN(v))) {
-    return [0, 0, 0, 1];
-  }
-  const lenSq = x * x + y * y + z * z + w * w;
-  if (lenSq < 0.000001) return [0, 0, 0, 1];
-  const inv = 1 / Math.sqrt(lenSq);
-  return [x * inv, y * inv, z * inv, w * inv];
-}
-
-function mapGanToThreeQuaternion(raw) {
-  if (!raw || raw.length < 4) return [0, 0, 0, 1];
-  return safeNormalizeQuaternion([raw[0], raw[2], -raw[1], raw[3]]);
-}
-
-function DailyCrossSmartScene({ controlsRef }) {
-  const gyroGroupRef = useRef(null);
-  const isGyroActive = useSmartCubeStore(state => state.isGyroActive);
-  const gyroQuaternion = useSmartCubeStore(state => state.gyroQuaternion);
-  const gyroZeroQuaternion = useSmartCubeStore(state => state.gyroZeroQuaternion);
-
-  useFrame(() => {
-    if (!gyroGroupRef.current) return;
-    if (isGyroActive && gyroQuaternion) {
-      if (controlsRef?.current) controlsRef.current.enabled = false;
-      const liveArr = mapGanToThreeQuaternion(gyroQuaternion);
-      const qLive = new THREE.Quaternion(...liveArr);
-      let qTarget = qLive;
-      if (gyroZeroQuaternion) {
-        const isIdentity = Array.isArray(gyroQuaternion) &&
-          gyroQuaternion[0] === 0 &&
-          gyroQuaternion[1] === 0 &&
-          gyroQuaternion[2] === 0 &&
-          gyroQuaternion[3] === 1;
-        if (isIdentity) {
-          qTarget = new THREE.Quaternion(0, 0, 0, 1);
-        } else {
-          const zeroArr = mapGanToThreeQuaternion(gyroZeroQuaternion);
-          const qZero = new THREE.Quaternion(...zeroArr);
-          qTarget = qZero.clone().invert().multiply(qLive);
-        }
-      }
-      gyroGroupRef.current.quaternion.slerp(qTarget, 0.3);
-    } else if (controlsRef?.current) {
-      controlsRef.current.enabled = true;
-    }
-  });
-
-  return (
-    <group ref={gyroGroupRef}>
-      <RubiksCube enableSwipe={false} controlsRef={controlsRef} adaptiveSpeed={true} />
-    </group>
-  );
-}
 
 function isUWhiteCrossSolved(facelets) {
   return (
@@ -124,9 +70,7 @@ export function DailyCrossView({
   const recordCrossAttempt = useDailyHistoryStore(state => state.recordCrossAttempt);
 
   const [playMode, setPlayMode] = useState('virtual'); // 'virtual' | 'smart_cube'
-  const [isMobile, setIsMobile] = useState(
-    () => typeof window !== 'undefined' && window.innerWidth < 768
-  );
+  const isMobile = useMediaQuery('(max-width: 767px)');
   const [touchOnly, setTouchOnly] = useState(
     () => typeof window !== 'undefined' && window.innerWidth < 768
   );
@@ -147,7 +91,6 @@ export function DailyCrossView({
   const isCrossDoneRef = useRef(false);
 
   const cameraMapping = useCubeStore(state => state.cameraMapping);
-  const activeRotation = useCubeStore(state => state.activeRotation);
   const cameraSpeed = useSettingsStore(state => state.cameraSpeed);
 
   // Smart-Cube subscriptions
@@ -199,12 +142,6 @@ export function DailyCrossView({
     () => computeMoveMetrics((smartMoveHistory || []).map(m => m.move)).htm,
     [smartMoveHistory]
   );
-
-  useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   // Initialise le cube 3D virtuel à l'état mélangé du jour
   const setupVirtualScrambledCube = useCallback(() => {
@@ -282,9 +219,15 @@ export function DailyCrossView({
     };
   }, [isRunning]);
 
-  // Chargement de la croix optimale via optimalCrossClient.js (dès qu'un essai existe ou vient de finir)
+  // Synchronise la croix optimale précalculée ou la calcule en fallback dans le Worker
   const shouldLoadOptimalCross = Boolean(scrambleText && (crossResult || dayRecord?.cross));
   useEffect(() => {
+    if (challenge?.optimalCross && Array.isArray(challenge.optimalCross.moves)) {
+      setOptimalCross(challenge.optimalCross);
+      setOptimalLoading(false);
+      setOptimalError(null);
+      return undefined;
+    }
     if (!shouldLoadOptimalCross) return undefined;
     let cancelled = false;
     setOptimalLoading(true);
@@ -303,11 +246,11 @@ export function DailyCrossView({
     return () => {
       cancelled = true;
     };
-  }, [shouldLoadOptimalCross, scrambleText, t]);
+  }, [challenge?.optimalCross, shouldLoadOptimalCross, scrambleText, t]);
 
   const applyVirtualAxisRotation = useCallback((axis, sliceArr, direction) => {
     if (!scrambleText || isCrossDoneRef.current) return;
-    if (!isRunning && moveLogRef.current.length === 0 && activeRotation !== null) return;
+    if (!isRunning && moveLogRef.current.length === 0 && useCubeStore.getState().activeRotation !== null) return;
 
     const canonical = rotationToCanonicalMove(axis, sliceArr, direction, 3);
     if (!canonical) return;
@@ -360,7 +303,6 @@ export function DailyCrossView({
   }, [
     scrambleText,
     isRunning,
-    activeRotation,
     recordCrossAttempt,
     dateKey,
     optimalCross,
@@ -1002,7 +944,7 @@ export function DailyCrossView({
               camera={{ position: [3.8, 4.2, 5.5], fov: 62 }}
             >
               <CubeLighting />
-              <DailyCrossSmartScene controlsRef={smartControlsRef} />
+              <DailySmartCubeScene controlsRef={smartControlsRef} />
               <TrackballControls ref={smartControlsRef} noPan noZoom rotateSpeed={4} />
             </Canvas>
           </div>

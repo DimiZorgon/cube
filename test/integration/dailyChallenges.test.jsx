@@ -422,8 +422,9 @@ describe('Intégration Défis Daily (Menu, Scramble, Cross, Less Than X Moves)',
 
       await waitFor(() => {
         expect(screen.getByText('Croix blanche résolue !')).toBeInTheDocument();
-        expect(mockSolveOptimalCross).toHaveBeenCalledWith('R F2', 'U');
       });
+      // Réutilise challenge.optimalCross précalculé sans lancer un second worker redondant
+      expect(mockSolveOptimalCross).not.toHaveBeenCalled();
 
       const crossRec = useDailyHistoryStore.getState().historyByDate[todayKey]?.cross;
       expect(crossRec.bestMoveCount).toBe(2);

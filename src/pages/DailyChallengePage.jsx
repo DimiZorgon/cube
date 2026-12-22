@@ -1,6 +1,6 @@
 // src/pages/DailyChallengePage.jsx
 // Écran d'un défi Daily (/play/daily/:mode) : scramble, cross ou fewest.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { BackButton } from '../components/BackButton';
@@ -9,7 +9,7 @@ import { NotFoundPage } from './NotFoundPage';
 import { DailyScrambleView } from '../components/Daily/DailyScrambleView';
 import { DailyCrossView } from '../components/Daily/DailyCrossView';
 import { DailyFewestView } from '../components/Daily/DailyFewestView';
-import { formatLocalDateKey } from '../utils/daily/dailyDate';
+import { useTodayDateKey } from '../hooks/useTodayDateKey';
 import { generateDailyModeInWorker } from '../utils/daily/dailyChallengeClient';
 import { useDailyHistoryStore } from '../store/useDailyHistoryStore';
 import { DAILY_MODES, paths } from '../routes/routeConfig';
@@ -22,7 +22,7 @@ export function DailyChallengePage() {
   const isValid = Boolean(mode && DAILY_MODES.includes(mode));
   useSeo(isValid ? `daily.${mode}` : 'notFound');
 
-  const todayKey = useMemo(() => formatLocalDateKey(), []);
+  const todayKey = useTodayDateKey();
   const historyByDate = useDailyHistoryStore(state => state.historyByDate);
   const isHydrated = useDailyHistoryStore(state => state.isHydrated);
   const hydrate = useDailyHistoryStore(state => state.hydrate);

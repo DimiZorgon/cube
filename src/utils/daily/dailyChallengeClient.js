@@ -1,5 +1,5 @@
 // src/utils/daily/dailyChallengeClient.js
-// Client Web Worker singleton avec cache par dateKey et fallback direct Node/tests.
+// Client Web Worker singleton avec cache borné par dateKey et fallback direct Node/tests.
 
 import {
   generateDailyChallenges,
@@ -8,11 +8,41 @@ import {
   generateDailyFewest
 } from './dailyGenerator.js';
 
+const MAX_CACHE_ENTRIES = 31;
+
 let workerInstance = null;
 let requestCounter = 0;
 const pending = new Map();
 const allCache = new Map();
 const modeCache = new Map();
+
+function setBoundedCache(map, key, value) {
+  if (map.has(key)) {
+    map.delete(key);
+  } else if (map.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = map.keys().next().value;
+    if (oldestKey !== undefined) map.delete(oldestKey);
+  }
+  map.set(key, value);
+}
+
+function resetWorker(reason) {
+  if (workerInstance) {
+    try {
+      workerInstance.terminate();
+    } catch {
+      // Ignore termination errors
+    }
+    workerInstance = null;
+  }
+  if (pending.size > 0) {
+    const err = reason || new Error('Daily challenge worker error');
+    for (const [, entry] of pending) {
+      entry.reject(err);
+    }
+    pending.clear();
+  }
+}
 
 function getWorker() {
   if (typeof Worker === 'undefined') return null;
@@ -30,11 +60,10 @@ function getWorker() {
       else entry.resolve(result);
     };
     workerInstance.onerror = (err) => {
-      for (const [, entry] of pending) {
-        entry.reject(new Error(err?.message || 'Daily challenge worker error'));
-      }
-      pending.clear();
-      workerInstance = null;
+      resetWorker(new Error(err?.message || 'Daily challenge worker error'));
+    };
+    workerInstance.onmessageerror = () => {
+      resetWorker(new Error('Daily challenge worker message deserialization error'));
     };
   }
   return workerInstance;
@@ -73,7 +102,7 @@ export function generateDailyChallengesInWorker(dateKey) {
     throw err;
   });
 
-  allCache.set(dateKey, promise);
+  setBoundedCache(allCache, dateKey, promise);
   return promise;
 }
 
@@ -99,7 +128,7 @@ export function generateDailyModeInWorker(dateKey, mode) {
     throw err;
   });
 
-  modeCache.set(cacheKey, promise);
+  setBoundedCache(modeCache, cacheKey, promise);
   return promise;
 }
 
