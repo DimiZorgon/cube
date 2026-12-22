@@ -1,7 +1,7 @@
 // src/utils/smartCube/optimalCrossClient.js
-// Client Web Worker singleton pour le solveur de croix optimale, avec fallback Node/tests.
+// Client Web Worker singleton pour le solveur de croix optimale (CN 6 faces & X-Cross), avec fallback Node/tests.
 
-import { solveOptimalCross } from './optimalCrossSolver.js';
+import { solveOptimalCross, VALID_CROSS_FACES } from './optimalCrossSolver.js';
 
 const MAX_SCRAMBLE_LENGTH = 512;
 const WORKER_TIMEOUT_MS = 15000;
@@ -55,15 +55,20 @@ function getWorker() {
   return workerInstance;
 }
 
-export function solveOptimalCrossInWorker(scramble, face = 'U') {
+export function solveOptimalCrossInWorker(scramble, face = 'U', options = {}) {
   if (typeof scramble !== 'string' || scramble.length > MAX_SCRAMBLE_LENGTH) {
     return Promise.reject(new Error('Mélange invalide ou trop long pour la croix optimale.'));
   }
-  const safeFace = face === 'D' ? 'D' : 'U';
+  const safeFace = face === 'all' || VALID_CROSS_FACES.includes(face) ? face : 'U';
+  const safeMode = options?.mode === 'xcross' ? 'xcross' : 'cross';
+  const safeOptions = { mode: safeMode };
+  if (Number.isInteger(options?.maxDepth) && options.maxDepth >= 0) {
+    safeOptions.maxDepth = options.maxDepth;
+  }
 
   const worker = getWorker();
   if (!worker) {
-    return Promise.resolve().then(() => solveOptimalCross(scramble, safeFace));
+    return Promise.resolve().then(() => solveOptimalCross(scramble, safeFace, safeOptions));
   }
 
   return new Promise((resolve, reject) => {
@@ -75,6 +80,6 @@ export function solveOptimalCrossInWorker(scramble, face = 'U') {
     }, WORKER_TIMEOUT_MS);
 
     pending.set(id, { resolve, reject, timer });
-    worker.postMessage({ id, scramble, face: safeFace });
+    worker.postMessage({ id, scramble, face: safeFace, ...safeOptions });
   });
 }

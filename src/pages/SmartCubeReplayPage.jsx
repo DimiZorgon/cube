@@ -1,5 +1,5 @@
 // src/pages/SmartCubeReplayPage.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
@@ -54,6 +54,9 @@ export function SmartCubeReplayPage() {
   const [optimalCross, setOptimalCross] = useState(null);
   const [optimalCrossLoading, setOptimalCrossLoading] = useState(false);
   const [optimalCrossError, setOptimalCrossError] = useState(null);
+  const [crossFaceSelection, setCrossFaceSelection] = useState('U');
+  const [crossMode, setCrossMode] = useState('cross');
+  const optimalCrossCacheRef = useRef(new Map());
 
   // Charge le solve depuis le lien partagé (?d=...) ou l'historique local (sans double lecture IDB)
   useEffect(() => {
@@ -136,7 +139,9 @@ export function SmartCubeReplayPage() {
   const lookahead = useMemo(() => (solve ? computeLookaheadSummary(solve) : null), [solve]);
   const cfopMethod = useMemo(() => findMethodByKey('cfop3x3'), []);
 
-  // Calcul asynchrone de la croix blanche optimale en Web Worker + mise en cache locale
+  const solveKey = solve?.id || (solve?.solveNumber ? `num-${solve.solveNumber}` : '') || solve?.scramble || '';
+
+  // Calcul asynchrone de la croix optimale (CN 6 faces & X-Cross) en Web Worker + cache par (solveKey:mode:face)
   useEffect(() => {
     if (!solve?.scramble) {
       setOptimalCross(null);
@@ -145,8 +150,29 @@ export function SmartCubeReplayPage() {
       return undefined;
     }
 
-    if (solve.analysis?.optimalCross && Array.isArray(solve.analysis.optimalCross.moves)) {
-      setOptimalCross(solve.analysis.optimalCross);
+    const cacheKey = `${solveKey}:${crossMode}:${crossFaceSelection}`;
+    const cached = optimalCrossCacheRef.current.get(cacheKey);
+    if (cached) {
+      setOptimalCross(cached);
+      setOptimalCrossLoading(false);
+      setOptimalCrossError(null);
+      return undefined;
+    }
+
+    const persisted = solve.analysis?.optimalCross;
+    const persistedMode = persisted?.mode === 'xcross' ? 'xcross' : 'cross';
+    const persistedFace = persisted?.face || 'U';
+    const matchesPersisted = Boolean(
+      persisted &&
+      Array.isArray(persisted.moves) &&
+      persistedMode === crossMode &&
+      persistedFace === crossFaceSelection &&
+      (persistedMode !== 'xcross' || typeof persisted.found === 'boolean')
+    );
+
+    if (matchesPersisted) {
+      optimalCrossCacheRef.current.set(cacheKey, persisted);
+      setOptimalCross(persisted);
       setOptimalCrossLoading(false);
       setOptimalCrossError(null);
       return undefined;
@@ -157,12 +183,22 @@ export function SmartCubeReplayPage() {
     setOptimalCrossLoading(true);
     setOptimalCrossError(null);
 
-    solveOptimalCrossInWorker(solve.scramble, 'U')
+    solveOptimalCrossInWorker(solve.scramble, crossFaceSelection, {
+      mode: crossMode,
+      maxDepth: 9
+    })
       .then((result) => {
         if (cancelled) return;
+        optimalCrossCacheRef.current.set(cacheKey, result);
         setOptimalCross(result);
         setOptimalCrossLoading(false);
-        if (source === 'local' && solve.id) {
+        if (
+          source === 'local' &&
+          solve.id &&
+          !solve.analysis?.optimalCross &&
+          crossMode === 'cross' &&
+          crossFaceSelection === 'U'
+        ) {
           attachOptimalCrossToSolve(solve.id, result);
         }
       })
@@ -175,7 +211,17 @@ export function SmartCubeReplayPage() {
     return () => {
       cancelled = true;
     };
-  }, [attachOptimalCrossToSolve, solve?.id, solve?.scramble, solve?.analysis?.optimalCross, source, t]);
+  }, [
+    attachOptimalCrossToSolve,
+    crossFaceSelection,
+    crossMode,
+    solve?.id,
+    solve?.scramble,
+    solve?.analysis?.optimalCross,
+    solveKey,
+    source,
+    t
+  ]);
 
   const formattedDate = useMemo(() => {
     const ts = getSolveTimestamp(solve);
@@ -438,7 +484,7 @@ export function SmartCubeReplayPage() {
         </div>
       )}
 
-      {/* Optimal White Cross 3D Comparison */}
+      {/* Optimal Cross / Color-Neutral / X-Cross 3D Comparison */}
       {analysis.solve.scramble && (
         <OptimalCrossPlayer
           scramble={analysis.solve.scramble}
@@ -446,6 +492,11 @@ export function SmartCubeReplayPage() {
           optimalCross={optimalCross}
           isLoading={optimalCrossLoading}
           error={optimalCrossError}
+          enableColorNeutral={true}
+          selectedFace={crossFaceSelection}
+          onSelectFace={setCrossFaceSelection}
+          crossMode={crossMode}
+          onSelectMode={setCrossMode}
         />
       )}
 

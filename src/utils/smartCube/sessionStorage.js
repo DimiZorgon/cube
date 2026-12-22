@@ -209,6 +209,18 @@ export function sanitizeSolveEntry(solve) {
   return solve;
 }
 
+const VALID_OPTIMAL_CROSS_FACES = new Set(['U', 'D', 'F', 'B', 'R', 'L']);
+
+function normalizeOptimalCrossMoves(rawMoves) {
+  if (Array.isArray(rawMoves)) {
+    return rawMoves.map(m => String(m).trim()).filter(Boolean);
+  }
+  if (typeof rawMoves === 'string') {
+    return rawMoves.trim().split(/\s+/).filter(Boolean);
+  }
+  return [];
+}
+
 /** Normalizes optional Phase 2 solve analysis metadata. Returns null when empty/absent. */
 export function normalizeSolveAnalysis(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -252,15 +264,70 @@ export function normalizeSolveAnalysis(raw) {
 
   if (raw.optimalCross && typeof raw.optimalCross === 'object') {
     const src = raw.optimalCross;
-    const moves = Array.isArray(src.moves)
-      ? src.moves.map(m => String(m).trim()).filter(Boolean)
-      : (typeof src.moves === 'string' ? src.moves.trim().split(/\s+/).filter(Boolean) : []);
-    const face = src.face === 'D' ? 'D' : 'U';
-    out.optimalCross = {
+    const moves = normalizeOptimalCrossMoves(src.moves);
+    const mode = src.mode === 'xcross' ? 'xcross' : (src.mode === 'cross' ? 'cross' : undefined);
+    const found = typeof src.found === 'boolean' ? src.found : undefined;
+    const face = VALID_OPTIMAL_CROSS_FACES.has(src.face)
+      ? src.face
+      : (mode === 'xcross' && found === false && src.face === null ? null : 'U');
+    const moveCount = src.moveCount === null && mode === 'xcross' && found === false
+      ? null
+      : Math.max(0, Math.round(Number(src.moveCount ?? moves.length) || 0));
+
+    const optimalCross = {
       moves,
-      moveCount: Math.max(0, Math.round(Number(src.moveCount ?? moves.length) || 0)),
+      moveCount,
       face
     };
+
+    if (mode !== undefined) optimalCross.mode = mode;
+    if (found !== undefined) optimalCross.found = found;
+    if ('slot' in src) {
+      optimalCross.slot = typeof src.slot === 'string' && src.slot.trim() ? src.slot.trim() : null;
+    }
+    if (typeof src.maxDepth === 'number' && Number.isFinite(src.maxDepth) && src.maxDepth >= 0) {
+      optimalCross.maxDepth = Math.round(src.maxDepth);
+    }
+    if (src.byFace && typeof src.byFace === 'object' && !Array.isArray(src.byFace)) {
+      const byFace = {};
+      for (const [fKey, fVal] of Object.entries(src.byFace)) {
+        if (!VALID_OPTIMAL_CROSS_FACES.has(fKey) || !fVal || typeof fVal !== 'object') continue;
+        const fMoves = normalizeOptimalCrossMoves(fVal.moves);
+        const fEntry = {
+          face: fKey,
+          moves: fMoves,
+          moveCount: fVal.moveCount === null && fVal.found === false
+            ? null
+            : Math.max(0, Math.round(Number(fVal.moveCount ?? fMoves.length) || 0))
+        };
+        if (typeof fVal.found === 'boolean') fEntry.found = fVal.found;
+        if ('slot' in fVal) {
+          fEntry.slot = typeof fVal.slot === 'string' && fVal.slot.trim() ? fVal.slot.trim() : null;
+        }
+        byFace[fKey] = fEntry;
+      }
+      if (Object.keys(byFace).length > 0) optimalCross.byFace = byFace;
+    }
+    if (src.bySlot && typeof src.bySlot === 'object' && !Array.isArray(src.bySlot)) {
+      const bySlot = {};
+      for (const [sKey, sVal] of Object.entries(src.bySlot)) {
+        const cleanSlot = String(sKey).trim();
+        if (!cleanSlot || !sVal || typeof sVal !== 'object') continue;
+        const sMoves = normalizeOptimalCrossMoves(sVal.moves);
+        const sEntry = {
+          slot: typeof sVal.slot === 'string' && sVal.slot.trim() ? sVal.slot.trim() : cleanSlot,
+          moves: sMoves,
+          moveCount: sVal.moveCount === null && sVal.found === false
+            ? null
+            : Math.max(0, Math.round(Number(sVal.moveCount ?? sMoves.length) || 0))
+        };
+        if (typeof sVal.found === 'boolean') sEntry.found = sVal.found;
+        bySlot[cleanSlot] = sEntry;
+      }
+      if (Object.keys(bySlot).length > 0) optimalCross.bySlot = bySlot;
+    }
+
+    out.optimalCross = optimalCross;
   }
 
   if (raw.detectedCases && typeof raw.detectedCases === 'object') {
