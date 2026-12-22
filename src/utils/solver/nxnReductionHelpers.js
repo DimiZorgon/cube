@@ -90,24 +90,17 @@ function isFaceOrbitSolved(stickers, size, faceChar, coords, targetColor) {
  *   - Opposé (U <- D): target = U (1 slot), source = D (2 slots)
  * Ordre : D -> U -> F -> R -> B (L automatiquement résolu).
  */
-export function solveCenterOrbit({
-  stickers,
-  size,
-  targetColors,
-  coords,
-  adjAlg,
-  adjTargetSlot,
-  adjSourceSlot,
-  oppAlg,
-  oppTargetSlot,
-  oppSourceSlot
-}) {
+const CENTER_COMM_CACHE = new Map();
+
+function getCenterCommMap(size, coords, adjAlg, oppAlg) {
+  const cacheKey = `${size}:${adjAlg}:${oppAlg}`;
+  const cached = CENTER_COMM_CACHE.get(cacheKey);
+  if (cached) return cached;
+
   const adjMovesBase = parseMoveList(adjAlg);
   const oppMovesBase = parseMoveList(oppAlg);
-
-  // Pré-calculer pour chaque paire ordonnée (targetFace, sourceFace) le commutateur conjugué
-  // et les coordonnées exactes (row, col) dans le repère physique.
   const commByPair = new Map();
+
   for (const targetFace of FACES) {
     for (const sourceFace of FACES) {
       if (targetFace === sourceFace) continue;
@@ -117,13 +110,7 @@ export function solveCenterOrbit({
         : findRotMapSending('F', targetFace, 'U', sourceFace);
       if (!map) continue;
       const moves = mapMovesByRotMap(isOpp ? oppMovesBase : adjMovesBase, map);
-      const tSlot = isOpp ? oppTargetSlot : adjTargetSlot;
-      const sSlot = isOpp ? oppSourceSlot : adjSourceSlot;
-      const vT = isOpp ? 'U' : 'F';
-      const vS = isOpp ? 'D' : 'U';
 
-      // Trouver quelles coordonnées physiques sont réellement touchées sur targetFace et sourceFace
-      // en exécutant une fois le commutateur sur des indices uniques !
       const probe = Array.from({ length: 6 * size * size }, (_, i) => i);
       const after = applyMovesToStickers(probe, size, moves);
       const tFi = FACE_TO_INDEX[targetFace];
@@ -141,7 +128,6 @@ export function solveCenterOrbit({
       if (physTargetIdx !== -1) {
         physSourceIdx = after[physTargetIdx];
       }
-      // Sécurité : si après l'application, source n'est pas sur sFi
       const sStart = sFi * size * size;
       const sEnd = sStart + size * size;
       if (physTargetIdx !== -1 && (physSourceIdx < sStart || physSourceIdx >= sEnd)) {
@@ -149,10 +135,24 @@ export function solveCenterOrbit({
       }
 
       if (physTargetIdx !== -1 && physSourceIdx !== -1) {
-        commByPair.set(`${targetFace}:${sourceFace}`, { moves, physTargetIdx, physSourceIdx, vT, vS, tSlot, sSlot });
+        commByPair.set(`${targetFace}:${sourceFace}`, { moves, physTargetIdx, physSourceIdx });
       }
     }
   }
+
+  CENTER_COMM_CACHE.set(cacheKey, commByPair);
+  return commByPair;
+}
+
+export function solveCenterOrbit({
+  stickers,
+  size,
+  targetColors,
+  coords,
+  adjAlg,
+  oppAlg
+}) {
+  const commByPair = getCenterCommMap(size, coords, adjAlg, oppAlg);
 
   let cur = stickers.slice();
   const outMoves = [];
@@ -366,9 +366,12 @@ function getOuterFwdPerms(size) {
   return fwd;
 }
 
-// Trouve une séquence de coups externes qui amène `pA -> goalA` et `pB -> goalB` (paire ordonnée).
-function findDualOuterSetup(size, pA, pB, goalSet) {
-  // Pour rapidité, on utilise une recherche bidirectionnelle ou un simple BFS avec encodage d'aile (0..23).
+const WING_GRAPH_CACHE = new Map();
+
+function getWingTransitionGraph(size) {
+  const cached = WING_GRAPH_CACHE.get(size);
+  if (cached) return cached;
+
   const edges = getEdgeWingSlots(size);
   const pairToId = new Map();
   const idToPair = [];
@@ -393,6 +396,15 @@ function findDualOuterSetup(size, pA, pB, goalSet) {
     }
     return row;
   });
+
+  const graph = { pairToId, n, moveTrans };
+  WING_GRAPH_CACHE.set(size, graph);
+  return graph;
+}
+
+// Trouve une séquence de coups externes qui amène `pA -> goalA` et `pB -> goalB` (paire ordonnée).
+function findDualOuterSetup(size, pA, pB, goalSet) {
+  const { pairToId, n, moveTrans } = getWingTransitionGraph(size);
 
   const startA = pairToId.get(`${pA[0]}:${pA[1]}`);
   const startB = pairToId.get(`${pB[0]}:${pB[1]}`);
@@ -443,11 +455,30 @@ function findDualOuterSetup(size, pA, pB, goalSet) {
   return null;
 }
 
+function findParentEdge(size, wing) {
+  const edges = getEdgeWingSlots(size);
+  return edges.find((e) =>
+    (e.w0[0] === wing[0] && e.w0[1] === wing[1]) ||
+    (e.w1[0] === wing[0] && e.w1[1] === wing[1]) ||
+    (e.w0[0] === wing[1] && e.w0[1] === wing[0]) ||
+    (e.w1[0] === wing[1] && e.w1[1] === wing[0])
+  );
+}
+
 /**
  * Échange exactement 2 positions d'ailes arbitraires (a=[a0,a1], b=[b0,b1]) sur 4x4 ou 5x5
  * en préservant toutes les couleurs de centres, tous les coins, tous les midges et les 22 autres ailes !
  */
-export function swapTwoWingsClean(stickers, size, wingA, wingB) {
+export function swapTwoWingsClean(stickers, size, wingA, wingB, allowFlipFallback = true) {
+  if (!Array.isArray(wingA) || !Array.isArray(wingB) || wingA.length < 2 || wingB.length < 2) {
+    throw new Error(`Ailes invalides (${size}x${size}).`);
+  }
+  const edgeA = findParentEdge(size, wingA);
+  const edgeB = findParentEdge(size, wingB);
+  if (!edgeA || !edgeB || edgeA.id === edgeB.id) {
+    throw new Error(`Impossible d'échanger deux ailes sur la même arête (${size}x${size}).`);
+  }
+
   const m = size - 1;
   // UF w0 = [U(m,1), F(0,1)], UB w1 = [U(0,1), B(0,m-1)]
   const ufL = [stickerIndex(size, 0, m, 1), stickerIndex(size, 2, 0, 1)];
@@ -472,26 +503,21 @@ export function swapTwoWingsClean(stickers, size, wingA, wingB) {
   }
 
   // Fallback si orientation inverse impaire : appliquer d'abord un flip pur sur une seule des 2 ailes (UF)
-  const flipSetup = findOuterSetupForWing(size, wingA, new Set([`${ufL[0]}:${ufL[1]}`, `${ufL[1]}:${ufL[0]}`]));
-  if (flipSetup !== null) {
-    const flipSeq = [...flipSetup, ...BASE_WING_FLIP_MOVES, ...invertMoves(flipSetup)];
-    const flipped = applyMovesToStickers(stickers, size, flipSeq);
-    // Après le flip, wingA est maintenant sur l'autre emplacement de la même arête
-    const edges = getEdgeWingSlots(size);
-    const parentEdge = edges.find((e) =>
-      (e.w0[0] === wingA[0] && e.w0[1] === wingA[1]) ||
-      (e.w1[0] === wingA[0] && e.w1[1] === wingA[1]) ||
-      (e.w0[0] === wingA[1] && e.w0[1] === wingA[0]) ||
-      (e.w1[0] === wingA[1] && e.w1[1] === wingA[0])
-    );
-    const newWingA = (parentEdge.w0[0] === wingA[0] || parentEdge.w0[1] === wingA[0])
-      ? parentEdge.w1
-      : parentEdge.w0;
-    const sub = swapTwoWingsClean(flipped, size, newWingA, wingB);
-    return {
-      state: sub.state,
-      moves: [...flipSeq, ...sub.moves]
-    };
+  if (allowFlipFallback) {
+    const flipSetup = findOuterSetupForWing(size, wingA, new Set([`${ufL[0]}:${ufL[1]}`, `${ufL[1]}:${ufL[0]}`]));
+    if (flipSetup !== null) {
+      const flipSeq = [...flipSetup, ...BASE_WING_FLIP_MOVES, ...invertMoves(flipSetup)];
+      const flipped = applyMovesToStickers(stickers, size, flipSeq);
+      // Après le flip, wingA est maintenant sur l'autre emplacement de la même arête
+      const newWingA = (edgeA.w0[0] === wingA[0] || edgeA.w0[1] === wingA[0])
+        ? edgeA.w1
+        : edgeA.w0;
+      const sub = swapTwoWingsClean(flipped, size, newWingA, wingB, false);
+      return {
+        state: sub.state,
+        moves: [...flipSeq, ...sub.moves]
+      };
+    }
   }
 
   throw new Error(`Impossible d'échanger les deux ailes (${size}x${size}).`);

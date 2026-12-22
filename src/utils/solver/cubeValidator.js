@@ -355,7 +355,29 @@ export function extract2x2Data(stickers24) {
   return null;
 }
 
+function validateWings(workingStickers, size) {
+  const wingPairs = getWingPairIndices(size);
+  const canonicalSet = getCanonicalWingKeySet(size);
+  const seenWings = new Set();
+  for (const [a, b] of wingPairs) {
+    const k = `${workingStickers[a]}${workingStickers[b]}`;
+    if (!canonicalSet.has(k) || seenWings.has(k)) {
+      return false;
+    }
+    seenWings.add(k);
+  }
+  return true;
+}
+
 export function validateCubeStickers(size, stickers) {
+  if (!Number.isInteger(size) || size < 2 || size > 5) {
+    return {
+      valid: false,
+      errors: [{ code: 'UNSUPPORTED_SIZE', params: { size } }],
+      details: { missingCount: 0, counts: {} }
+    };
+  }
+
   const errors = [];
   const expectedPerColor = size * size;
   const total = 6 * expectedPerColor;
@@ -454,19 +476,7 @@ export function validateCubeStickers(size, stickers) {
     if (!checkCentersOrbitCount(workingStickers, 4, [[1, 1], [1, 2], [2, 1], [2, 2]])) {
       errors.push({ code: 'INVALID_CENTERS', params: {} });
     }
-    const wingPairs = getWingPairIndices(4);
-    const canonicalSet = getCanonicalWingKeySet(4);
-    const seenWings = new Set();
-    let wingValid = true;
-    for (const [a, b] of wingPairs) {
-      const k = `${workingStickers[a]}${workingStickers[b]}`;
-      if (!canonicalSet.has(k) || seenWings.has(k)) {
-        wingValid = false;
-        break;
-      }
-      seenWings.add(k);
-    }
-    if (!wingValid) {
+    if (!validateWings(workingStickers, 4)) {
       errors.push({ code: 'INVALID_WINGS', params: {} });
     }
   }
@@ -492,19 +502,7 @@ export function validateCubeStickers(size, stickers) {
       }
     }
 
-    const wingPairs = getWingPairIndices(5);
-    const canonicalSet = getCanonicalWingKeySet(5);
-    const seenWings = new Set();
-    let wingValid = true;
-    for (const [a, b] of wingPairs) {
-      const k = `${workingStickers[a]}${workingStickers[b]}`;
-      if (!canonicalSet.has(k) || seenWings.has(k)) {
-        wingValid = false;
-        break;
-      }
-      seenWings.add(k);
-    }
-    if (!wingValid) {
+    if (!validateWings(workingStickers, 5)) {
       errors.push({ code: 'INVALID_WINGS', params: {} });
     }
   }

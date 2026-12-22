@@ -7,6 +7,17 @@ import {
   generateRandomScrambleForSize
 } from '../../../src/utils/solver/cubeStateNxN.js';
 import { validateCubeStickers } from '../../../src/utils/solver/cubeValidator.js';
+import { swapTwoWingsClean, getEdgeWingSlots } from '../../../src/utils/solver/nxnReductionHelpers.js';
+
+function createSeededRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 function swapStickers(stickers, i, j) {
   const next = stickers.slice();
@@ -18,15 +29,27 @@ function swapStickers(stickers, i, j) {
 
 describe('cubeValidator', () => {
   it('valide les états résolus et mélangés pour 2x2, 3x3, 4x4 et 5x5', () => {
+    const rng = createSeededRng(424242);
     for (const size of [2, 3, 4, 5]) {
       expect(validateCubeStickers(size, createSolvedStickers(size)).valid).toBe(true);
       const scrambled = applyMovesToStickers(
         createSolvedStickers(size),
         size,
-        generateRandomScrambleForSize(size)
+        generateRandomScrambleForSize(size, rng)
       );
       expect(validateCubeStickers(size, scrambled).valid).toBe(true);
     }
+  });
+
+  it('rejette les tailles non prises en charge et empêche swapTwoWingsClean sur même arête', () => {
+    for (const badSize of [0, 1, 6, 7]) {
+      const res = validateCubeStickers(badSize, ['U', 'R', 'F', 'D', 'L', 'B']);
+      expect(res.valid).toBe(false);
+      expect(res.errors[0].code).toBe('UNSUPPORTED_SIZE');
+    }
+
+    const edges4 = getEdgeWingSlots(4);
+    expect(() => swapTwoWingsClean(createSolvedStickers(4), 4, edges4[0].w0, edges4[0].w1)).toThrow(/même arête/i);
   });
 
   it('détecte les saisies incomplètes et les comptages de couleurs invalides', () => {

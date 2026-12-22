@@ -115,4 +115,15 @@ describe('solveurs multi-tailles (8 combinaisons taille × mode)', () => {
     const epRes = await solveCubeAsync({ size: 5, mode: 'pedagogical', stickers: edgeParity });
     expect(isNxNSolved(applyMovesToStickers(edgeParity, 5, epRes.allMoves), 5)).toBe(true);
   });
+
+  it('gère les cubes déjà résolus (0 coup) et rejette les états invalides', async () => {
+    for (const size of [2, 3, 4, 5]) {
+      const res = await solveCubeAsync({ size, mode: 'pedagogical', stickers: createSolvedStickers(size) });
+      expect(res.totalMoves).toBe(0);
+    }
+
+    const bad = createSolvedStickers(3);
+    bad[0] = 'R';
+    await expect(solveCubeAsync({ size: 3, mode: 'short', stickers: bad })).rejects.toThrow(/invalide/i);
+  });
 });

@@ -12,6 +12,7 @@ import { solve2x2Short, solve3x3Short } from './cubingBridge.js';
 let workerInstance = null;
 let nextRequestId = 1;
 const pending = new Map();
+const pendingExternalCancels = new Set();
 
 const WORKER_TIMEOUT_MS = 25000;
 
@@ -37,7 +38,49 @@ function resetAndTerminateWorker(reason = null) {
 export function cancelPendingSolverRequests() {
   const err = new Error('Solver request cancelled.');
   err.cancelled = true;
+  if (pendingExternalCancels.size > 0) {
+    for (const cancelFn of pendingExternalCancels) {
+      cancelFn(err);
+    }
+    pendingExternalCancels.clear();
+  }
+  // Ne pas détruire le worker s'il est inactif afin de préserver les caches chauds (BFS, OLL/PLL)
+  if (pending.size === 0) return;
   resetAndTerminateWorker(err);
+}
+
+function runWithTimeoutAndCancel(promiseFactory, timeoutMs = WORKER_TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const cancel = (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      pendingExternalCancels.delete(cancel);
+      reject(err);
+    };
+    const timer = setTimeout(() => {
+      cancel(new Error('Délai dépassé lors du calcul de la solution.'));
+    }, timeoutMs);
+    pendingExternalCancels.add(cancel);
+
+    Promise.resolve()
+      .then(promiseFactory)
+      .then((res) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        pendingExternalCancels.delete(cancel);
+        resolve(res);
+      })
+      .catch((err) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        pendingExternalCancels.delete(cancel);
+        reject(err);
+      });
+  });
 }
 
 function getSolverWorker() {
@@ -59,6 +102,9 @@ function getSolverWorker() {
     });
     workerInstance.addEventListener('error', (err) => {
       resetAndTerminateWorker(new Error(err?.message || 'Erreur Web Worker solveur.'));
+    });
+    workerInstance.addEventListener('messageerror', () => {
+      resetAndTerminateWorker(new Error('Erreur de désérialisation Web Worker solveur.'));
     });
   } catch {
     workerInstance = null;
@@ -101,11 +147,11 @@ export async function solveCubeAsync({ size, mode = 'short', stickers }) {
   let allMoves = [];
 
   if (size === 2 && mode === 'short') {
-    const res = await solve2x2Short(stickers);
+    const res = await runWithTimeoutAndCancel(() => solve2x2Short(stickers));
     stages = res.stages;
     allMoves = res.allMoves;
   } else if (size === 3 && mode === 'short') {
-    const res = await solve3x3Short(stickers);
+    const res = await runWithTimeoutAndCancel(() => solve3x3Short(stickers));
     stages = res.stages;
     allMoves = res.allMoves;
   } else if ((size === 4 || size === 5) && mode === 'short') {
@@ -118,7 +164,7 @@ export async function solveCubeAsync({ size, mode = 'short', stickers }) {
 
     let kocRes = { stages: [], allMoves: [] };
     if (red.reduced3x3Facelets) {
-      kocRes = await solve3x3Short(red.reduced3x3Facelets);
+      kocRes = await runWithTimeoutAndCancel(() => solve3x3Short(red.reduced3x3Facelets));
     }
 
     stages = [

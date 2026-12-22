@@ -103,7 +103,16 @@ const getFaceTransform = (index, offset) => {
     };
 };
 
-export function Cubie({ position, initialPosition, rotation, faceColors, forceHollow }) {
+function shallowArrEqual(a, b) {
+    if (a === b) return true;
+    if (!a || !b || a.length !== b.length) return false;
+    for (let i = 0; i < a.length; i++) {
+        if (a[i] !== b[i]) return false;
+    }
+    return true;
+}
+
+function CubieInner({ position, initialPosition, rotation, faceColors, forceHollow }) {
     const customColors = useSettingsStore(state => state.colors);
     const storeStyle = useSettingsStore(state => state.cubeStyle);
     const style = forceHollow !== undefined ? (forceHollow ? 'hollow' : 'stickerless') : storeStyle;
@@ -185,3 +194,11 @@ export function Cubie({ position, initialPosition, rotation, faceColors, forceHo
         />
     );
 }
+
+export const Cubie = React.memo(CubieInner, (prev, next) => (
+    prev.forceHollow === next.forceHollow &&
+    shallowArrEqual(prev.position, next.position) &&
+    shallowArrEqual(prev.initialPosition, next.initialPosition) &&
+    shallowArrEqual(prev.rotation, next.rotation) &&
+    shallowArrEqual(prev.faceColors, next.faceColors)
+));

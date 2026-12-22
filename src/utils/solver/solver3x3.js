@@ -38,7 +38,7 @@ const SLOT_MACROS = Object.freeze({
   ],
   BL: [
     "L U L'", "L U' L'", "L U2 L'",
-    "B' U' B", "B' U B", "B' U2 B'",
+    "B' U' B", "B' U B", "B' U2 B",
     "L' B L B'", "B L' B' L"
   ]
 });
@@ -170,38 +170,6 @@ function solveSingleF2LPairBfs(canonArr, slot, solvedSlots) {
       if (!visited.has(key)) {
         visited.add(key);
         queue.push({ state: nextState, moves: nextMoves, key });
-      }
-    }
-  }
-
-  // Fallback rare : extraire le coin/arête du slot cible avec une macro d'un slot non résolu
-  // puis relancer une recherche un peu plus large
-  const largerVisited = new Set([startKey]);
-  const largerQueue = [{ state: canonArr, moves: [] }];
-  const HARD_MAX = 4000;
-  for (let head = 0; head < largerQueue.length && head < HARD_MAX; head++) {
-    const node = largerQueue[head];
-    for (const macro of triggerPool) {
-      const nextState = applyMovesToStickers(node.state, 3, macro);
-      if (!isCrossDSolved(nextState)) continue;
-      let brokeSolved = false;
-      for (const s of solvedSlots) {
-        if (!isSlotSolved(nextState, s)) {
-          brokeSolved = true;
-          break;
-        }
-      }
-      if (brokeSolved) continue;
-
-      const nextMoves = simplifyMoves([...node.moves, ...macro]);
-      if (isSlotSolved(nextState, slot)) {
-        return nextMoves;
-      }
-
-      const key = encodePairState(nextState, slot);
-      if (!largerVisited.has(key)) {
-        largerVisited.add(key);
-        largerQueue.push({ state: nextState, moves: nextMoves });
       }
     }
   }
