@@ -8,18 +8,34 @@ import {
   mergeAlgoStats
 } from '../utils/storage/algoStatsStorage.js';
 
+let inFlightAlgoStatsHydrate = null;
+
 export const useAlgoStatsStore = create((set, get) => ({
   statsByCase: {},
   isHydrated: typeof indexedDB === 'undefined',
 
   hydrate: async (customStore = null) => {
-    const loaded = await loadAlgoStatsAsync(customStore);
-    const { statsByCase } = mergeAlgoStats(loaded, get().statsByCase);
-    if (Object.keys(get().statsByCase).length > 0) {
-      await saveAlgoStatsAsync(statsByCase, customStore);
+    if (!customStore && inFlightAlgoStatsHydrate) {
+      return inFlightAlgoStatsHydrate;
     }
-    set({ statsByCase, isHydrated: true });
-    return statsByCase;
+    const run = async () => {
+      const loaded = await loadAlgoStatsAsync(customStore);
+      const localStats = get().statsByCase;
+      const { statsByCase } = mergeAlgoStats(loaded, localStats);
+      if (Object.keys(localStats).length > 0) {
+        await saveAlgoStatsAsync(statsByCase, customStore);
+      }
+      set({ statsByCase, isHydrated: true });
+      return statsByCase;
+    };
+    const promise = run();
+    if (!customStore) {
+      inFlightAlgoStatsHydrate = promise.finally(() => {
+        inFlightAlgoStatsHydrate = null;
+      });
+      return inFlightAlgoStatsHydrate;
+    }
+    return promise;
   },
 
   recordAttempt: (rawAttempt, customStore = null) => {

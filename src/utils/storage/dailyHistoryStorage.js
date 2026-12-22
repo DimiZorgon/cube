@@ -2,11 +2,10 @@
 // Stockage IndexedDB de l'historique des défis Daily indexé par date (YYYY-MM-DD).
 import { get as idbGet, set as idbSet } from 'idb-keyval';
 import { getDefaultIdbStore, IDB_DAILY_HISTORY_KEY } from '../smartCube/sessionStorage.js';
-
-const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+import { parseLocalDateKey } from '../daily/dailyDate.js';
 
 export function isValidDailyDateKey(key) {
-  return typeof key === 'string' && DATE_KEY_RE.test(key);
+  return Boolean(parseLocalDateKey(key));
 }
 
 export function toFiniteNumberOrNull(val) {
@@ -16,7 +15,7 @@ export function toFiniteNumberOrNull(val) {
   return num;
 }
 
-function normalizePenalty(rawPenalty) {
+export function normalizePenalty(rawPenalty) {
   const normalized = typeof rawPenalty === 'string' ? rawPenalty.toLowerCase() : rawPenalty;
   return normalized === '+2' || normalized === 'dnf' ? normalized : 'none';
 }
@@ -39,7 +38,7 @@ function normalizeScrambleAttempt(raw) {
   };
 }
 
-function effectiveScrambleMs(attempt) {
+export function effectiveScrambleMs(attempt) {
   if (!attempt) return Infinity;
   if (attempt.penalty === 'dnf') return Infinity;
   return attempt.penalty === '+2' ? attempt.timeMs + 2000 : attempt.timeMs;
@@ -139,7 +138,7 @@ export function normalizeDailyHistory(raw) {
   return out;
 }
 
-function minNullable(a, b) {
+export function minNullable(a, b) {
   if (a === null || a === undefined) return b ?? null;
   if (b === null || b === undefined) return a;
   return Math.min(a, b);

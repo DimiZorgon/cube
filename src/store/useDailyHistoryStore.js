@@ -6,13 +6,11 @@ import {
   saveDailyHistoryAsync,
   mergeDailyHistory,
   isValidDailyDateKey,
-  toFiniteNumberOrNull
+  toFiniteNumberOrNull,
+  normalizePenalty,
+  effectiveScrambleMs,
+  minNullable
 } from '../utils/storage/dailyHistoryStorage.js';
-
-function normalizePenalty(rawPenalty) {
-  const normalized = typeof rawPenalty === 'string' ? rawPenalty.toLowerCase() : rawPenalty;
-  return normalized === '+2' || normalized === 'dnf' ? normalized : 'none';
-}
 
 function normalizeAttemptInput(raw, overridePenalty = null, overrideTimestamp = null) {
   if (!raw || typeof raw !== 'object') return null;
@@ -31,12 +29,6 @@ function normalizeAttemptInput(raw, overridePenalty = null, overrideTimestamp = 
   };
 }
 
-function effectiveScrambleMs(attempt) {
-  if (!attempt) return Infinity;
-  if (attempt.penalty === 'dnf') return Infinity;
-  return attempt.penalty === '+2' ? attempt.timeMs + 2000 : attempt.timeMs;
-}
-
 function pickBetterScrambleAttempt(a, b) {
   if (!a) return b || null;
   if (!b) return a;
@@ -47,11 +39,7 @@ function pickBetterScrambleAttempt(a, b) {
   return a.timestamp <= b.timestamp ? a : b;
 }
 
-function minNullable(a, b) {
-  if (a === null || a === undefined) return b ?? null;
-  if (b === null || b === undefined) return a;
-  return Math.min(a, b);
-}
+let inFlightDailyHydrate = null;
 
 function commitDayRecord(set, get, dateKey, nextDay, customStore) {
   const shouldDeferPersist = !get().isHydrated && !customStore && typeof indexedDB !== 'undefined';
@@ -74,29 +62,27 @@ export const useDailyHistoryStore = create((set, get) => ({
   isHydrated: typeof indexedDB === 'undefined',
 
   hydrate: async (customStore = null) => {
-    const loaded = await loadDailyHistoryAsync(customStore);
-    const { historyByDate } = mergeDailyHistory(loaded, get().historyByDate);
-    if (Object.keys(get().historyByDate).length > 0) {
-      await saveDailyHistoryAsync(historyByDate, customStore);
+    if (!customStore && inFlightDailyHydrate) {
+      return inFlightDailyHydrate;
     }
-    set({ historyByDate, isHydrated: true });
-    return historyByDate;
-  },
-
-  recordDayUpdate: (dateKey, partial, customStore = null) => {
-    if (!isValidDailyDateKey(dateKey) || !partial || typeof partial !== 'object') return null;
-    const shouldDeferPersist = !get().isHydrated && !customStore && typeof indexedDB !== 'undefined';
-    const { historyByDate } = mergeDailyHistory(get().historyByDate, {
-      [dateKey]: { ...partial, date: dateKey }
-    });
-    if (!shouldDeferPersist) {
-      void saveDailyHistoryAsync(historyByDate, customStore);
+    const run = async () => {
+      const loaded = await loadDailyHistoryAsync(customStore);
+      const localHistory = get().historyByDate;
+      const { historyByDate } = mergeDailyHistory(loaded, localHistory);
+      if (Object.keys(localHistory).length > 0) {
+        await saveDailyHistoryAsync(historyByDate, customStore);
+      }
+      set({ historyByDate, isHydrated: true });
+      return historyByDate;
+    };
+    const promise = run();
+    if (!customStore) {
+      inFlightDailyHydrate = promise.finally(() => {
+        inFlightDailyHydrate = null;
+      });
+      return inFlightDailyHydrate;
     }
-    set({ historyByDate });
-    if (shouldDeferPersist) {
-      void get().hydrate();
-    }
-    return historyByDate[dateKey] || null;
+    return promise;
   },
 
   recordScrambleAttempt: (dateKey, attempt, customStore = null) => {

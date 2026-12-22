@@ -18,6 +18,7 @@ import { normalizeSolveToV3 } from './sessionStorage.js';
 export const EXPORT_VERSION = 3;
 
 const DEFAULT_MAX_IMPORT_BYTES = 50 * 1024 * 1024;
+const MAX_RAW_IMPORT_BYTES = 20 * 1024 * 1024;
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 
@@ -131,18 +132,34 @@ export async function decompressGzipToText(input, maxBytes = DEFAULT_MAX_IMPORT_
   return textDecoder.decode(output);
 }
 
-export async function readImportedSolvesFile(input) {
+export async function readImportedSolvesFile(input, maxRawBytes = MAX_RAW_IMPORT_BYTES) {
   if (typeof input === 'string') {
+    if (input.length > maxRawBytes) {
+      throw new Error('Fichier JSON trop volumineux (max 20 Mo).');
+    }
     return input;
   }
 
   let bytes;
   if (input instanceof Uint8Array) {
+    if (input.byteLength > maxRawBytes) {
+      throw new Error('Fichier trop volumineux (max 20 Mo).');
+    }
     bytes = input;
   } else if (input instanceof ArrayBuffer) {
+    if (input.byteLength > maxRawBytes) {
+      throw new Error('Fichier trop volumineux (max 20 Mo).');
+    }
     bytes = new Uint8Array(input);
   } else if (input && typeof input.arrayBuffer === 'function') {
-    bytes = new Uint8Array(await input.arrayBuffer());
+    if (typeof input.size === 'number' && input.size > maxRawBytes) {
+      throw new Error('Fichier trop volumineux (max 20 Mo).');
+    }
+    const buf = await input.arrayBuffer();
+    if (buf.byteLength > maxRawBytes) {
+      throw new Error('Fichier trop volumineux (max 20 Mo).');
+    }
+    bytes = new Uint8Array(buf);
   } else {
     throw new Error('Format de fichier non reconnu.');
   }

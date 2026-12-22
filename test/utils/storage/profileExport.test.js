@@ -199,4 +199,31 @@ describe('profileExport & solve analysis metadata', () => {
     expect(mergedTimer['3x3x3_s1'].map(s => s.id)).toEqual(['ts1', 'ts2']);
     expect(mergedTimer['2x2x2_s1'].map(s => s.id)).toEqual(['ts3']);
   });
+
+  it('bloque la prototype pollution, valide les couleurs et ne jamais écraser les settings locaux', async () => {
+    localStorage.setItem('rubiks_settings_v1', JSON.stringify({ cubeStyle: 'stickered', turnSpeed: 4 }));
+    const maliciousJson = JSON.stringify({
+      version: PROFILE_EXPORT_VERSION,
+      source: PROFILE_EXPORT_SOURCE,
+      settings: { cubeStyle: 'hollow', colors: { up: 123, front: '#112233' } },
+      algoStats: JSON.parse('{"__proto__":[{"id":"bad","caseId":"pll_t","origin":"quiz","durationMs":1000}]}'),
+      timerSessions: JSON.parse('{"__proto__":[{"id":"bad"}],"3x3x3_s1":[{"id":"ok1","time":5000}]}')
+    });
+    const parsed = parseImportedProfileJson(maliciousJson);
+    expect(Object.getPrototypeOf(parsed.algoStats)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(parsed.timerSessions)).toBe(Object.prototype);
+    expect(typeof parsed.settings.colors.up).toBe('string');
+    expect(parsed.settings.colors.front).toBe('#112233');
+
+    const emptyIdb = createMemoryIdbStore({
+      [IDB_MIGRATED_KEY]: true,
+      [IDB_MIGRATED_V3_KEY]: true,
+      [IDB_SOLVES_KEY]: [],
+      [IDB_COUNTER_KEY]: 1
+    });
+    const res = await importGlobalProfileMergeAsync(maliciousJson, emptyIdb.store);
+    expect(res.warnings).toEqual([]);
+    // Settings locaux intacts
+    expect(JSON.parse(localStorage.getItem('rubiks_settings_v1')).cubeStyle).toBe('stickered');
+  });
 });

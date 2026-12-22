@@ -27,6 +27,7 @@ import {
   collectCurrentProfileAsync,
   importGlobalProfileMergeAsync
 } from '../utils/storage/profileExport';
+import { formatLocalDateKey } from '../utils/daily/dailyDate';
 import {
   downloadBlobFile,
   compressJsonToGzip,
@@ -147,7 +148,7 @@ export function SettingsPage({ onBack }) {
     try {
       const payload = await collectCurrentProfileAsync();
       const jsonStr = JSON.stringify(payload);
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = formatLocalDateKey();
       if (gzip && isGzipSupported()) {
         const gzBytes = await compressJsonToGzip(jsonStr);
         downloadBlobFile(gzBytes, `cube-studio-profile-${stamp}.json.gz`, 'application/gzip');
@@ -176,15 +177,19 @@ export function SettingsPage({ onBack }) {
     setProfileStatus(null);
     try {
       const res = await importGlobalProfileMergeAsync(file);
+      const baseText = t('settings.profile.importSuccess', {
+        smartCube: res.smartCubeAdded,
+        algos: res.algoStatsAdded,
+        daily: res.dailyDatesMerged,
+        learned: res.learnedAdded,
+        defaultValue: `Fusion réussie : +${res.smartCubeAdded} solves Smart-Cube, +${res.algoStatsAdded} stats CFOP, ${res.dailyDatesMerged} jours Daily, +${res.learnedAdded} algos maîtrisés.`
+      });
+      const hasWarnings = Array.isArray(res.warnings) && res.warnings.length > 0;
       setProfileStatus({
-        type: 'success',
-        text: t('settings.profile.importSuccess', {
-          smartCube: res.smartCubeAdded,
-          algos: res.algoStatsAdded,
-          daily: res.dailyDatesMerged,
-          learned: res.learnedAdded,
-          defaultValue: `Fusion réussie : +${res.smartCubeAdded} solves Smart-Cube, +${res.algoStatsAdded} stats CFOP, ${res.dailyDatesMerged} jours Daily, +${res.learnedAdded} algos maîtrisés.`
-        })
+        type: hasWarnings ? 'error' : 'success',
+        text: hasWarnings
+          ? `${baseText} (Stockage saturé : ${res.warnings.join(', ')})`
+          : baseText
       });
     } catch (err) {
       setProfileStatus({

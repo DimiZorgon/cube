@@ -6,6 +6,11 @@ import { safeTps } from '../smartCube/wcaStats.js';
 
 export const VALID_ORIGINS = Object.freeze(['full_solve', 'quiz']);
 const VALID_CATEGORIES = new Set(['OLL', 'PLL']);
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function isSafeKey(key) {
+  return typeof key === 'string' && key.length > 0 && !FORBIDDEN_KEYS.has(key);
+}
 
 export function normalizeAlgoAttempt(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -63,7 +68,7 @@ export function normalizeAlgoStatsMap(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
 
   for (const [key, list] of Object.entries(raw)) {
-    if (!Array.isArray(list)) continue;
+    if (!isSafeKey(key) || !Array.isArray(list)) continue;
     const seen = new Set();
     const cleaned = [];
     for (const item of list) {
@@ -96,6 +101,7 @@ export function mergeAlgoStats(existingMap, incomingMap) {
 
   const allKeys = new Set([...Object.keys(existing), ...Object.keys(incoming)]);
   for (const caseId of allKeys) {
+    if (!isSafeKey(caseId)) continue;
     const baseList = existing[caseId] || [];
     const seen = new Set(baseList.map(a => a.id));
     const combined = [...baseList];

@@ -3,7 +3,7 @@
 // Distinct de l'export Smart-Cube (src/utils/smartCube/solveExport.js).
 // L'import applique exclusivement une fusion intelligente non destructive.
 
-import { get as idbGet } from 'idb-keyval';
+import { get as idbGet, set as idbSet } from 'idb-keyval';
 import {
   getDefaultIdbStore,
   IDB_LEARNED_ALGOS_KEY,
@@ -43,6 +43,12 @@ export const PROFILE_EXPORT_SOURCE = 'cube-studio-profile';
 const SETTINGS_STORAGE_KEY = 'rubiks_settings_v1';
 const TIMER_STORAGE_KEY = 'rubiks_cstimer_sessions_v1';
 const PUZZLE_KEYS = ['2x2', '3x3', '4x4', '5x5'];
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
+function isSafeKey(key) {
+  return typeof key === 'string' && key.length > 0 && !FORBIDDEN_KEYS.has(key);
+}
 
 function safeReadJson(key, fallback) {
   if (typeof localStorage === 'undefined') return fallback;
@@ -56,11 +62,12 @@ function safeReadJson(key, fallback) {
 }
 
 function safeWriteJson(key, value) {
-  if (typeof localStorage === 'undefined') return;
+  if (typeof localStorage === 'undefined') return { ok: true };
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Ignore storage quota errors
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error };
   }
 }
 
@@ -99,9 +106,15 @@ function normalizeSettings(raw) {
     : raw.hollowCube
     ? 'hollow'
     : 'stickerless';
-  const colors = raw.colors && typeof raw.colors === 'object'
-    ? { ...COLOR_PRESETS.wca, ...raw.colors }
-    : { ...COLOR_PRESETS.wca };
+  const colors = { ...COLOR_PRESETS.wca };
+  if (raw.colors && typeof raw.colors === 'object' && !Array.isArray(raw.colors)) {
+    for (const faceKey of Object.keys(COLOR_PRESETS.wca)) {
+      const candidate = raw.colors[faceKey];
+      if (typeof candidate === 'string' && HEX_COLOR_RE.test(candidate.trim())) {
+        colors[faceKey] = candidate.trim();
+      }
+    }
+  }
 
   return {
     cubeStyle,
@@ -119,7 +132,23 @@ function normalizeTimerSessions(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     return null;
   }
-  return raw;
+  if (Array.isArray(raw.sessions)) {
+    return {
+      sessions: raw.sessions
+        .filter(s => s && typeof s === 'object' && !Array.isArray(s))
+        .map(s => ({
+          id: typeof s.id === 'string' ? s.id : undefined,
+          name: typeof s.name === 'string' ? s.name : undefined,
+          solves: Array.isArray(s.solves) ? s.solves.filter(item => item && typeof item === 'object' && !Array.isArray(item)) : []
+        }))
+    };
+  }
+  const clean = {};
+  for (const [key, list] of Object.entries(raw)) {
+    if (!isSafeKey(key) || !Array.isArray(list)) continue;
+    clean[key] = list.filter(item => item && typeof item === 'object' && !Array.isArray(item));
+  }
+  return Object.keys(clean).length > 0 ? clean : null;
 }
 
 export function mergeVirtualSessions(existing, incoming) {
@@ -229,12 +258,13 @@ export function mergeTimerSessions(existing, incoming) {
   // SpeedTimer dictionary schema: Record<sessionKey, Solve[]> (e.g. { "3x3x3_s1": [...] })
   const merged = {};
   for (const [key, list] of Object.entries(base)) {
+    if (!isSafeKey(key)) continue;
     merged[key] = Array.isArray(list) ? [...list] : list;
   }
   let addedCount = 0;
 
   for (const [key, incList] of Object.entries(inc)) {
-    if (!Array.isArray(incList)) continue;
+    if (!isSafeKey(key) || !Array.isArray(incList)) continue;
     const baseList = Array.isArray(merged[key]) ? merged[key] : [];
     const seen = new Set(baseList.map(timerSolveFingerprint).filter(Boolean));
     const additions = [];
@@ -397,6 +427,7 @@ export async function parseImportedProfileInput(input) {
 export async function importGlobalProfileMergeAsync(rawInput, customStore = null) {
   const profile = await parseImportedProfileInput(rawInput);
   const store = customStore || getDefaultIdbStore();
+  const warnings = [];
 
   // 1. Smart-Cube solves
   const existingSmart = await loadSmartCubeSolvesAsync(store);
@@ -436,13 +467,45 @@ export async function importGlobalProfileMergeAsync(rawInput, customStore = null
     });
   }
 
-  // 4. Learned algos (union merge)
-  const learnedAdded = await useLearnedAlgosStore.getState().mergeLearnedIdsAsync(profile.learnedAlgos, store);
+  // 4. Learned algos (union merge; avoid mutating global store when customStore is passed)
+  let learnedAdded = 0;
+  if (customStore) {
+    let existingIdbLearned = [];
+    try {
+      const rawIdb = await idbGet(IDB_LEARNED_ALGOS_KEY, customStore);
+      if (Array.isArray(rawIdb)) existingIdbLearned = rawIdb;
+    } catch {
+      existingIdbLearned = [];
+    }
+    const existingLocalLearned = safeReadJson(LEARNED_STORAGE_KEY, []);
+    const baseSet = new Set([
+      ...(Array.isArray(existingLocalLearned) ? existingLocalLearned : []),
+      ...existingIdbLearned
+    ].filter(id => typeof id === 'string' && id.trim()).map(id => id.trim()));
+    const nextLearned = [...baseSet];
+    for (const id of profile.learnedAlgos) {
+      if (!baseSet.has(id)) {
+        baseSet.add(id);
+        nextLearned.push(id);
+        learnedAdded += 1;
+      }
+    }
+    const learnedWrite = safeWriteJson(LEARNED_STORAGE_KEY, nextLearned);
+    if (!learnedWrite.ok) warnings.push('learnedAlgos');
+    try {
+      await idbSet(IDB_LEARNED_ALGOS_KEY, nextLearned, customStore);
+    } catch {
+      warnings.push('learnedAlgos');
+    }
+  } else {
+    learnedAdded = await useLearnedAlgosStore.getState().mergeLearnedIdsAsync(profile.learnedAlgos, store);
+  }
 
   // 5. Virtual cube sessions
   const existingVirtual = safeReadJson(VIRTUAL_SESSIONS_STORAGE_KEY, {});
   const mergedVirtual = mergeVirtualSessions(existingVirtual, profile.virtualSessions);
-  safeWriteJson(VIRTUAL_SESSIONS_STORAGE_KEY, mergedVirtual.sessions);
+  const virtualWrite = safeWriteJson(VIRTUAL_SESSIONS_STORAGE_KEY, mergedVirtual.sessions);
+  if (!virtualWrite.ok) warnings.push('virtualSessions');
   if (!customStore) {
     useVirtualCubeSessionStore.setState({ sessions: mergedVirtual.sessions });
   }
@@ -458,7 +521,7 @@ export async function importGlobalProfileMergeAsync(rawInput, customStore = null
         try {
           localStorage.setItem(`rubiksHighScore_${key}`, String(incVal));
         } catch {
-          // Ignore storage errors
+          if (!warnings.includes('highScores')) warnings.push('highScores');
         }
       }
     }
@@ -468,15 +531,11 @@ export async function importGlobalProfileMergeAsync(rawInput, customStore = null
   const existingTimer = safeReadJson(TIMER_STORAGE_KEY, null);
   const mergedTimer = mergeTimerSessions(existingTimer, profile.timerSessions);
   if (mergedTimer.data) {
-    safeWriteJson(TIMER_STORAGE_KEY, mergedTimer.data);
+    const timerWrite = safeWriteJson(TIMER_STORAGE_KEY, mergedTimer.data);
+    if (!timerWrite.ok) warnings.push('timerSessions');
   }
 
-  // 8. Settings (apply valid imported settings)
-  if (profile.settings && !customStore) {
-    const s = profile.settings;
-    useSettingsStore.setState(s);
-    safeWriteJson(SETTINGS_STORAGE_KEY, s);
-  }
+  // 8. Local settings are never overwritten on profile import (non-destructive merge)
 
   return {
     smartCubeAdded: mergedSmart.addedCount,
@@ -485,6 +544,7 @@ export async function importGlobalProfileMergeAsync(rawInput, customStore = null
     dailyDatesMerged: mergedDaily.mergedDates,
     learnedAdded,
     virtualAdded: mergedVirtual.addedCount,
-    timerAdded: mergedTimer.addedCount
+    timerAdded: mergedTimer.addedCount,
+    warnings
   };
 }

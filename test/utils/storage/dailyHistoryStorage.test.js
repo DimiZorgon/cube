@@ -37,6 +37,8 @@ function createMemoryIdbStore(initial = {}) {
 describe('dailyHistoryStorage', () => {
   it('valide les clés YYYY-MM-DD et ignore les entrées invalides', () => {
     expect(isValidDailyDateKey('2026-12-22')).toBe(true);
+    expect(isValidDailyDateKey('2026-02-31')).toBe(false);
+    expect(isValidDailyDateKey('2026-99-99')).toBe(false);
     expect(isValidDailyDateKey('22-12-2026')).toBe(false);
     expect(isValidDailyDateKey('invalid')).toBe(false);
 
