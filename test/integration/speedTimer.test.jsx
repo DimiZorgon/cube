@@ -167,4 +167,120 @@ describe('SpeedTimer', () => {
     expect(rects[0]).toHaveAttribute('width', '9');
     expect(rects[0]).toHaveAttribute('height', '9');
   });
+
+  it('importe un export csTimer multi-sessions dans rubiks_cstimer_sessions_v1 sans écraser les solves existants et met à jour #session-select', async () => {
+    mockGenerateRandomStateScramble.mockResolvedValue("R U R' U'");
+
+    localStorage.setItem(
+      'rubiks_cstimer_sessions_v1',
+      JSON.stringify({
+        '3x3x3_s1': [
+          {
+            id: '1700000000000',
+            time: 14500,
+            penalty: null,
+            scramble: "U R2 F'",
+            date: '09:00'
+          }
+        ]
+      })
+    );
+
+    const { container } = render(
+      <I18nextProvider i18n={i18n}>
+        <SpeedTimer onBack={vi.fn()} />
+      </I18nextProvider>
+    );
+
+    await waitFor(() => {
+      expect(container.querySelector('.cstimer-scramble-text')).toHaveTextContent("R U R' U'");
+    });
+
+    const payload = {
+      session4: [
+        [[0, 10250], "R U2 R' U'", '', 1700000200],
+        [[2000, 11000], "F R U R' U' F'", '', 1700000300],
+        [[-1, 9500], 'L2 D2', '', 1700000400]
+      ],
+      session2: [
+        [[0, 3200], 'R2 F2 U2', '', 1700000500]
+      ],
+      session8: [
+        [[0, 6100], 'U L R B', '', 1700000600]
+      ],
+      properties: {
+        sessionData: JSON.stringify({
+          4: { name: '3x3 OH', opt: { scrType: '333' } },
+          2: { name: '2x2 Main', opt: { scrType: '222so' } },
+          8: { name: 'Pyraminx', opt: { scrType: 'pyr' } }
+        })
+      }
+    };
+
+    const fileInput = screen.getByTestId('cstimer-import-input');
+    const file = new File([JSON.stringify(payload)], 'cstimer_export.json', {
+      type: 'application/json'
+    });
+    // Simule un environnement jsdom sans File.prototype.text
+    Object.defineProperty(file, 'text', { value: undefined, configurable: true });
+
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [file] } });
+    });
+
+    const statusBanner = await screen.findByTestId('cstimer-import-feedback');
+    expect(statusBanner).toHaveAttribute('role', 'status');
+    await waitFor(() => {
+      expect(statusBanner).toHaveTextContent(/4/);
+      expect(statusBanner).toHaveTextContent(/0/);
+      expect(statusBanner).toHaveTextContent(/1/);
+    });
+
+    // Session 4 est ajoutée dynamiquement à #session-select et sélectionnée pour 3x3x3
+    const sessionSelect = container.querySelector('#session-select');
+    const optionValues = Array.from(sessionSelect.options).map(o => o.value);
+    expect(optionValues).toEqual(['1', '2', '3', '4']);
+    expect(sessionSelect.value).toBe('4');
+
+    // Vérifie le stockage localStorage (non destructif pour 3x3x3_s1)
+    const saved = JSON.parse(localStorage.getItem('rubiks_cstimer_sessions_v1'));
+    expect(saved['3x3x3_s1']).toHaveLength(1);
+    expect(saved['3x3x3_s4']).toHaveLength(3);
+    expect(saved['2x2x2_s2']).toHaveLength(1);
+    expect(saved['3x3x3_s8']).toBeUndefined();
+
+    // Ré-import idempotent -> 0 ajout, 4 doublons ignorés
+    const file2 = new File([JSON.stringify(payload)], 'cstimer_export.json', {
+      type: 'application/json'
+    });
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [file2] } });
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('cstimer-import-feedback')).toHaveTextContent(/0.*4|4.*0/);
+    });
+    const savedAfterReimport = JSON.parse(localStorage.getItem('rubiks_cstimer_sessions_v1'));
+    expect(savedAfterReimport['3x3x3_s4']).toHaveLength(3);
+  });
+
+  it('affiche une alerte role="alert" si le fichier csTimer importé est invalide', async () => {
+    mockGenerateRandomStateScramble.mockResolvedValue("R U R' U'");
+
+    render(
+      <I18nextProvider i18n={i18n}>
+        <SpeedTimer onBack={vi.fn()} />
+      </I18nextProvider>
+    );
+
+    const fileInput = screen.getByTestId('cstimer-import-input');
+    const badFile = new File(['{invalid json'], 'broken.txt', { type: 'text/plain' });
+
+    await act(async () => {
+      fireEvent.change(fileInput, { target: { files: [badFile] } });
+    });
+
+    const alertEl = await screen.findByRole('alert');
+    expect(alertEl).toHaveTextContent(/impossible|invalide/i);
+  });
 });

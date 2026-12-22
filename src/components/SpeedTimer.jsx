@@ -12,6 +12,7 @@ import {
   Info,
   Cross,
   ArrowDownBox,
+  ArrowUpBox,
   Sparkles
 } from '@getpapillon/papicons';
 import { createCaseCubies, getStickerColor } from '../utils/algoParser';
@@ -20,8 +21,25 @@ import { PbCardModal } from './PbCardModal';
 import { BackButton } from './BackButton';
 import { formatTimerValue } from '../utils/timerUtils';
 import { PUZZLE_TYPES, generateRandomStateScramble } from '../utils/scrambleGenerator';
+import { SPEED_TIMER_STORAGE_KEY, importCsTimerToSessions } from '../utils/timer/csTimerImport';
 
-const STORAGE_KEY = 'rubiks_cstimer_sessions_v1';
+const STORAGE_KEY = SPEED_TIMER_STORAGE_KEY;
+
+function readImportFileText(file) {
+  if (!file) return Promise.resolve('');
+  if (typeof file.text === 'function') {
+    return file.text();
+  }
+  if (typeof FileReader !== 'undefined') {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+      reader.onerror = () => reject(reader.error || new Error('Unable to read file'));
+      reader.readAsText(file);
+    });
+  }
+  return new Response(file).text();
+}
 
 // Temps effectif d'un solve en ms (Infinity si DNF)
 function getEffectiveTime(solve) {
@@ -173,6 +191,8 @@ export function SpeedTimer({ onBack }) {
   // Sessions sauvegardées dans localStorage
   const [allSessions, setAllSessions] = useState(sessionLoadResult.sessions);
   const [sessionStorageError, setSessionStorageError] = useState(sessionLoadResult.error);
+  const [importFeedback, setImportFeedback] = useState(null);
+  const fileInputRef = useRef(null);
   const hasMountedSessionsRef = useRef(false);
 
   useEffect(() => {
@@ -192,6 +212,21 @@ export function SpeedTimer({ onBack }) {
   const sessionKey = `${puzzleId}_s${sessionId}`;
   // Liste des solves du plus récent (index 0) au plus ancien
   const solves = useMemo(() => allSessions[sessionKey] || [], [allSessions, sessionKey]);
+
+  const sessionOptions = useMemo(() => {
+    const baseIds = ['1', '2', '3'];
+    const extraIds = [];
+    const prefix = `${puzzleId}_s`;
+    for (const key of Object.keys(allSessions || {})) {
+      if (!key.startsWith(prefix)) continue;
+      const suffix = key.slice(prefix.length);
+      if (/^\d+$/.test(suffix) && !baseIds.includes(suffix)) {
+        extraIds.push(suffix);
+      }
+    }
+    extraIds.sort((a, b) => Number(a) - Number(b));
+    return [...baseIds, ...extraIds];
+  }, [allSessions, puzzleId]);
 
   // États du chronomètre : 'idle' | 'holding' | 'ready' | 'running'
   const [timerStatus, setTimerStatus] = useState('idle');
@@ -255,6 +290,9 @@ export function SpeedTimer({ onBack }) {
 
   const handlePuzzleChange = newPuzzleId => {
     setPuzzleId(newPuzzleId);
+    if (!['1', '2', '3'].includes(sessionId) && !allSessions[`${newPuzzleId}_s${sessionId}`]) {
+      setSessionId('1');
+    }
     setScrambleState({ history: [], index: 0 });
     setDisplayTime(0);
     void requestScramble(newPuzzleId, true);
@@ -532,6 +570,54 @@ export function SpeedTimer({ onBack }) {
     URL.revokeObjectURL(url);
   };
 
+  const handleImportCsTimerFile = async event => {
+    const inputEl = event.target;
+    const file = inputEl?.files?.[0];
+    if (!file) return;
+
+    try {
+      const rawText = await readImportFileText(file);
+      const result = importCsTimerToSessions(allSessions, rawText, { defaultPuzzleId: puzzleId });
+
+      setAllSessions(result.sessions);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(result.sessions));
+        setSessionStorageError(false);
+      } catch (storageError) {
+        console.error('Unable to save imported timer sessions to local storage:', storageError);
+        setSessionStorageError(true);
+      }
+
+      const currentPuzzlePrefix = `${puzzleId}_s`;
+      const matchingCurrentPuzzleKeys = result.importedSessionKeys.filter(key =>
+        key.startsWith(currentPuzzlePrefix)
+      );
+      if (matchingCurrentPuzzleKeys.length > 0 && !matchingCurrentPuzzleKeys.includes(sessionKey)) {
+        const nextNum = matchingCurrentPuzzleKeys[0].slice(currentPuzzlePrefix.length);
+        if (/^\d+$/.test(nextNum)) {
+          setSessionId(nextNum);
+        }
+      }
+
+      setImportFeedback({
+        type: 'success',
+        addedCount: result.addedCount,
+        skippedCount: result.skippedCount,
+        skippedUnsupportedSessions: result.skippedUnsupportedSessions
+      });
+    } catch (error) {
+      console.error('Unable to import csTimer file:', error);
+      setImportFeedback({
+        type: 'error',
+        message: error?.message || ''
+      });
+    } finally {
+      if (inputEl) {
+        inputEl.value = '';
+      }
+    }
+  };
+
   return (
     <div className={`cstimer-layout status-${timerStatus} ${isDrawerOpen ? 'drawer-open' : ''}`}>
       {/* Backdrop mobile pour fermer le volet escamotable */}
@@ -579,11 +665,55 @@ export function SpeedTimer({ onBack }) {
             value={sessionId}
             onChange={e => setSessionId(e.target.value)}
           >
-            <option value="1">1 - {t('timer.session.standard')}</option>
-            <option value="2">2 - {t('timer.session.practice')}</option>
-            <option value="3">3 - {t('timer.session.warmup')}</option>
+            {sessionOptions.map(id => {
+              if (id === '1') {
+                return (
+                  <option key={id} value="1">
+                    1 - {t('timer.session.standard')}
+                  </option>
+                );
+              }
+              if (id === '2') {
+                return (
+                  <option key={id} value="2">
+                    2 - {t('timer.session.practice')}
+                  </option>
+                );
+              }
+              if (id === '3') {
+                return (
+                  <option key={id} value="3">
+                    3 - {t('timer.session.warmup')}
+                  </option>
+                );
+              }
+              return (
+                <option key={id} value={id}>
+                  {id} - {t('timer.session.imported', { number: id, defaultValue: 'Session {{number}}' })}
+                </option>
+              );
+            })}
           </select>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".json,.txt,application/json,text/plain"
+            className="sr-only"
+            data-testid="cstimer-import-input"
+            aria-label={t('timer.importCsTimer', { defaultValue: 'Importer depuis csTimer' })}
+            onChange={handleImportCsTimerFile}
+          />
           <button
+            type="button"
+            className="cstimer-mini-icon-btn"
+            onClick={() => fileInputRef.current?.click()}
+            title={t('timer.importCsTimer', { defaultValue: 'Importer depuis csTimer' })}
+            aria-label={t('timer.importCsTimer', { defaultValue: 'Importer depuis csTimer' })}
+          >
+            <ArrowUpBox size={15} />
+          </button>
+          <button
+            type="button"
             className="cstimer-mini-icon-btn"
             onClick={handleExportCsTimer}
             title={t('timer.exportCsTimer')}
@@ -591,6 +721,7 @@ export function SpeedTimer({ onBack }) {
             <ArrowDownBox size={15} />
           </button>
           <button
+            type="button"
             className="cstimer-mini-icon-btn"
             onClick={() => setIsPbModalOpen(true)}
             title={t('timer.pbCard.buttonTooltip', { defaultValue: 'Partager la carte de record' })}
@@ -598,6 +729,7 @@ export function SpeedTimer({ onBack }) {
             <Sparkles size={15} />
           </button>
           <button
+            type="button"
             className="cstimer-mini-icon-btn danger"
             onClick={clearCurrentSession}
             title={t('timer.clearSession')}
@@ -605,6 +737,51 @@ export function SpeedTimer({ onBack }) {
             <Trash size={15} />
           </button>
         </div>
+
+        {importFeedback && (
+          <div
+            className={
+              importFeedback.type === 'error' ? 'cstimer-storage-alert' : 'cstimer-import-status'
+            }
+            data-testid="cstimer-import-feedback"
+            role={importFeedback.type === 'error' ? 'alert' : 'status'}
+            aria-live={importFeedback.type === 'error' ? 'assertive' : 'polite'}
+            style={
+              importFeedback.type === 'error'
+                ? undefined
+                : {
+                    padding: '0.45rem 0.65rem',
+                    border: '1px solid #4b5a53',
+                    borderRadius: '6px',
+                    background: '#252b2e',
+                    color: '#d1fae5',
+                    fontSize: '0.78rem',
+                    lineHeight: 1.35
+                  }
+            }
+          >
+            {importFeedback.type === 'error'
+              ? t('timer.importCsTimerError', {
+                  defaultValue: 'Import csTimer impossible : fichier JSON invalide ou vide.'
+                })
+              : [
+                  t('timer.importCsTimerSuccess', {
+                    added: importFeedback.addedCount,
+                    skipped: importFeedback.skippedCount,
+                    defaultValue:
+                      'Import csTimer : {{added}} ajoutée(s), {{skipped}} doublon(s) ignoré(s).'
+                  }),
+                  importFeedback.skippedUnsupportedSessions > 0
+                    ? t('timer.importCsTimerUnsupported', {
+                        count: importFeedback.skippedUnsupportedSessions,
+                        defaultValue: '{{count}} session(s) non supportée(s) ignorée(s).'
+                      })
+                    : null
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+          </div>
+        )}
 
         {/* Tableau récapitulatif Current / Best (time, mo3, ao5, ao12, ao50, ao100) */}
         <div className="cstimer-summary-card">
