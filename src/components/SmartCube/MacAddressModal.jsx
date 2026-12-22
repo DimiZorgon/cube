@@ -3,8 +3,17 @@ import { useState, useId, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Cross, Info, Check } from '@getpapillon/papicons';
 import { isValidMacAddress, formatMacAddress } from '../../utils/smartCube/macAddressUtils.js';
+import { SMART_CUBE_BRAND_LABELS } from '../../utils/smartCube/smartCubeDriver.js';
 
-export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndConnect, onForget }) {
+export function MacAddressModal({
+  isOpen,
+  initialMac = '',
+  brand = null,
+  deviceName = '',
+  onClose,
+  onSaveAndConnect,
+  onForget
+}) {
   const { t } = useTranslation();
   const inputId = useId();
   const dialogRef = useRef(null);
@@ -60,6 +69,10 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
 
   const isValid = isValidMacAddress(macInput);
   const showError = touched && macInput.trim().length > 0 && !isValid;
+  const brandLabel = brand ? (SMART_CUBE_BRAND_LABELS[brand] || brand.toUpperCase()) : '';
+  const detectedCubeLabel = [brandLabel, deviceName ? String(deviceName).trim() : '']
+    .filter(Boolean)
+    .join(' — ');
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -95,6 +108,14 @@ export function MacAddressModal({ isOpen, initialMac = '', onClose, onSaveAndCon
               <p className="text-xs text-[#94a3b8] mt-0.5">
                 {t('smartCube.macModal.subtitle', 'Nécessaire pour déchiffrer les données Bluetooth')}
               </p>
+              {detectedCubeLabel && (
+                <p className="text-[11px] font-semibold text-[#9eb5aa] mt-1">
+                  {t('smartCube.macModal.detectedCube', {
+                    cube: detectedCubeLabel,
+                    defaultValue: `Cube détecté : ${detectedCubeLabel}`
+                  })}
+                </p>
+              )}
             </div>
           </div>
           <button

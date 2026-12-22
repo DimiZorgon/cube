@@ -20,8 +20,8 @@ import {
   applyMoveTo3D,
   processScrambleTurn
 } from '../../store/useSmartCubeStore';
-import { ganBleDriver as defaultGanBleDriver } from '../../utils/smartCube/ganBleDriver';
 import { loadCachedMac } from '../../utils/smartCube/macAddressUtils';
+import { SMART_CUBE_BRANDS, SMART_CUBE_BRAND_LABELS } from '../../utils/smartCube/smartCubeDriver';
 import { createCaseCubies, invertAlgo, mapPhysicalToLogicalAlgoMove, mapRelativeGyroToYellowTopOrientation } from '../../utils/algoParser';
 import {
   CubeStateSimulator,
@@ -188,11 +188,15 @@ export function SmartCubeAlgoTestView({
   const gyroZeroQuaternion = useSmartCubeStore(state => state.gyroZeroQuaternion);
   const toggleGyroActive = useSmartCubeStore(state => state.toggleGyroActive);
   const isMacModalOpen = useSmartCubeStore(state => state.isMacModalOpen);
-  const openMacModal = useSmartCubeStore(state => state.openMacModal);
   const closeMacModal = useSmartCubeStore(state => state.closeMacModal);
   const setMacAddress = useSmartCubeStore(state => state.setMacAddress);
   const clearMac = useSmartCubeStore(state => state.clearMac);
   const macAddress = useSmartCubeStore(state => state.macAddress);
+  const selectedBrand = useSmartCubeStore(state => state.selectedBrand);
+  const pendingMacBrand = useSmartCubeStore(state => state.pendingMacBrand);
+  const pendingMacDeviceName = useSmartCubeStore(state => state.pendingMacDeviceName);
+  const setSelectedBrand = useSmartCubeStore(state => state.setSelectedBrand);
+  const subscribeMove = useSmartCubeStore(state => state.subscribeMove);
 
   const lastLiveGyroRef = useRef(null);
 
@@ -523,6 +527,11 @@ export function SmartCubeAlgoTestView({
   // Bluetooth Driver Subscription
   useEffect(() => {
     if (customDriver) {
+      if (typeof customDriver.subscribeMove === 'function') {
+        return customDriver.subscribeMove((event) => {
+          handleIncomingTurn(event);
+        }, { exclusive: true });
+      }
       if (typeof customDriver.onMove === 'function') {
         const unsub = customDriver.onMove((event) => {
           handleIncomingTurn(event);
@@ -532,26 +541,17 @@ export function SmartCubeAlgoTestView({
       return undefined;
     }
 
-    const previousOnMove = defaultGanBleDriver.onMove;
-    defaultGanBleDriver.onMove = (event) => {
+    return subscribeMove((event) => {
       handleIncomingTurn(event);
-    };
-
-    return () => {
-      defaultGanBleDriver.onMove = previousOnMove;
-    };
-  }, [customDriver, handleIncomingTurn]);
+    }, { exclusive: true });
+  }, [customDriver, handleIncomingTurn, subscribeMove]);
 
   // Connect / Disconnect handlers
   const handleConnectClick = () => {
     if (connectionStatus === 'connected') {
       disconnect();
     } else {
-      if (!macAddress) {
-        openMacModal();
-      } else {
-        void connect().catch(() => {});
-      }
+      void connect(null, null, { autoStartScramble: false }).catch(() => {});
     }
   };
 
@@ -605,6 +605,21 @@ export function SmartCubeAlgoTestView({
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value)}
+            disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
+            aria-label={t('smartCube.brand.label', 'Marque du cube')}
+            className="min-h-[44px] sm:min-h-[34px] px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#3b4347] text-slate-200 focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
+          >
+            <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
+            {SMART_CUBE_BRANDS.map((b) => (
+              <option key={b} value={b}>
+                {SMART_CUBE_BRAND_LABELS[b]}
+              </option>
+            ))}
+          </select>
+
           {/* Battery Indicator */}
           <div
             className="flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full bg-[#252b2e] border border-[#3b4347] text-xs font-mono font-medium text-slate-300 shrink-0"
@@ -878,11 +893,13 @@ export function SmartCubeAlgoTestView({
       <MacAddressModal
         isOpen={isMacModalOpen}
         initialMac={macAddress ?? (loadCachedMac() || '')}
+        brand={pendingMacBrand}
+        deviceName={pendingMacDeviceName}
         onClose={closeMacModal}
         onSaveAndConnect={(mac, remember) => {
           if (!remember) clearMac();
           setMacAddress(mac, remember);
-          void connect(null, mac).catch(() => {});
+          void connect(null, mac, { autoStartScramble: false }).catch(() => {});
         }}
         onForget={clearMac}
       />

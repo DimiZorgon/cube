@@ -28,6 +28,7 @@ import {
   CFOP_PHASE_NAMES
 } from '../store/useSmartCubeStore';
 import { loadCachedMac } from '../utils/smartCube/macAddressUtils';
+import { SMART_CUBE_BRANDS, SMART_CUBE_BRAND_LABELS } from '../utils/smartCube/smartCubeDriver';
 import { playSolveVictorySound } from '../utils/audioSystem';
 import { paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
@@ -270,6 +271,12 @@ export function SmartCubePage() {
   const setMacAddress = useSmartCubeStore(state => state.setMacAddress);
   const clearMac = useSmartCubeStore(state => state.clearMac);
   const macAddress = useSmartCubeStore(state => state.macAddress);
+  const selectedBrand = useSmartCubeStore(state => state.selectedBrand);
+  const activeBrand = useSmartCubeStore(state => state.activeBrand);
+  const brandRequiresMac = useSmartCubeStore(state => state.brandRequiresMac);
+  const pendingMacBrand = useSmartCubeStore(state => state.pendingMacBrand);
+  const pendingMacDeviceName = useSmartCubeStore(state => state.pendingMacDeviceName);
+  const setSelectedBrand = useSmartCubeStore(state => state.setSelectedBrand);
   const errorMessage = useSmartCubeStore(state => state.errorMessage);
   const persistenceError = useSmartCubeStore(state => state.persistenceError);
 
@@ -339,12 +346,7 @@ export function SmartCubePage() {
     if (connectionStatus === 'connected') {
       disconnect();
     } else {
-      const cached = loadCachedMac();
-      if (!cached) {
-        openMacModal();
-      } else {
-        void connect().catch(() => {});
-      }
+      void connect().catch(() => {});
     }
   };
 
@@ -450,6 +452,27 @@ export function SmartCubePage() {
           </Link>
           <ConnectionStatusPill status={connectionStatus} />
 
+          <select
+            value={selectedBrand}
+            onChange={(e) => setSelectedBrand(e.target.value)}
+            disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
+            aria-label={t('smartCube.brand.label', 'Marque du cube')}
+            className="min-h-10 sm:min-h-8 px-2 rounded-full text-[11px] sm:text-xs font-semibold bg-[#252b2e] border border-[#41494c] text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer shrink-0"
+          >
+            <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
+            {SMART_CUBE_BRANDS.map((b) => (
+              <option key={b} value={b}>
+                {SMART_CUBE_BRAND_LABELS[b]}
+              </option>
+            ))}
+          </select>
+
+          {connectionStatus === 'connected' && activeBrand && (
+            <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-[#252b2e] border border-[#385a49] text-[#9eb5aa] shrink-0">
+              {activeBrand}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={() => refreshBattery && refreshBattery()}
@@ -513,12 +536,14 @@ export function SmartCubePage() {
             <span className="truncate">{errorMessage || t('smartCube.status.error', 'Erreur Bluetooth')}</span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              onClick={openMacModal}
-              className="px-2 py-0.5 text-[11px] font-semibold rounded bg-rose-950/80 border border-rose-800 text-rose-200 hover:border-rose-600 cursor-pointer"
-            >
-              {t('smartCube.action.changeMac', 'MAC')}
-            </button>
+            {brandRequiresMac && (
+              <button
+                onClick={openMacModal}
+                className="px-2 py-0.5 text-[11px] font-semibold rounded bg-rose-950/80 border border-rose-800 text-rose-200 hover:border-rose-600 cursor-pointer"
+              >
+                {t('smartCube.action.changeMac', 'MAC')}
+              </button>
+            )}
             <button
               onClick={() => void connect().catch(() => {})}
               className="px-2 py-0.5 text-[11px] font-semibold rounded bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-white cursor-pointer"
@@ -964,6 +989,8 @@ export function SmartCubePage() {
       <MacAddressModal
         isOpen={isMacModalOpen}
         initialMac={macAddress ?? (loadCachedMac() || '')}
+        brand={pendingMacBrand}
+        deviceName={pendingMacDeviceName}
         onClose={closeMacModal}
         onSaveAndConnect={handleSaveMacAndConnect}
         onForget={clearMac}

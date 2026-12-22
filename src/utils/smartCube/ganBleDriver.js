@@ -23,6 +23,7 @@ import {
   GAN_GEN2_STATE_CHARACTERISTIC,
   GAN_SERVICES
 } from './ganProtocol.js';
+import { SmartCubeDriver } from './smartCubeDriver.js';
 
 export {
   GAN_GEN4_SERVICE,
@@ -98,31 +99,42 @@ export class GattWriteQueue {
 /**
  * GAN Smart Cube Web Bluetooth GATT Driver
  */
-export class GanBleDriver {
+export class GanBleDriver extends SmartCubeDriver {
   constructor(options = {}) {
-    this.device = null;
-    this.server = null;
+    super({
+      ...options,
+      brand: 'gan',
+      requiresMac: true,
+      macAddress: options.macAddress || 'DC:BE:4A:16:14:01'
+    });
     this.commandChar = null;
     this.stateChar = null;
-    this.macAddress = options.macAddress || 'DC:BE:4A:16:14:01';
     this.sessionKey = null;
     this.sessionIv = null;
-    this.protocolGen = 4;
+    this.protocolGen = options.protocolGen || 4;
     this._isRealHardware = false;
     this.writeQueue = new GattWriteQueue();
-
-    // Event Callbacks
-    this.onStatusChange = () => {};
-    this.onMove = () => {};
-    this.onFacelets = () => {};
-    this.onGyro = () => {};
-    this.onBattery = () => {};
-    this._moveSubscribers = new Set();
-    this._exclusiveMoveSubscribers = new Set();
 
     // Internal bound listeners
     this._onDisconnected = this._handleDisconnected.bind(this);
     this._onNotification = this._handleNotification.bind(this);
+  }
+
+  getBluetoothRequestOptions() {
+    const cicFilters = GAN_CIC_LIST.map((companyIdentifier) => ({
+      manufacturerData: [{ companyIdentifier }]
+    }));
+    return {
+      filters: [
+        { namePrefix: 'GAN' },
+        { namePrefix: 'gan' },
+        { namePrefix: 'MG' },
+        { namePrefix: 'AiCube' },
+        ...cicFilters
+      ],
+      optionalServices: GAN_SERVICES,
+      optionalManufacturerData: GAN_CIC_LIST
+    };
   }
 
   /**
@@ -144,31 +156,21 @@ export class GanBleDriver {
   /**
    * Connect to GAN Smart Cube via Web Bluetooth
    * @param {BluetoothDevice} [deviceInstance]
-   * @returns {Promise<{ deviceName: string, macAddress: string }>}
+   * @param {object} [context]
+   * @returns {Promise<{ deviceName: string, macAddress: string, brand: string }>}
    */
-  async connect(deviceInstance = null) {
+  async connect(deviceInstance = null, context = {}) {
     try {
-      this.onStatusChange('connecting');
+      this._emitStatus('connecting');
 
       // 1. Resolve Device
-      this._isRealHardware = !deviceInstance;
+      this._isRealHardware = typeof context?.isRealHardware === 'boolean'
+        ? context.isRealHardware
+        : !deviceInstance;
       if (deviceInstance) {
         this.device = deviceInstance;
       } else if (typeof navigator !== 'undefined' && navigator.bluetooth) {
-        const cicFilters = GAN_CIC_LIST.map((companyIdentifier) => ({
-          manufacturerData: [{ companyIdentifier }]
-        }));
-        this.device = await navigator.bluetooth.requestDevice({
-          filters: [
-            { namePrefix: 'GAN' },
-            { namePrefix: 'gan' },
-            { namePrefix: 'MG' },
-            { namePrefix: 'AiCube' },
-            ...cicFilters
-          ],
-          optionalServices: GAN_SERVICES,
-          optionalManufacturerData: GAN_CIC_LIST
-        });
+        this.device = await navigator.bluetooth.requestDevice(this.getBluetoothRequestOptions());
       } else {
         throw new Error('NotFoundError: Web Bluetooth not available in this environment');
       }
@@ -218,47 +220,56 @@ export class GanBleDriver {
       }
 
       // 2. Connect GATT Server & Discover Services (with retry for Windows BLE GATT cache)
-      let discoveredServices = [];
+      let discoveredServices = Array.isArray(context?.discoveredServices)
+        ? [...context.discoveredServices]
+        : [];
+      if (context?.server) {
+        this.server = context.server;
+      }
       const maxAttempts = this._isRealHardware ? 3 : 1;
-      for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        try {
-          this.server = await this.device.gatt.connect();
-          if (typeof this.server.getPrimaryServices === 'function') {
-            try {
-              discoveredServices = await this.server.getPrimaryServices();
-            } catch {}
-          }
-          if (discoveredServices.length > 0 || !this._isRealHardware) {
-            break;
-          }
-          if (attempt < maxAttempts - 1) {
-            await new Promise(r => setTimeout(r, 200 * (attempt + 1)));
-            if (!this.server?.connected) {
-              try { this.server = await this.device.gatt.connect(); } catch {}
+      if (!this.server || (discoveredServices.length === 0 && this._isRealHardware)) {
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          try {
+            if (!this.server || !this.server.connected) {
+              this.server = await this.device.gatt.connect();
             }
-            if (typeof this.server?.getPrimaryServices === 'function') {
+            if (typeof this.server.getPrimaryServices === 'function') {
               try {
-                const specific = await this.server.getPrimaryServices(GAN_GEN4_SERVICE_ALIAS);
-                if (Array.isArray(specific) && specific.length > 0) {
-                  discoveredServices = specific;
-                  break;
-                }
-              } catch {}
-              try {
-                const all = await this.server.getPrimaryServices();
-                if (Array.isArray(all) && all.length > 0) {
-                  discoveredServices = all;
-                  break;
-                }
+                discoveredServices = await this.server.getPrimaryServices();
               } catch {}
             }
-          }
-        } catch (err) {
-          console.warn(`[SmartCube] GATT attempt ${attempt + 1} warning:`, err.message);
-          if (attempt < maxAttempts - 1) {
-            await new Promise(r => setTimeout(r, 200 * (attempt + 1)));
-          } else if (!this.server || !this.server.connected) {
-            throw err;
+            if (discoveredServices.length > 0 || !this._isRealHardware) {
+              break;
+            }
+            if (attempt < maxAttempts - 1) {
+              await new Promise(r => setTimeout(r, 200 * (attempt + 1)));
+              if (!this.server?.connected) {
+                try { this.server = await this.device.gatt.connect(); } catch {}
+              }
+              if (typeof this.server?.getPrimaryServices === 'function') {
+                try {
+                  const specific = await this.server.getPrimaryServices(GAN_GEN4_SERVICE_ALIAS);
+                  if (Array.isArray(specific) && specific.length > 0) {
+                    discoveredServices = specific;
+                    break;
+                  }
+                } catch {}
+                try {
+                  const all = await this.server.getPrimaryServices();
+                  if (Array.isArray(all) && all.length > 0) {
+                    discoveredServices = all;
+                    break;
+                  }
+                } catch {}
+              }
+            }
+          } catch (err) {
+            console.warn(`[SmartCube] GATT attempt ${attempt + 1} warning:`, err.message);
+            if (attempt < maxAttempts - 1) {
+              await new Promise(r => setTimeout(r, 200 * (attempt + 1)));
+            } else if (!this.server || !this.server.connected) {
+              throw err;
+            }
           }
         }
       }
@@ -444,13 +455,14 @@ export class GanBleDriver {
       this.stateChar.addEventListener('characteristicvaluechanged', this._onNotification);
       await this.stateChar.startNotifications();
 
-      this.onStatusChange('connected');
+      this._emitStatus('connected');
       return {
         deviceName: this.device.name || 'GAN Smart Cube',
-        macAddress: this.macAddress
+        macAddress: this.macAddress,
+        brand: this.brand
       };
     } catch (err) {
-      this.onStatusChange('error', err.message);
+      this._emitStatus('error', err.message);
       this._cleanupGatt();
       throw err;
     }
@@ -468,7 +480,7 @@ export class GanBleDriver {
       }
     }
     this._cleanupGatt();
-    this.onStatusChange('disconnected');
+    this._emitStatus('disconnected');
   }
 
   /**
@@ -607,24 +619,11 @@ export class GanBleDriver {
     await this.sendCommand(cmd);
   }
 
-  /**
-   * Subscribe to BLE move events without overwriting the singleton `onMove` callback.
-   * When `exclusive: true`, pauses default `onMove` / `onFacelets` store callbacks while active.
-   */
-  subscribeMove(callback, { exclusive = false } = {}) {
-    if (typeof callback !== 'function') return () => {};
-    const target = exclusive ? this._exclusiveMoveSubscribers : this._moveSubscribers;
-    target.add(callback);
-    return () => {
-      target.delete(callback);
-    };
-  }
-
   // --- Internal Handlers ---
 
   _handleDisconnected() {
     this._cleanupGatt();
-    this.onStatusChange('disconnected');
+    this._emitStatus('disconnected');
   }
 
   _cleanupGatt() {
@@ -674,23 +673,18 @@ export class GanBleDriver {
             timestamp: m.cubeTimestamp,
             serial: m.serial
           };
-          if (this._exclusiveMoveSubscribers.size > 0) {
-            for (const sub of this._exclusiveMoveSubscribers) sub(payload);
-          } else {
-            this.onMove(payload);
-            for (const sub of this._moveSubscribers) sub(payload);
-          }
+          this._emitMove(payload);
         }
       } else if (decoded.type === 'BATTERY') {
-        if (typeof decoded.batteryLevel === 'number' && !isNaN(decoded.batteryLevel)) {
-          this.onBattery(decoded.batteryLevel);
+        if (typeof decoded.batteryLevel === 'number' && !Number.isNaN(decoded.batteryLevel)) {
+          this._emitBattery(decoded.batteryLevel);
         }
       } else if (decoded.type === 'GYRO') {
         const q = decoded.quaternion;
-        this.onGyro([q.qx, q.qy, q.qz, q.qw]);
+        this._emitGyro([q.qx, q.qy, q.qz, q.qw]);
       } else if (decoded.type === 'FACELETS') {
-        if (decoded.facelets && this._exclusiveMoveSubscribers.size === 0) {
-          this.onFacelets(decoded.facelets);
+        if (decoded.facelets) {
+          this._emitFacelets(decoded.facelets);
         }
       }
     } catch (err) {

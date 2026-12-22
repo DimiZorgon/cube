@@ -30,6 +30,7 @@ import { useSmartCubeStore } from '../../store/useSmartCubeStore';
 import { useDailyHistoryStore } from '../../store/useDailyHistoryStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { loadCachedMac } from '../../utils/smartCube/macAddressUtils';
+import { SMART_CUBE_BRANDS, SMART_CUBE_BRAND_LABELS } from '../../utils/smartCube/smartCubeDriver';
 import { solveOptimalCrossInWorker } from '../../utils/smartCube/optimalCrossClient';
 import { isCrossSolved } from '../../utils/smartCube/solvePhaseDetector';
 import { getMoveParams } from '../../utils/algoParser';
@@ -117,10 +118,15 @@ export function DailyCrossView({
   const isGyroActive = useSmartCubeStore(state => state.isGyroActive);
   const isMacModalOpen = useSmartCubeStore(state => state.isMacModalOpen);
   const macAddress = useSmartCubeStore(state => state.macAddress);
+  const selectedBrand = useSmartCubeStore(state => state.selectedBrand);
+  const brandRequiresMac = useSmartCubeStore(state => state.brandRequiresMac);
+  const pendingMacBrand = useSmartCubeStore(state => state.pendingMacBrand);
+  const pendingMacDeviceName = useSmartCubeStore(state => state.pendingMacDeviceName);
   const errorMessage = useSmartCubeStore(state => state.errorMessage);
 
   const connect = useSmartCubeStore(state => state.connect);
   const disconnect = useSmartCubeStore(state => state.disconnect);
+  const setSelectedBrand = useSmartCubeStore(state => state.setSelectedBrand);
   const newScramble = useSmartCubeStore(state => state.newScramble);
   const recalibrateGyro = useSmartCubeStore(state => state.recalibrateGyro);
   const toggleGyroActive = useSmartCubeStore(state => state.toggleGyroActive);
@@ -469,12 +475,7 @@ export function DailyCrossView({
     if (connectionStatus === 'connected') {
       disconnect();
     } else {
-      const cached = loadCachedMac();
-      if (!cached) {
-        openMacModal();
-      } else {
-        void connect(null, null, { autoStartScramble: false }).catch(() => {});
-      }
+      void connect(null, null, { autoStartScramble: false }).catch(() => {});
     }
   };
 
@@ -822,14 +823,30 @@ export function DailyCrossView({
               )}
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={openMacModal}
-                className="min-h-9 px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-slate-200 cursor-pointer"
+            <div className="flex items-center gap-2 flex-wrap">
+              <select
+                value={selectedBrand}
+                onChange={(e) => setSelectedBrand(e.target.value)}
+                disabled={connectionStatus === 'connected' || connectionStatus === 'connecting'}
+                aria-label={t('smartCube.brand.label', 'Marque du cube')}
+                className="min-h-9 px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] text-xs font-semibold text-[#f0f1ed] focus:outline-none focus:border-[#9eb5aa] disabled:opacity-60 cursor-pointer"
               >
-                {t('smartCube.action.changeMac', 'MAC')}
-              </button>
+                <option value="auto">{t('smartCube.brand.auto', SMART_CUBE_BRAND_LABELS.auto)}</option>
+                {SMART_CUBE_BRANDS.map((b) => (
+                  <option key={b} value={b}>
+                    {SMART_CUBE_BRAND_LABELS[b]}
+                  </option>
+                ))}
+              </select>
+              {brandRequiresMac && (
+                <button
+                  type="button"
+                  onClick={openMacModal}
+                  className="min-h-9 px-2.5 rounded-lg bg-[#252b2e] border border-[#41494c] hover:border-[#9eb5aa] text-xs font-semibold text-slate-200 cursor-pointer"
+                >
+                  {t('smartCube.action.changeMac', 'MAC')}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={handleConnectClick}
@@ -1010,6 +1027,8 @@ export function DailyCrossView({
           <MacAddressModal
             isOpen={isMacModalOpen}
             initialMac={macAddress ?? (loadCachedMac() || '')}
+            brand={pendingMacBrand}
+            deviceName={pendingMacDeviceName}
             onClose={closeMacModal}
             onSaveAndConnect={handleSaveMacAndConnect}
             onForget={clearMac}

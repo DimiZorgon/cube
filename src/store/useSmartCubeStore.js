@@ -1,6 +1,10 @@
 // src/store/useSmartCubeStore.js
 import { create } from 'zustand';
-import { ganBleDriver as defaultGanBleDriver, GanBleDriver } from '../utils/smartCube/ganBleDriver.js';
+import {
+  smartCubeDriver,
+  MultiBrandSmartCubeDriver,
+  MacRequiredError
+} from '../utils/smartCube/smartCubeDriverManager.js';
 import {
   loadCachedMac,
   saveCachedMac,
@@ -15,7 +19,8 @@ import {
   loadSmartCubeSolvesAsync,
   saveSmartCubeSolvesAsync,
   assignMissingSolveNumbers,
-  mergeImportedSolves
+  mergeImportedSolves,
+  normalizeSolveToV3
 } from '../utils/smartCube/sessionStorage.js';
 import { parseImportedSolvesInput } from '../utils/smartCube/solveExport.js';
 import { resolveMoveTiming } from '../utils/smartCube/solveMetrics.js';
@@ -67,12 +72,17 @@ export {
 
 export class SmartCubeStore {
   constructor(driver = null) {
-    this.driver = driver || new GanBleDriver();
+    this.driver = driver || new MultiBrandSmartCubeDriver();
     const initialMoves = [];
 
     this.state = {
       connectionStatus: 'disconnected',
       deviceName: null,
+      selectedBrand: this.driver.selectedBrand || 'auto',
+      activeBrand: this.driver.activeBrand || null,
+      brandRequiresMac: this.driver.brandRequiresMac ?? true,
+      pendingMacBrand: null,
+      pendingMacDeviceName: '',
       macAddress: loadCachedMac(),
       batteryLevel: null,
       gyroQuaternion: null,
@@ -175,19 +185,46 @@ export class SmartCubeStore {
     };
   }
 
-  async connect(deviceInstance = null, explicitMac = null, _options = {}) {
+  setSelectedBrand(brand = 'auto') {
+    if (typeof this.driver.setSelectedBrand === 'function') {
+      this.driver.setSelectedBrand(brand);
+    }
+    this.state.selectedBrand = this.driver.selectedBrand || brand;
+    this.state.brandRequiresMac = this.driver.brandRequiresMac ?? true;
+  }
+
+  subscribeMove(callback, options = {}) {
+    if (typeof this.driver.subscribeMove === 'function') {
+      return this.driver.subscribeMove(callback, options);
+    }
+    return () => {};
+  }
+
+  async connect(deviceInstance = null, explicitMac = null, options = {}) {
+    if (options?.brand && typeof this.driver.setSelectedBrand === 'function') {
+      this.driver.setSelectedBrand(options.brand);
+    }
     const targetMac = explicitMac || this.state.macAddress || loadCachedMac();
     this.state.connectionStatus = 'connecting';
     this.state.errorMessage = null;
+    this.state.selectedBrand = this.driver.selectedBrand || this.state.selectedBrand;
+    this.state.brandRequiresMac = this.driver.brandRequiresMac ?? true;
 
     try {
       if (targetMac) {
         this.driver.setMacAddress(targetMac);
       }
-      const info = await this.driver.connect(deviceInstance);
+      const info = await this.driver.connect(deviceInstance, explicitMac || null, options);
+      const resolvedBrand = info?.brand || this.driver.activeBrand || (this.state.selectedBrand !== 'auto' ? this.state.selectedBrand : 'gan');
+      const resolvedRequiresMac = this.driver.brandRequiresMac ?? true;
       this.state.connectionStatus = 'connected';
-      this.state.deviceName = info?.deviceName || 'GAN 16 ui';
-      this.state.macAddress = targetMac || info?.macAddress || null;
+      this.state.deviceName = info?.deviceName || this.driver.device?.name || resolvedBrand.toUpperCase();
+      this.state.activeBrand = resolvedBrand;
+      this.state.brandRequiresMac = resolvedRequiresMac;
+      this.state.macAddress = resolvedRequiresMac ? (info?.macAddress || targetMac || null) : this.state.macAddress;
+      this.state.isMacModalOpen = false;
+      this.state.pendingMacBrand = null;
+      this.state.pendingMacDeviceName = '';
       if (info?.batteryLevel !== undefined) {
         const b = normalizeBatteryValue(info.batteryLevel);
         if (b !== null) this.state.batteryLevel = b;
@@ -203,6 +240,16 @@ export class SmartCubeStore {
       }
       return info;
     } catch (err) {
+      if (err?.code === 'MAC_REQUIRED' || err instanceof MacRequiredError) {
+        this.state.connectionStatus = 'disconnected';
+        this.state.errorMessage = null;
+        this.state.isMacModalOpen = true;
+        this.state.activeBrand = err.brand || this.driver.activeBrand || null;
+        this.state.brandRequiresMac = true;
+        this.state.pendingMacBrand = err.brand || this.driver.activeBrand || null;
+        this.state.pendingMacDeviceName = err.deviceName || '';
+        return null;
+      }
       this.state.connectionStatus = 'error';
       this.state.errorMessage = err.message || 'Erreur lors de la connexion Bluetooth';
       throw err;
@@ -214,6 +261,10 @@ export class SmartCubeStore {
     this.driver.disconnect();
     this.state.connectionStatus = 'disconnected';
     this.state.deviceName = null;
+    this.state.activeBrand = null;
+    this.state.brandRequiresMac = this.driver.brandRequiresMac ?? true;
+    this.state.pendingMacBrand = null;
+    this.state.pendingMacDeviceName = '';
     this.state.batteryLevel = null;
     this.state.errorMessage = null;
     if (this.state.scrambleGenerationStatus === 'loading') {
@@ -788,12 +839,17 @@ const rawZustandStore = create((set, get) => {
     }
   };
 
-  defaultGanBleDriver.onStatusChange = (status, error) => {
+  smartCubeDriver.onStatusChange = (status, error) => {
     set({
       connectionStatus: status,
       errorMessage: error || null,
       ...(status === 'disconnected' || status === 'error'
-        ? { deviceName: null, batteryLevel: null }
+        ? {
+            deviceName: null,
+            activeBrand: null,
+            brandRequiresMac: smartCubeDriver.brandRequiresMac,
+            batteryLevel: null
+          }
         : {})
     });
   };
@@ -804,18 +860,18 @@ const rawZustandStore = create((set, get) => {
     zustandBatteryRetryTimers = [];
   };
 
-  defaultGanBleDriver.onBattery = (level) => {
+  smartCubeDriver.onBattery = (level) => {
     const normalized = normalizeBatteryValue(level);
     if (normalized !== null) {
       set({ batteryLevel: normalized });
     }
   };
 
-  defaultGanBleDriver.onMove = (moveData) => {
+  smartCubeDriver.onMove = (moveData) => {
     get().handleIncomingMove(moveData);
   };
 
-  defaultGanBleDriver.onGyro = (quaternion) => {
+  smartCubeDriver.onGyro = (quaternion) => {
     const state = get();
     zustandLastGyroSampleWallMs = trySampleGyro(
       zustandGyroSamples,
@@ -827,7 +883,7 @@ const rawZustandStore = create((set, get) => {
     set({ gyroQuaternion: quaternion });
   };
 
-  defaultGanBleDriver.onFacelets = (facelets) => {
+  smartCubeDriver.onFacelets = (facelets) => {
     // Ne pas écraser le simulateur en plein mélange guidé
     if (get().timerStatus !== 'scrambling') {
       zustandCubeSimulator = new CubeStateSimulator(facelets);
@@ -840,6 +896,11 @@ const rawZustandStore = create((set, get) => {
   return {
     connectionStatus: 'disconnected',
     deviceName: null,
+    selectedBrand: smartCubeDriver.selectedBrand || 'auto',
+    activeBrand: null,
+    brandRequiresMac: smartCubeDriver.brandRequiresMac,
+    pendingMacBrand: null,
+    pendingMacDeviceName: '',
     macAddress: loadCachedMac(),
     batteryLevel: null,
     gyroQuaternion: null,
@@ -878,14 +939,25 @@ const rawZustandStore = create((set, get) => {
     phaseSplits: {},
     phaseSteps: [],
 
+    setSelectedBrand: (brand = 'auto') => {
+      smartCubeDriver.setSelectedBrand(brand);
+      set({
+        selectedBrand: smartCubeDriver.selectedBrand,
+        brandRequiresMac: smartCubeDriver.brandRequiresMac
+      });
+    },
+
+    subscribeMove: (callback, options = {}) => smartCubeDriver.subscribeMove(callback, options),
+
     openMacModal: () => set({ isMacModalOpen: true }),
-    closeMacModal: () => set({ isMacModalOpen: false }),
+    closeMacModal: () => set({ isMacModalOpen: false, pendingMacBrand: null, pendingMacDeviceName: '' }),
 
     setMacAddress: (rawMac, persist = true) => {
       if (!isValidMacAddress(rawMac)) {
         throw new Error('Format d’adresse MAC invalide');
       }
       const formatted = persist ? saveCachedMac(rawMac) : formatMacAddress(rawMac);
+      smartCubeDriver.setMacAddress(formatted);
       set({ macAddress: formatted, isMacModalOpen: false });
       return formatted;
     },
@@ -898,8 +970,8 @@ const rawZustandStore = create((set, get) => {
     refreshBattery: async () => {
       if (get().connectionStatus !== 'connected') return null;
       try {
-        const res = await defaultGanBleDriver.requestBattery();
-        const normalized = normalizeBatteryValue(res ?? defaultGanBleDriver.batteryLevel);
+        const res = await smartCubeDriver.requestBattery();
+        const normalized = normalizeBatteryValue(res ?? smartCubeDriver.batteryLevel);
         if (normalized !== null) {
           set({ batteryLevel: normalized });
         }
@@ -912,25 +984,35 @@ const rawZustandStore = create((set, get) => {
     connect: async (deviceInstance = null, explicitMac = null, options = {}) => {
       const autoStartScramble = options?.autoStartScramble !== false;
       const state = get();
+      if (options?.brand) {
+        smartCubeDriver.setSelectedBrand(options.brand);
+      }
       const targetMac = explicitMac || state.macAddress || loadCachedMac();
 
-      if (!targetMac && !deviceInstance) {
-        set({ isMacModalOpen: true });
-        return;
-      }
-
-      set({ connectionStatus: 'connecting', errorMessage: null });
+      set({
+        connectionStatus: 'connecting',
+        errorMessage: null,
+        selectedBrand: smartCubeDriver.selectedBrand,
+        brandRequiresMac: smartCubeDriver.brandRequiresMac
+      });
 
       try {
         if (targetMac) {
-          defaultGanBleDriver.setMacAddress(targetMac);
+          smartCubeDriver.setMacAddress(targetMac);
         }
-        const info = await defaultGanBleDriver.connect(deviceInstance);
-        const initialBatt = normalizeBatteryValue(info?.batteryLevel ?? defaultGanBleDriver.batteryLevel);
+        const info = await smartCubeDriver.connect(deviceInstance, explicitMac || null, options);
+        const resolvedBrand = info?.brand || smartCubeDriver.activeBrand || (smartCubeDriver.selectedBrand !== 'auto' ? smartCubeDriver.selectedBrand : 'gan');
+        const resolvedRequiresMac = smartCubeDriver.brandRequiresMac;
+        const initialBatt = normalizeBatteryValue(info?.batteryLevel ?? smartCubeDriver.batteryLevel);
         set({
           connectionStatus: 'connected',
-          deviceName: info?.deviceName || 'GAN 16 ui',
-          macAddress: targetMac || info?.macAddress || null,
+          deviceName: info?.deviceName || smartCubeDriver.device?.name || resolvedBrand.toUpperCase(),
+          activeBrand: resolvedBrand,
+          brandRequiresMac: resolvedRequiresMac,
+          macAddress: resolvedRequiresMac ? (info?.macAddress || targetMac || null) : state.macAddress,
+          isMacModalOpen: false,
+          pendingMacBrand: null,
+          pendingMacDeviceName: '',
           ...(initialBatt !== null ? { batteryLevel: initialBatt } : {})
         });
 
@@ -943,13 +1025,13 @@ const rawZustandStore = create((set, get) => {
           get().startScrambleTracking(get().scramble, { autoInspect: true });
         }
 
-        await defaultGanBleDriver.requestHardware().catch(() => {});
+        await smartCubeDriver.requestHardware().catch(() => {});
         await delay(POST_CONNECT_GAP_MS);
-        await defaultGanBleDriver.requestFacelets().catch(() => {});
+        await smartCubeDriver.requestFacelets().catch(() => {});
         await delay(POST_CONNECT_GAP_MS);
         await get().refreshBattery();
 
-        // Relances non bloquantes si le cube GAN ignore la 1re requête batterie pendant l'init GATT
+        // Relances non bloquantes si le cube ignore la 1re requête batterie pendant l'init GATT
         clearBatteryRetryTimers();
         for (const waitMs of [500, 1400, 2800]) {
           const timerId = setTimeout(() => {
@@ -959,7 +1041,20 @@ const rawZustandStore = create((set, get) => {
           }, waitMs);
           zustandBatteryRetryTimers.push(timerId);
         }
+        return info;
       } catch (err) {
+        if (err?.code === 'MAC_REQUIRED' || err instanceof MacRequiredError) {
+          set({
+            connectionStatus: 'disconnected',
+            errorMessage: null,
+            isMacModalOpen: true,
+            activeBrand: err.brand || smartCubeDriver.activeBrand || null,
+            brandRequiresMac: true,
+            pendingMacBrand: err.brand || smartCubeDriver.activeBrand || null,
+            pendingMacDeviceName: err.deviceName || ''
+          });
+          return null;
+        }
         set({
           connectionStatus: 'error',
           errorMessage: err.message || 'Erreur lors de la connexion Bluetooth'
@@ -971,7 +1066,7 @@ const rawZustandStore = create((set, get) => {
     disconnect: () => {
       clearBatteryRetryTimers();
       zustandScrambleRequestId += 1;
-      defaultGanBleDriver.disconnect();
+      smartCubeDriver.disconnect();
       zustandLastSerial = null;
       zustandDroppedPackets = 0;
       zustandGyroSamples = [];
@@ -979,6 +1074,10 @@ const rawZustandStore = create((set, get) => {
       set(s => ({
         connectionStatus: 'disconnected',
         deviceName: null,
+        activeBrand: null,
+        brandRequiresMac: smartCubeDriver.brandRequiresMac,
+        pendingMacBrand: null,
+        pendingMacDeviceName: '',
         batteryLevel: null,
         errorMessage: null,
         ...(s.scrambleGenerationStatus === 'loading' ? { scrambleGenerationStatus: 'idle' } : {})
@@ -1656,8 +1755,25 @@ const rawZustandStore = create((set, get) => {
     },
 
     attachOptimalCrossToSolve: (solveId, optimalCross) => {
-      if (!solveId || !optimalCross || !Array.isArray(optimalCross.moves)) return;
+      if (!solveId || !optimalCross || (!Array.isArray(optimalCross.moves) && optimalCross.mode !== 'xcross')) return;
       let changed = false;
+      const moves = Array.isArray(optimalCross.moves) ? optimalCross.moves : [];
+      const isUnfoundXCross = optimalCross.mode === 'xcross' && optimalCross.found === false;
+      const nextOptimalCross = {
+        moves,
+        moveCount: isUnfoundXCross && (optimalCross.moveCount === null || optimalCross.moveCount === undefined)
+          ? null
+          : (optimalCross.moveCount ?? moves.length),
+        face: isUnfoundXCross && (optimalCross.face === null || optimalCross.face === undefined)
+          ? null
+          : (optimalCross.face ?? 'U'),
+        ...(optimalCross.mode !== undefined ? { mode: optimalCross.mode } : {}),
+        ...(optimalCross.found !== undefined ? { found: optimalCross.found } : {}),
+        ...('slot' in optimalCross ? { slot: optimalCross.slot } : {}),
+        ...(optimalCross.maxDepth !== undefined ? { maxDepth: optimalCross.maxDepth } : {}),
+        ...(optimalCross.byFace !== undefined ? { byFace: optimalCross.byFace } : {}),
+        ...(optimalCross.bySlot !== undefined ? { bySlot: optimalCross.bySlot } : {})
+      };
       const next = get().sessionSolves.map(s => {
         if (s.id !== solveId) return s;
         changed = true;
@@ -1665,11 +1781,7 @@ const rawZustandStore = create((set, get) => {
           ...s,
           analysis: {
             ...(s.analysis || {}),
-            optimalCross: {
-              moves: optimalCross.moves,
-              moveCount: optimalCross.moveCount ?? optimalCross.moves.length,
-              face: optimalCross.face === 'D' ? 'D' : 'U'
-            }
+            optimalCross: nextOptimalCross
           }
         });
       });
