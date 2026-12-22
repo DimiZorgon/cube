@@ -2,7 +2,7 @@
 // Met à jour le <head> (titre, description, canonical, hreflang, OG, robots, JSON-LD) à chaque navigation.
 // Les balises existent déjà dans le HTML initial (index.html / pages prérendues) :
 // on les met à jour en place plutôt que d'en ajouter, pour éviter les doublons.
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router';
 import { buildHead } from './seo.js';
 import { detectLang } from './routeConfig.js';
@@ -66,6 +66,18 @@ export function applyHead(head) {
   upsertJsonLd(head.jsonLd);
 }
 
+function shallowEqualObj(a, b) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  for (const k of keysA) {
+    if (a[k] !== b[k]) return false;
+  }
+  return true;
+}
+
 /**
  * @param {string} key   clé SEO (voir src/routes/seo.js)
  * @param {object} [vars] variables d'interpolation (ex. { caseName, methodName })
@@ -73,10 +85,16 @@ export function applyHead(head) {
 export function useSeo(key, vars) {
   const { pathname } = useLocation();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
-  const varsKey = JSON.stringify(vars || {});
+  const lastAppliedRef = useRef({ key: null, path: null, vars: null });
 
   useEffect(() => {
+    const nextVars = vars || {};
+    const prev = lastAppliedRef.current;
+    if (prev.key === key && prev.path === path && shallowEqualObj(prev.vars, nextVars)) {
+      return;
+    }
+    lastAppliedRef.current = { key, path, vars: { ...nextVars } };
     const lang = detectLang(window.location.pathname);
-    applyHead(buildHead({ key, lang, path, vars: JSON.parse(varsKey) }));
-  }, [key, path, varsKey]);
+    applyHead(buildHead({ key, lang, path, vars: nextVars }));
+  }, [key, path, vars]);
 }

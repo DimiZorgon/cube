@@ -7,11 +7,12 @@ import {
 
 describe('solveAnalysis', () => {
   it('détecte les annulations et redondances sans faux positif sur les doubles tours GAN', () => {
-    // Double tour GAN (R + R rapide < 350ms) : aucune inefficacité
+    // Double tour GAN (R + R rapide < 350ms, incluant burst BLE 0ms) : aucune inefficacité
     const fastDouble = detectMoveInefficiencies([
       { move: 'R', stepTime: 0 },
       { move: 'R', stepTime: 120 },
-      { move: 'U', stepTime: 200 }
+      { move: 'U', stepTime: 200 },
+      { move: 'U', stepTime: 0 }
     ]);
     expect(fastDouble.cancelledCount).toBe(0);
     expect(fastDouble.redundantCount).toBe(0);
@@ -54,6 +55,8 @@ describe('solveAnalysis', () => {
       { relMs: 0, q: [0, 0, 0, 1] },
       // Rotation 90° autour de Z dans GAN (= Y dans Three) à 2500ms (F2L)
       { relMs: 2500, q: [0, 0, s, s] },
+      // Échantillon dans la fenêtre de cooldown (< 350ms après 2500ms) : doit être ignoré
+      { relMs: 2600, q: [0, 0, 1, 0] },
       // Deuxième rotation 90° à 6000ms (OLL)
       { relMs: 6000, q: [0, 0, 1, 0] }
     ];

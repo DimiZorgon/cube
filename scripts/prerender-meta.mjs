@@ -67,9 +67,13 @@ function buildFallbackLinks(lang, routeSeoKey) {
     { href: localizedPath(paths.play(), lang), label: isEn ? 'Play' : 'Jouer' },
     { href: localizedPath(paths.virtual(), lang), label: isEn ? 'Virtual Simulation' : 'Simulation virtuelle' },
     { href: localizedPath(paths.smartCube(), lang), label: 'Smart Cube GAN' },
+    { href: localizedPath(paths.smartCubeTraining(), lang), label: isEn ? 'Smart Cube Training' : 'Entraînement Smart Cube' },
+    { href: localizedPath(paths.smartCubeQuiz(), lang), label: isEn ? 'Smart Cube OLL/PLL Quiz' : 'Quiz OLL/PLL Smart Cube' },
+    { href: localizedPath(paths.smartCubeAnalytics(), lang), label: isEn ? 'Smart Cube Analytics' : 'Analyse Smart Cube' },
     { href: localizedPath(paths.daily(), lang), label: isEn ? 'Daily Challenges' : 'Défis Daily' },
     { href: localizedPath(paths.timer(), lang), label: isEn ? 'Speed Timer' : 'Chronomètre' },
     { href: localizedPath(paths.algos(), lang), label: isEn ? 'Solving Methods' : 'Méthodes & Algorithmes' },
+    { href: localizedPath(paths.twoSidedPllQuiz(), lang), label: isEn ? '2-Sided PLL Quiz' : 'Quiz 2-Sided PLL' },
     { href: localizedPath(paths.solver(), lang), label: isEn ? 'Solver' : 'Solveur' }
   ];
 

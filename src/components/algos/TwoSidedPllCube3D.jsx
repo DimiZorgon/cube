@@ -8,13 +8,14 @@ import { CubeLighting } from '../CubeLighting';
 import { createCaseCubies, invertAlgo } from '../../utils/algoParser';
 import { expandAlgoToOuterMoves } from '../../utils/cubeMath';
 
-function LockedCameraLookAt() {
-  const { camera } = useThree();
+function LockedCameraLookAt({ renderKey }) {
+  const { camera, invalidate } = useThree();
   useEffect(() => {
     camera.position.set(3.85, 3.65, 3.85);
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-  }, [camera]);
+    invalidate();
+  }, [camera, invalidate, renderKey]);
   return null;
 }
 
@@ -34,13 +35,15 @@ export function TwoSidedPllCube3D({ pllCase, preAuf = '', postAuf = '', yRot = '
     });
   }, [pllCase, preAuf, postAuf, yRot]);
 
+  const renderKey = `${pllCase?.id || ''}|${preAuf}|${postAuf}|${yRot}`;
+
   return (
     <div
       className="w-full h-64 sm:h-72 rounded-xl bg-[#1b2023] border border-[#394144] overflow-hidden select-none pointer-events-none"
       aria-label={pllCase ? '2-Sided PLL 3D view' : '3D view'}
     >
-      <Canvas camera={{ position: [3.85, 3.65, 3.85], fov: 38 }}>
-        <LockedCameraLookAt />
+      <Canvas frameloop="demand" dpr={[1, 2]} camera={{ position: [3.85, 3.65, 3.85], fov: 38 }}>
+        <LockedCameraLookAt renderKey={renderKey} />
         <CubeLighting />
         <group>
           {cubies.map(data => (

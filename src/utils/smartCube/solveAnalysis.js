@@ -21,22 +21,26 @@ function parseMoveEntry(entry, index, prevRelMs) {
   let move = '';
   let stepTime = 0;
   let relMs = prevRelMs;
+  let hasTiming = false;
 
   if (typeof entry === 'string') {
     move = entry.trim();
   } else if (Array.isArray(entry)) {
     move = String(entry[0] ?? '').trim();
+    hasTiming = entry.length > 1 && Number.isFinite(Number(entry[1]));
     stepTime = Math.max(0, Number(entry[1]) || 0);
     relMs = index === 0 ? stepTime : prevRelMs + stepTime;
   } else if (entry && typeof entry === 'object') {
     move = String(entry.move ?? '').trim();
+    hasTiming = (typeof entry.stepTime === 'number' && Number.isFinite(entry.stepTime))
+      || (typeof entry.relMs === 'number' && Number.isFinite(entry.relMs));
     stepTime = Math.max(0, Number(entry.stepTime) || 0);
     relMs = typeof entry.relMs === 'number' && Number.isFinite(entry.relMs)
       ? Math.max(0, entry.relMs)
       : (index === 0 ? stepTime : prevRelMs + stepTime);
   }
 
-  return { move, stepTime, relMs, index };
+  return { move, stepTime, relMs, index, hasTiming };
 }
 
 function parseOuterTurn(token) {
@@ -83,7 +87,8 @@ export function detectMoveInefficiencies(moveTimings = []) {
       curr.face === next.face &&
       (curr.turns === 1 || curr.turns === 3) &&
       next.turns === curr.turns &&
-      nextEntry.stepTime > 0 &&
+      nextEntry.hasTiming &&
+      nextEntry.stepTime >= 0 &&
       nextEntry.stepTime < SMART_DOUBLE_MERGE_MS
     ) {
       logical.push({

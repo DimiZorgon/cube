@@ -371,14 +371,19 @@ export function SmartCubeQuizPage() {
     }
   }, [recordAttempt]);
 
+  // Abonnement exclusif aux mouvements BLE (n'écrase plus le singleton onMove ni onFacelets)
   useEffect(() => {
-    const previousOnMove = defaultGanBleDriver.onMove;
-    defaultGanBleDriver.onMove = (ev) => handleIncomingTurn(ev);
-    return () => {
-      defaultGanBleDriver.onMove = previousOnMove;
-      reqIdRef.current += 1;
-    };
+    const unsubscribe = defaultGanBleDriver.subscribeMove(
+      (ev) => handleIncomingTurn(ev),
+      { exclusive: true }
+    );
+    return unsubscribe;
   }, [handleIncomingTurn]);
+
+  // Annulation des générations de scramble uniquement au démontage
+  useEffect(() => () => {
+    reqIdRef.current += 1;
+  }, []);
 
   useEffect(() => {
     const cubies = createCaseCubies({

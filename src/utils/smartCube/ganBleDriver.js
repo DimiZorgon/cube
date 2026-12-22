@@ -117,6 +117,8 @@ export class GanBleDriver {
     this.onFacelets = () => {};
     this.onGyro = () => {};
     this.onBattery = () => {};
+    this._moveSubscribers = new Set();
+    this._exclusiveMoveSubscribers = new Set();
 
     // Internal bound listeners
     this._onDisconnected = this._handleDisconnected.bind(this);
@@ -605,6 +607,19 @@ export class GanBleDriver {
     await this.sendCommand(cmd);
   }
 
+  /**
+   * Subscribe to BLE move events without overwriting the singleton `onMove` callback.
+   * When `exclusive: true`, pauses default `onMove` / `onFacelets` store callbacks while active.
+   */
+  subscribeMove(callback, { exclusive = false } = {}) {
+    if (typeof callback !== 'function') return () => {};
+    const target = exclusive ? this._exclusiveMoveSubscribers : this._moveSubscribers;
+    target.add(callback);
+    return () => {
+      target.delete(callback);
+    };
+  }
+
   // --- Internal Handlers ---
 
   _handleDisconnected() {
@@ -652,13 +667,19 @@ export class GanBleDriver {
           ? decoded.moves
           : [decoded];
         for (const m of moveItems) {
-          this.onMove({
+          const payload = {
             move: m.move,
             face: m.face,
             direction: m.direction,
             timestamp: m.cubeTimestamp,
             serial: m.serial
-          });
+          };
+          if (this._exclusiveMoveSubscribers.size > 0) {
+            for (const sub of this._exclusiveMoveSubscribers) sub(payload);
+          } else {
+            this.onMove(payload);
+            for (const sub of this._moveSubscribers) sub(payload);
+          }
         }
       } else if (decoded.type === 'BATTERY') {
         if (typeof decoded.batteryLevel === 'number' && !isNaN(decoded.batteryLevel)) {
@@ -668,7 +689,7 @@ export class GanBleDriver {
         const q = decoded.quaternion;
         this.onGyro([q.qx, q.qy, q.qz, q.qw]);
       } else if (decoded.type === 'FACELETS') {
-        if (decoded.facelets) {
+        if (decoded.facelets && this._exclusiveMoveSubscribers.size === 0) {
           this.onFacelets(decoded.facelets);
         }
       }

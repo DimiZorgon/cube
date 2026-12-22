@@ -453,7 +453,9 @@ export function buildAnnotatedReconstruction(solve) {
   const allMoves = getSolveMovesArray(solve);
 
   const rawSplits = solve.splits || {};
-  const needsEnrich = rawSplits.cross && rawSplits.cross.startMoveIndex === undefined;
+  const needsEnrich = CFOP_PHASE_ORDER.some(
+    (phaseKey) => rawSplits[phaseKey] && rawSplits[phaseKey].startMoveIndex === undefined
+  );
   const splits = needsEnrich
     ? enrichPhaseSplits(rawSplits, Array.isArray(solve.moveTimings) && solve.moveTimings.length > 0
       ? solve.moveTimings

@@ -72,6 +72,8 @@ export function TwoSidedPllQuizPage() {
   const [bestStreak, setBestStreak] = useState(0);
   const lastCaseIdRef = useRef(null);
 
+  const allPllPool = useMemo(() => filterQuizCases({ categoryMode: 'PLL' }), []);
+
   const nextQuestion = useCallback((pool) => {
     if (!pool || pool.length === 0) {
       setCurrentCase(null);
@@ -88,7 +90,6 @@ export function TwoSidedPllQuizPage() {
     lastCaseIdRef.current = chosen.id;
 
     // 4 choix pour le mode QCM (complète depuis l'ensemble des PLL si le filtre contient < 4 cas)
-    const allPllPool = filterQuizCases({ categoryMode: 'PLL' });
     const distractors = shuffle(
       allPllPool.filter(c => c.id !== chosen.id)
     ).slice(0, 3);
@@ -104,7 +105,7 @@ export function TwoSidedPllQuizPage() {
     setSelectedAnswerId(null);
     setHasAnswered(false);
     setGridQuery('');
-  }, [setGridQuery]);
+  }, [allPllPool, setGridQuery]);
 
   useEffect(() => {
     nextQuestion(filteredCases);

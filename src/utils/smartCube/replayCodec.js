@@ -273,9 +273,11 @@ export async function decodeReplayPayload(encoded) {
     lastF2LMoves: 0
   };
 
+  const seenMoves = [];
   for (let i = 0; i < moveTimings.length; i++) {
     const entry = moveTimings[i];
     sim.applyMove(entry.move);
+    seenMoves.push(entry);
     const isLast = i === moveTimings.length - 1;
     const stepElapsed = isLast ? Math.max(entry.relMs, roundedElapsedMs) : entry.relMs;
 
@@ -294,7 +296,7 @@ export async function decodeReplayPayload(encoded) {
       completedF2LSlots: phaseState.completedF2LSlots,
       lastF2LSplitMs: phaseState.lastF2LSplitMs,
       lastF2LMoves: phaseState.lastF2LMoves,
-      moveHistory: moveTimings.slice(0, i + 1),
+      moveHistory: seenMoves,
       timestamp: baseTs + entry.relMs
     });
   }

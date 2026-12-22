@@ -3,9 +3,31 @@
 
 import { solveOptimalCross } from './optimalCrossSolver.js';
 
+const MAX_SCRAMBLE_LENGTH = 512;
+const WORKER_TIMEOUT_MS = 15000;
+
 let workerInstance = null;
 let requestCounter = 0;
 const pending = new Map();
+
+function resetWorker(reason) {
+  if (workerInstance) {
+    try {
+      workerInstance.terminate();
+    } catch {
+      // Ignore termination errors
+    }
+    workerInstance = null;
+  }
+  if (pending.size > 0) {
+    const err = reason || new Error('Optimal cross worker error');
+    for (const [, entry] of pending) {
+      clearTimeout(entry.timer);
+      entry.reject(err);
+    }
+    pending.clear();
+  }
+}
 
 function getWorker() {
   if (typeof Worker === 'undefined') return null;
@@ -18,30 +40,41 @@ function getWorker() {
       const { id, result, error } = event.data || {};
       const entry = pending.get(id);
       if (!entry) return;
+      clearTimeout(entry.timer);
       pending.delete(id);
       if (error) entry.reject(new Error(error));
       else entry.resolve(result);
     };
     workerInstance.onerror = (err) => {
-      for (const [, entry] of pending) {
-        entry.reject(new Error(err?.message || 'Optimal cross worker error'));
-      }
-      pending.clear();
-      workerInstance = null;
+      resetWorker(new Error(err?.message || 'Optimal cross worker error'));
+    };
+    workerInstance.onmessageerror = () => {
+      resetWorker(new Error('Optimal cross worker message deserialization error'));
     };
   }
   return workerInstance;
 }
 
 export function solveOptimalCrossInWorker(scramble, face = 'U') {
+  if (typeof scramble !== 'string' || scramble.length > MAX_SCRAMBLE_LENGTH) {
+    return Promise.reject(new Error('Mélange invalide ou trop long pour la croix optimale.'));
+  }
+  const safeFace = face === 'D' ? 'D' : 'U';
+
   const worker = getWorker();
   if (!worker) {
-    return Promise.resolve().then(() => solveOptimalCross(scramble, face));
+    return Promise.resolve().then(() => solveOptimalCross(scramble, safeFace));
   }
 
   return new Promise((resolve, reject) => {
     const id = ++requestCounter;
-    pending.set(id, { resolve, reject });
-    worker.postMessage({ id, scramble, face });
+    const timer = setTimeout(() => {
+      pending.delete(id);
+      resetWorker(new Error('Délai dépassé lors du calcul de la croix optimale.'));
+      reject(new Error('Délai dépassé lors du calcul de la croix optimale.'));
+    }, WORKER_TIMEOUT_MS);
+
+    pending.set(id, { resolve, reject, timer });
+    worker.postMessage({ id, scramble, face: safeFace });
   });
 }

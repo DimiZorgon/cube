@@ -678,6 +678,7 @@ function buildBreadcrumbNode({ key, lang, canonical, baseTitle }) {
   } else if (key === 'twoSidedPllQuiz') {
     items.push({ name: labels.algos, item: absoluteUrl(paths.algos(), lang) });
     items.push({ name: '3x3', item: absoluteUrl(paths.algosSize('3x3'), lang) });
+    items.push({ name: 'CFOP', item: absoluteUrl('/algos/3x3/cfop', lang) });
     items.push({ name: baseTitle, item: canonical });
   } else if (key.startsWith('game.')) {
     items.push({ name: labels.play, item: absoluteUrl(paths.play(), lang) });

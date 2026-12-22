@@ -224,7 +224,20 @@ export function detectSolveCases(scramble, moveTimings = [], splits = {}, crossF
   const f2lEnd = typeof splits?.f2l?.endMoveIndex === 'number' ? splits.f2l.endMoveIndex : -1;
   const ollEnd = typeof splits?.oll?.endMoveIndex === 'number' ? splits.oll.endMoveIndex : -1;
 
+  // Vérifie l'état initial (croix/F2L déjà résolus en 0 mouvement après le scramble)
+  const initialState = sim.getFaceletString();
+  if (effectiveCross === 'auto' && isCrossSolved(initialState, 'auto')) {
+    effectiveCross = resolveCrossFaceFromState(initialState, 'auto');
+  }
+  if (effectiveCross !== 'auto') {
+    const initOll = identifyOllCase(initialState, effectiveCross);
+    if (initOll) ollId = initOll;
+    const initPll = identifyPllCase(initialState, effectiveCross);
+    if (initPll) pllId = initPll;
+  }
+
   for (let i = 0; i < moveTimings.length; i++) {
+    if (ollId !== null && pllId !== null) break;
     const mv = extractMoveToken(moveTimings[i]);
     if (mv) sim.applyMove(mv);
     const state = sim.getFaceletString();
@@ -233,17 +246,25 @@ export function detectSolveCases(scramble, moveTimings = [], splits = {}, crossF
       effectiveCross = resolveCrossFaceFromState(state, 'auto');
     }
 
-    if (ollId === null && (i === f2lEnd || (f2lEnd === -1 && effectiveCross !== 'auto'))) {
-      const candidate = identifyOllCase(state, effectiveCross);
-      if (candidate) ollId = candidate;
+    const resolvedCross = effectiveCross !== 'auto'
+      ? effectiveCross
+      : (i >= f2lEnd && f2lEnd >= 0 ? resolveCrossFaceFromState(state, 'auto') : 'auto');
+
+    if (ollId === null && resolvedCross !== 'auto' && (f2lEnd === -1 || i >= f2lEnd)) {
+      const candidate = identifyOllCase(state, resolvedCross);
+      if (candidate) {
+        ollId = candidate;
+        effectiveCross = resolvedCross;
+      }
     }
 
-    if (pllId === null && (i === ollEnd || (ollEnd === -1 && effectiveCross !== 'auto'))) {
-      const candidate = identifyPllCase(state, effectiveCross);
-      if (candidate) pllId = candidate;
+    if (pllId === null && resolvedCross !== 'auto' && (ollEnd === -1 || i >= ollEnd)) {
+      const candidate = identifyPllCase(state, resolvedCross);
+      if (candidate) {
+        pllId = candidate;
+        effectiveCross = resolvedCross;
+      }
     }
-
-    if (ollId !== null && pllId !== null) break;
   }
 
   return { ollId, pllId };
