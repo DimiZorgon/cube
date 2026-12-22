@@ -1372,6 +1372,7 @@ const rawZustandStore = create((set, get) => {
               f2lBreakdown: phaseUpdate.f2lBreakdown,
               crossFace: phaseUpdate.crossFace,
               gyroSamples: zustandGyroSamples,
+              gyroZeroQuaternion: state.gyroZeroQuaternion,
               droppedPackets: zustandDroppedPackets,
               solveNumber: assignedNumber
             });
@@ -1495,6 +1496,7 @@ const rawZustandStore = create((set, get) => {
         f2lBreakdown: phaseUpdate.f2lBreakdown,
         crossFace: phaseUpdate.crossFace,
         gyroSamples: zustandGyroSamples,
+        gyroZeroQuaternion: state.gyroZeroQuaternion,
         droppedPackets: zustandDroppedPackets,
         solveNumber: assignedNumber
       });

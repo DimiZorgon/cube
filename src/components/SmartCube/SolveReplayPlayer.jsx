@@ -1,7 +1,7 @@
 // src/components/SmartCube/SolveReplayPlayer.jsx
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, useFrame } from '@react-three/fiber';
 import { TrackballControls } from '@react-three/drei';
 import {
   Play,
@@ -33,8 +33,42 @@ import {
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { useClipboardCopy } from '../../hooks/useClipboardCopy';
+import {
+  createReplayGyroTrack,
+  createReplayGyroScratch,
+  sampleReplayTrackAtMs
+} from '../../utils/smartCube/replayGyro';
 
 const SPEED_OPTIONS = [0.25, 0.5, 1, 2];
+
+/**
+ * Groupe 3D qui applique l'orientation gyroscopique (ou fallback rotations x/y/z)
+ * pendant le replay sans allocation par frame.
+ */
+function ReplayGyroGroup({ track, relMs, enabled, controlsRef, children }) {
+  const groupRef = useRef(null);
+  const scratchRef = useRef(null);
+
+  useFrame(() => {
+    if (!groupRef.current) return;
+    if (!scratchRef.current) {
+      scratchRef.current = createReplayGyroScratch();
+    }
+    const scratch = scratchRef.current;
+
+    if (enabled && track?.source) {
+      if (controlsRef?.current) controlsRef.current.enabled = false;
+      sampleReplayTrackAtMs(track, relMs, scratch.target, scratch);
+      groupRef.current.quaternion.slerp(scratch.target, 0.28);
+    } else {
+      if (controlsRef?.current) controlsRef.current.enabled = true;
+      scratch.target.set(0, 0, 0, 1);
+      groupRef.current.quaternion.slerp(scratch.target, 0.25);
+    }
+  });
+
+  return <group ref={groupRef}>{children}</group>;
+}
 const DEFAULT_STEP_MS = 350;
 
 function formatReplayMs(ms) {
@@ -241,7 +275,15 @@ export function SolveReplayPlayer({
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
   const [timingMode, setTimingMode] = useState(showTimingModeToggle ? 'realtime' : 'uniform');
   const [activeAnim, setActiveAnim] = useState(null);
+  const controlsRef = useRef(null);
+  const gyroTrack = useMemo(() => createReplayGyroTrack(solve), [solve]);
+  const [gyroEnabled, setGyroEnabled] = useState(() => Boolean(gyroTrack.source));
   const { copied, error: copyError, copy: copyReconstruction } = useClipboardCopy(1600);
+
+  // Synchronise le mode gyro/rotations lorsqu'un nouveau solve est chargé
+  useEffect(() => {
+    setGyroEnabled(Boolean(gyroTrack.source));
+  }, [gyroTrack.source, solve?.id]);
 
   // Réinitialise l'état de lecture 3D dès que le solve ou le scramble change
   useEffect(() => {
@@ -525,14 +567,22 @@ export function SolveReplayPlayer({
 
         <Canvas dpr={[1, 2]} camera={{ position: size === 5 ? [6.4, 5.8, 6.8] : size === 4 ? [5.3, 4.8, 5.6] : size === 2 ? [3.3, 2.9, 3.6] : [4.2, 3.8, 4.5], fov: 48 }}>
           <CubeLighting />
-          <group rotation={flipZ2 ? [0, 0, Math.PI] : [0, 0, 0]}>
-            <AnimatedCube3D
-              cubies={cubies}
-              activeAnim={activeAnim}
-              onFinishAnim={handleFinishAnim}
-            />
-          </group>
+          <ReplayGyroGroup
+            track={gyroTrack}
+            relMs={currentRelMs}
+            enabled={gyroEnabled}
+            controlsRef={controlsRef}
+          >
+            <group rotation={flipZ2 && !(gyroEnabled && gyroTrack.source === 'gyro') ? [0, 0, Math.PI] : [0, 0, 0]}>
+              <AnimatedCube3D
+                cubies={cubies}
+                activeAnim={activeAnim}
+                onFinishAnim={handleFinishAnim}
+              />
+            </group>
+          </ReplayGyroGroup>
           <TrackballControls
+            ref={controlsRef}
             noPan={true}
             noZoom={true}
             rotateSpeed={(isMobile ? 2 : 7) * cameraSpeed}
@@ -708,20 +758,44 @@ export function SolveReplayPlayer({
           ))}
         </div>
 
-        {showTimingModeToggle && (
-          <button
-            type="button"
-            onClick={() => setTimingMode(m => (m === 'realtime' ? 'uniform' : 'realtime'))}
-            className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#9eb5aa] cursor-pointer ${focusClass}`}
-          >
-            <Clock size={14} />
-            <span>
-              {timingMode === 'realtime'
-                ? t('smartCube.replay.timingRealtime', 'Temps réel')
-                : t('smartCube.replay.timingUniform', 'Uniforme')}
-            </span>
-          </button>
-        )}
+        <div className="flex items-center gap-1.5 flex-wrap">
+          {gyroTrack.source && (
+            <button
+              type="button"
+              onClick={() => setGyroEnabled(v => !v)}
+              aria-pressed={gyroEnabled}
+              className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md border text-xs font-semibold cursor-pointer transition-colors ${
+                gyroEnabled
+                  ? 'bg-[#253630] border-[#426658] text-emerald-200'
+                  : 'bg-[#252b2e] border-[#394144] text-slate-300 hover:border-[#9eb5aa]'
+              } ${focusClass}`}
+            >
+              <Globe size={14} />
+              <span>
+                {gyroEnabled
+                  ? gyroTrack.source === 'gyro'
+                    ? t('smartCube.replay.gyroOn', 'Gyro ON')
+                    : t('smartCube.replay.rotationsOn', 'Rotations x/y/z')
+                  : t('smartCube.replay.gyroOff', 'Caméra libre')}
+              </span>
+            </button>
+          )}
+
+          {showTimingModeToggle && (
+            <button
+              type="button"
+              onClick={() => setTimingMode(m => (m === 'realtime' ? 'uniform' : 'realtime'))}
+              className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#9eb5aa] cursor-pointer ${focusClass}`}
+            >
+              <Clock size={14} />
+              <span>
+                {timingMode === 'realtime'
+                  ? t('smartCube.replay.timingRealtime', 'Temps réel')
+                  : t('smartCube.replay.timingUniform', 'Uniforme')}
+              </span>
+            </button>
+          )}
+        </div>
       </div>
 
       {enableKeyboardShortcuts && (

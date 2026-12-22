@@ -16,6 +16,7 @@ import {
   analyzeSolvePauses
 } from '../utils/smartCube/solveMetrics.js';
 import { analyzeSmartCubeSolve } from '../utils/smartCube/solveAnalysis.js';
+import { compactGyroSamples } from '../utils/smartCube/replayGyro.js';
 import { useAlgoStatsStore } from './useAlgoStatsStore.js';
 import { useCubeStore } from './useCubeStore.js';
 import { playCubeTurnSound } from '../utils/audioSystem.js';
@@ -491,6 +492,7 @@ export function buildSolveRecord({
   f2lBreakdown,
   crossFace,
   gyroSamples,
+  gyroZeroQuaternion = null,
   droppedPackets,
   solveNumber = null
 }) {
@@ -517,6 +519,8 @@ export function buildSolveRecord({
     }
   }
 
+  const compactGyro = compactGyroSamples(gyroSamples);
+
   return normalizeSolveToV3({
     id: `solve-${now}-${Math.random().toString(36).slice(2, 7)}`,
     ...(typeof solveNumber === 'number' && Number.isInteger(solveNumber) && solveNumber > 0
@@ -532,6 +536,10 @@ export function buildSolveRecord({
     regrips,
     splits: enrichedSplits,
     f2lBreakdown: f2lBreakdown || {},
+    ...(compactGyro.length >= 2 ? { gyroSamples: compactGyro } : {}),
+    ...(compactGyro.length >= 2 && Array.isArray(gyroZeroQuaternion) && gyroZeroQuaternion.length >= 4
+      ? { gyroZeroQuaternion: gyroZeroQuaternion.slice(0, 4).map(v => Math.round(Number(v) * 1000) / 1000) }
+      : {}),
     ...(analysis ? { analysis } : {})
   });
 }

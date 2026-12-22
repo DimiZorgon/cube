@@ -1,5 +1,6 @@
 // src/utils/smartCube/sessionStorage.js
 import { createStore, get as idbGet, set as idbSet } from 'idb-keyval';
+import { compactGyroSamples } from './replayGyro.js';
 import { getSolveMoves, getSolveMoveCount, getSolvePauses, getSolveTimestamp } from './solveMetrics.js';
 
 export const SESSIONS_STORAGE_KEY = 'rubiks_smartcube_sessions_v1';
@@ -406,6 +407,21 @@ export function normalizeSolveToV3(raw) {
   const analysis = normalizeSolveAnalysis(raw.analysis);
   if (analysis) {
     record.analysis = analysis;
+  }
+
+  if (Array.isArray(raw.gyroSamples) && raw.gyroSamples.length >= 2) {
+    const compactGyro = compactGyroSamples(raw.gyroSamples);
+    if (compactGyro.length >= 2) {
+      record.gyroSamples = compactGyro;
+    }
+  }
+
+  if (
+    Array.isArray(raw.gyroZeroQuaternion) &&
+    raw.gyroZeroQuaternion.length >= 4 &&
+    raw.gyroZeroQuaternion.slice(0, 4).every(v => typeof v === 'number' && Number.isFinite(v))
+  ) {
+    record.gyroZeroQuaternion = raw.gyroZeroQuaternion.slice(0, 4);
   }
 
   if (raw.isShared === true) {
