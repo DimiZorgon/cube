@@ -1,6 +1,43 @@
 // src/utils/smartCube/formatters.js
-// Formatage canonique des temps Smart-Cube et styles de phases CFOP (source unique).
+// Formatage canonique des temps Smart-Cube, noms CFOP et styles de phases CFOP (source unique).
 import { formatTimerValue } from '../timerUtils.js';
+import { CFOP_DATA } from '../../data/cfopData.js';
+
+const CFOP_CASE_BY_ID = new Map();
+for (const section of ['OLL', '2-LOOK OLL', 'PLL']) {
+  for (const group of CFOP_DATA[section] || []) {
+    for (const item of group.cases || []) {
+      if (item?.id && !CFOP_CASE_BY_ID.has(item.id)) {
+        CFOP_CASE_BY_ID.set(item.id, item);
+      }
+    }
+  }
+}
+
+/**
+ * Retourne le nom lisible (et localisé si `t` est fourni) d'un cas OLL/PLL (ex. "Sune", "Wario", "T")
+ * à partir de son identifiant (`foll_27`, `oll_27`, `pll_t`, etc.).
+ */
+export function getCfopCaseDisplayName(caseId, t = null) {
+  if (!caseId || typeof caseId !== 'string') return '';
+  const direct = CFOP_CASE_BY_ID.get(caseId);
+  const altId = caseId.startsWith('oll_')
+    ? `f${caseId}`
+    : caseId.startsWith('foll_')
+    ? caseId.slice(1)
+    : null;
+  const item = direct || (altId ? CFOP_CASE_BY_ID.get(altId) : null);
+  if (item) {
+    if (typeof t === 'function') {
+      const translated = t(`data.case.${item.id}.name`, { defaultValue: item.name });
+      if (translated && translated !== `data.case.${item.id}.name`) {
+        return translated;
+      }
+    }
+    return item.name;
+  }
+  return caseId.replace(/^f?oll_/, '#').replace(/^pll_/, '');
+}
 
 export const PHASE_BAR_COLORS = Object.freeze({
   cross: 'bg-sky-600',

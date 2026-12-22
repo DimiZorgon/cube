@@ -27,7 +27,8 @@ import {
   PHASE_BAR_COLORS,
   PHASE_BADGE_STYLES,
   formatSolveTime,
-  formatSplitSeconds
+  formatSplitSeconds,
+  getCfopCaseDisplayName
 } from '../utils/smartCube/formatters';
 import { useShareSolve } from '../hooks/useShareSolve';
 import { useClipboardCopy } from '../hooks/useClipboardCopy';
@@ -467,7 +468,7 @@ export function SmartCubeReplayPage() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#363222] border border-[#6b6036] hover:border-amber-300 font-mono text-[11px] font-bold text-amber-200"
                 >
                   <span>OLL</span>
-                  <span className="text-white">{deepAnalysis.detectedCases.ollId.replace('foll_', '#')}</span>
+                  <span className="text-white">{getCfopCaseDisplayName(deepAnalysis.detectedCases.ollId, t)}</span>
                 </Link>
               )}
               {deepAnalysis.detectedCases.pllId && (
@@ -476,7 +477,7 @@ export function SmartCubeReplayPage() {
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2e2a3a] border border-[#574c75] hover:border-violet-300 font-mono text-[11px] font-bold text-violet-200"
                 >
                   <span>PLL</span>
-                  <span className="text-white uppercase">{deepAnalysis.detectedCases.pllId.replace('pll_', '')}</span>
+                  <span className="text-white">{getCfopCaseDisplayName(deepAnalysis.detectedCases.pllId, t)}</span>
                 </Link>
               )}
             </div>
