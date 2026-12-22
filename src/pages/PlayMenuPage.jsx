@@ -1,12 +1,12 @@
 // src/pages/PlayMenuPage.jsx
-// Sous-menu JOUER (2x2, 3x3, 4x4, chronomètre)
+// Sous-menu PLAY (Timer, Smart-Cube, Virtual Simulation, Daily)
 import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Clock } from '@getpapillon/papicons';
+import { Clock, Calendar } from '@getpapillon/papicons';
 import { BackButton } from '../components/BackButton';
 import { DeferredMiniCube } from '../components/DeferredMiniCube';
-import { PUZZLES, paths } from '../routes/routeConfig';
+import { paths } from '../routes/routeConfig';
 import { useSeo } from '../routes/useSeo';
 
 function BluetoothIcon({ size = 64, className = '' }) {
@@ -42,15 +42,15 @@ export function PlayMenuPage() {
       </div>
 
       <nav className="main-menu-buttons">
-        {PUZZLES.map(size => (
-          <Link key={size} className="menu-btn cube-select-card" to={paths.game(size)}>
-            <DeferredMiniCube size={Number(size[0])} />
-            <div className="menu-card-Meta">
-              <span className="menu-card-title">{t(`app.play.${size}.title`)}</span>
-              <span className="menu-card-sub">{t(`app.play.${size}.description`)}</span>
-            </div>
-          </Link>
-        ))}
+        <Link className="menu-btn cube-select-card" to={paths.timer()}>
+          <div className="mini-cube-container timer-menu-preview">
+            <Clock size={76} />
+          </div>
+          <div className="menu-card-Meta">
+            <span className="menu-card-title">{t('app.play.timer.title')}</span>
+            <span className="menu-card-sub">{t('app.play.timer.description')}</span>
+          </div>
+        </Link>
 
         <Link className="menu-btn cube-select-card" to={paths.smartCube()}>
           <div className="mini-cube-container smart-cube-menu-preview">
@@ -62,17 +62,24 @@ export function PlayMenuPage() {
           </div>
         </Link>
 
-        <Link className="menu-btn cube-select-card" to={paths.timer()}>
+        <Link className="menu-btn cube-select-card" to={paths.virtual()}>
+          <DeferredMiniCube size={3} />
+          <div className="menu-card-Meta">
+            <span className="menu-card-title">{t('app.play.virtual.title', { defaultValue: 'Virtual Simulation' })}</span>
+            <span className="menu-card-sub">{t('app.play.virtual.description', { defaultValue: 'Cubes virtuels 3D de 2×2 à 5×5' })}</span>
+          </div>
+        </Link>
+
+        <Link className="menu-btn cube-select-card" to={paths.daily()}>
           <div className="mini-cube-container timer-menu-preview">
-            <Clock size={76} />
+            <Calendar size={72} />
           </div>
           <div className="menu-card-Meta">
-            <span className="menu-card-title">{t('app.play.timer.title')}</span>
-            <span className="menu-card-sub">{t('app.play.timer.description')}</span>
+            <span className="menu-card-title">{t('app.play.daily.title', { defaultValue: 'Daily' })}</span>
+            <span className="menu-card-sub">{t('app.play.daily.description', { defaultValue: '3 défis quotidiens déterministes' })}</span>
           </div>
         </Link>
       </nav>
     </main>
   );
 }
-

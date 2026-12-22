@@ -24,7 +24,12 @@ import {
   applyMoveInstant,
   invertSingleMove
 } from '../../utils/algoParser';
-import { buildAnnotatedReconstruction, getSolveElapsedMs, getSolveMovesArray } from '../../utils/smartCube/solveMetrics';
+import {
+  buildAnnotatedReconstruction,
+  getSolveElapsedMs,
+  getSolveMovesArray,
+  getSolvePauses
+} from '../../utils/smartCube/solveMetrics';
 import { useSettingsStore } from '../../store/useSettingsStore';
 
 const AXIS_INDEX = { x: 0, y: 1, z: 2 };
@@ -141,18 +146,29 @@ function getPhasePillColor(phase) {
     case 'f2l': return 'bg-[#253630] border-[#426658] text-[#a7f3d0]';
     case 'oll': return 'bg-[#363222] border-[#6b6036] text-[#fde68a]';
     case 'pll': return 'bg-[#2e2a3a] border-[#574c75] text-[#ddd6fe]';
+    case 'centers': return 'bg-[#24323b] border-[#3d6478] text-[#bae6fd]';
+    case 'edges': return 'bg-[#243631] border-[#3d6d5e] text-[#a7f3d0]';
+    case 'parity': return 'bg-[#3a262c] border-[#784352] text-[#fecdd3]';
+    case 'face1': return 'bg-[#2a3439] border-[#4d636e] text-[#cbd5e1]';
+    case 'pbl': return 'bg-[#2e2a3a] border-[#574c75] text-[#ddd6fe]';
+    case 'kociemba':
+    case 'optimal': return 'bg-[#253630] border-[#426658] text-[#9eb5aa]';
     default: return 'bg-[#252b2e] border-[#394144] text-[#9eb5aa]';
   }
 }
 
 function getSegmentBarColor(phase, idx) {
-  if (phase === 'cross') return 'bg-[#5c7684]';
+  if (phase === 'cross' || phase === 'face1') return 'bg-[#5c7684]';
+  if (phase === 'centers') return 'bg-[#46758f]';
+  if (phase === 'edges') return 'bg-[#3d7a61]';
+  if (phase === 'parity') return 'bg-[#9f4f63]';
   if (phase === 'f2l') {
     const f2lShades = ['bg-[#3d7a61]', 'bg-[#4b8f72]', 'bg-[#5aa485]', 'bg-[#6bb897]'];
     return f2lShades[idx % f2lShades.length];
   }
   if (phase === 'oll') return 'bg-[#c29b38]';
-  if (phase === 'pll') return 'bg-[#7c69a8]';
+  if (phase === 'pll' || phase === 'pbl') return 'bg-[#7c69a8]';
+  if (phase === 'kociemba' || phase === 'optimal') return 'bg-[#4f806d]';
   return 'bg-[#9eb5aa]';
 }
 
@@ -224,27 +240,52 @@ export function SolveReplayPlayer({
   solve,
   layout = 'compact',
   enableKeyboardShortcuts = false,
-  rightPanelHeader = null
+  rightPanelHeader = null,
+  size = 3,
+  initialCubiesOverride = null,
+  customSegments = null,
+  flipZ2 = true,
+  showTimingModeToggle = true,
+  reconstructionTitle = null
 }) {
   const { t } = useTranslation();
   const cameraSpeed = useSettingsStore(state => state.cameraSpeed);
   const isMobile = typeof window !== 'undefined' && window.innerWidth < 768;
   const steps = useMemo(() => parseSolveSteps(solve), [solve]);
+  const pauses = useMemo(() => getSolvePauses(solve), [solve]);
+  const pauseByMoveIndex = useMemo(() => {
+    const map = new Map();
+    for (const item of pauses?.items || []) {
+      if (typeof item?.moveIndex === 'number' && item.moveIndex >= 1) {
+        map.set(item.moveIndex - 1, item);
+      }
+    }
+    return map;
+  }, [pauses]);
 
   const initialCubies = useMemo(
     () =>
-      createCaseCubies({
-        size: 3,
-        alg: '',
-        setup: solve?.scramble || '',
-        yellowTop: false,
-        maskMode: 'full',
-        applySetup: true
-      }),
-    [solve?.scramble]
+      initialCubiesOverride
+        ? initialCubiesOverride
+        : createCaseCubies({
+            size,
+            alg: '',
+            setup: solve?.scramble || '',
+            yellowTop: false,
+            maskMode: 'full',
+            applySetup: true
+          }),
+    [initialCubiesOverride, size, solve?.scramble]
   );
 
   const reconstruction = useMemo(() => {
+    if (Array.isArray(customSegments) && customSegments.length > 0) {
+      const text = customSegments
+        .filter(s => Array.isArray(s.moves) && s.moves.length > 0)
+        .map(s => `${s.moves.join(' ')} // ${s.label} (${s.moves.length}m)`)
+        .join('\n');
+      return { segments: customSegments, text };
+    }
     if (!solve || steps.length === 0) return { segments: [], text: '' };
     try {
       const result = buildAnnotatedReconstruction(solve);
@@ -255,13 +296,13 @@ export function SolveReplayPlayer({
     } catch {
       return { segments: [], text: '' };
     }
-  }, [solve, steps.length]);
+  }, [customSegments, solve, steps.length]);
 
   const [cubies, setCubies] = useState(initialCubies);
   const [stepIndex, setStepIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
-  const [timingMode, setTimingMode] = useState('realtime');
+  const [timingMode, setTimingMode] = useState(showTimingModeToggle ? 'realtime' : 'uniform');
   const [activeAnim, setActiveAnim] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -277,11 +318,11 @@ export function SolveReplayPlayer({
       const clamped = Math.max(0, Math.min(steps.length, targetIdx));
       let next = initialCubies;
       for (let i = 0; i < clamped; i++) {
-        next = applyMoveInstant(next, steps[i].move, 3);
+        next = applyMoveInstant(next, steps[i].move, size);
       }
       return { next, clamped };
     },
-    [initialCubies, steps]
+    [initialCubies, size, steps]
   );
 
   const seekToStep = useCallback(
@@ -306,7 +347,7 @@ export function SolveReplayPlayer({
         return;
       }
       const step = steps[stepIndex];
-      const params = getMoveParams(step.move, 3);
+      const params = getMoveParams(step.move, size);
       if (!params) {
         seekToStep(stepIndex + 1, manual);
         return;
@@ -325,7 +366,7 @@ export function SolveReplayPlayer({
         isBackward: false
       });
     },
-    [activeAnim, playbackSpeed, seekToStep, stepIndex, steps, timingMode]
+    [activeAnim, playbackSpeed, seekToStep, size, stepIndex, steps, timingMode]
   );
 
   const triggerStepBackward = useCallback(() => {
@@ -337,7 +378,7 @@ export function SolveReplayPlayer({
     }
     const prevIdx = stepIndex - 1;
     const invMove = invertSingleMove(steps[prevIdx].move);
-    const params = getMoveParams(invMove, 3);
+    const params = getMoveParams(invMove, size);
     if (!params) {
       seekToStep(prevIdx, true);
       return;
@@ -348,7 +389,7 @@ export function SolveReplayPlayer({
       nextStepIndex: prevIdx,
       isBackward: true
     });
-  }, [activeAnim, playbackSpeed, seekToStep, stepIndex, steps]);
+  }, [activeAnim, playbackSpeed, seekToStep, size, stepIndex, steps]);
 
   const handleFinishAnim = useCallback(() => {
     if (!activeAnim) return;
@@ -551,9 +592,9 @@ export function SolveReplayPlayer({
           </div>
         </div>
 
-        <Canvas camera={{ position: [4.2, 3.8, 4.5], fov: 48 }}>
+        <Canvas camera={{ position: size === 5 ? [6.4, 5.8, 6.8] : size === 4 ? [5.3, 4.8, 5.6] : size === 2 ? [3.3, 2.9, 3.6] : [4.2, 3.8, 4.5], fov: 48 }}>
           <CubeLighting />
-          <group rotation={[0, 0, Math.PI]}>
+          <group rotation={flipZ2 ? [0, 0, Math.PI] : [0, 0, 0]}>
             <AnimatedReplayCube
               cubies={cubies}
               activeAnim={activeAnim}
@@ -571,7 +612,7 @@ export function SolveReplayPlayer({
       {/* Interactive CFOP Timeline */}
       <div className="flex flex-col gap-2">
         {segmentsWithMoves.length > 0 && (
-          <div className="w-full h-2.5 rounded-full bg-[#1b2023] border border-[#394144] overflow-hidden flex">
+          <div className="relative w-full h-2.5 rounded-full bg-[#1b2023] border border-[#394144] overflow-visible flex">
             {segmentsWithMoves.map((seg, idx) => {
               const count = seg.segMoves.length || 1;
               const widthPct = (count / steps.length) * 100;
@@ -581,7 +622,7 @@ export function SolveReplayPlayer({
                   type="button"
                   onClick={() => seekToStep(seg.startIndex, true)}
                   style={{ width: `${widthPct}%` }}
-                  className={`${getSegmentBarColor(seg.phase, idx)} h-full cursor-pointer transition-opacity ${
+                  className={`${getSegmentBarColor(seg.phase, idx)} h-full first:rounded-l-full last:rounded-r-full cursor-pointer transition-opacity ${
                     activeSegmentKey === seg.key ? 'opacity-100' : 'opacity-70 hover:opacity-100'
                   } ${focusClass}`}
                   title={`${seg.label} (${count})`}
@@ -589,6 +630,21 @@ export function SolveReplayPlayer({
                     label: seg.label,
                     defaultValue: `Aller à ${seg.label}`
                   })}
+                />
+              );
+            })}
+            {(pauses?.items || []).map((pause, pIdx) => {
+              const globalIdx = Math.max(0, Math.min(steps.length - 1, (pause.moveIndex || 1) - 1));
+              const leftPct = steps.length > 0 ? ((globalIdx + 0.5) / steps.length) * 100 : 0;
+              return (
+                <button
+                  key={`pause-${pIdx}-${pause.moveIndex}`}
+                  type="button"
+                  onClick={() => seekToStep(globalIdx, true)}
+                  style={{ left: `${leftPct}%` }}
+                  className="absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-4 rounded-sm bg-amber-400 border border-[#1b2023] hover:scale-125 transition-transform cursor-pointer z-10"
+                  title={`${t('smartCube.replay.pauseMarker', 'Pause')} ${pause.move || ''} · +${(pause.durationMs / 1000).toFixed(2)}s`}
+                  aria-label={`${t('smartCube.replay.pauseMarker', 'Pause')} ${pause.move || ''} ${(pause.durationMs / 1000).toFixed(2)}s`}
                 />
               );
             })}
@@ -721,18 +777,20 @@ export function SolveReplayPlayer({
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setTimingMode(m => (m === 'realtime' ? 'uniform' : 'realtime'))}
-          className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#9eb5aa] cursor-pointer ${focusClass}`}
-        >
-          <Clock size={14} />
-          <span>
-            {timingMode === 'realtime'
-              ? t('smartCube.replay.timingRealtime', 'Temps réel')
-              : t('smartCube.replay.timingUniform', 'Uniforme')}
-          </span>
-        </button>
+        {showTimingModeToggle && (
+          <button
+            type="button"
+            onClick={() => setTimingMode(m => (m === 'realtime' ? 'uniform' : 'realtime'))}
+            className={`min-h-[44px] sm:min-h-[34px] inline-flex items-center gap-1.5 px-3 rounded-md bg-[#252b2e] border border-[#394144] hover:border-[#9eb5aa] text-xs font-semibold text-[#9eb5aa] cursor-pointer ${focusClass}`}
+          >
+            <Clock size={14} />
+            <span>
+              {timingMode === 'realtime'
+                ? t('smartCube.replay.timingRealtime', 'Temps réel')
+                : t('smartCube.replay.timingUniform', 'Uniforme')}
+            </span>
+          </button>
+        )}
       </div>
 
       {enableKeyboardShortcuts && (
@@ -764,7 +822,7 @@ export function SolveReplayPlayer({
     <div className="rounded-xl bg-[#202629] border border-[#394144] p-3 sm:p-4 flex flex-col gap-2.5 text-[#f0f1ed]">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-bold uppercase tracking-wider text-[#9eb5aa]">
-          {t('smartCube.replay.reconstructionTitle', 'Reconstruction CFOP')}
+          {reconstructionTitle || t('smartCube.replay.reconstructionTitle', 'Reconstruction CFOP')}
         </span>
         <button
           type="button"
@@ -803,20 +861,29 @@ export function SolveReplayPlayer({
                 const globalIdx = seg.startIndex + mIdx;
                 const isCurrent = globalIdx === activeMoveIdx;
                 const isDone = globalIdx < stepIndex && !isCurrent;
+                const pauseInfo = pauseByMoveIndex.get(globalIdx);
                 return (
                   <button
                     key={`${globalIdx}-${tok}`}
                     type="button"
                     onClick={() => seekToStep(globalIdx + 1, true)}
-                    className={`min-h-[36px] sm:min-h-[28px] min-w-[34px] px-2 py-0.5 rounded border font-mono text-xs font-bold cursor-pointer transition-colors ${
+                    title={pauseInfo ? `+${(pauseInfo.durationMs / 1000).toFixed(2)}s` : undefined}
+                    className={`min-h-[36px] sm:min-h-[28px] min-w-[34px] inline-flex items-center gap-1 px-2 py-0.5 rounded border font-mono text-xs font-bold cursor-pointer transition-colors ${
                       isCurrent
                         ? 'bg-[#9eb5aa] border-[#b9c9bf] text-[#1b2023]'
+                        : pauseInfo
+                        ? 'bg-amber-950/50 border-amber-500/80 text-amber-200 hover:border-amber-300'
                         : isDone
                         ? 'bg-[#252b2e] border-[#385a49] text-[#86efac]'
                         : 'bg-[#1b2023] border-[#394144] text-[#f0f1ed] hover:border-[#9eb5aa]'
                     } ${focusClass}`}
                   >
-                    {tok}
+                    <span>{tok}</span>
+                    {pauseInfo && (
+                      <span className={`text-[9px] font-semibold ${isCurrent ? 'text-[#1b2023]/80' : 'text-amber-300'}`}>
+                        +{(pauseInfo.durationMs / 1000).toFixed(1)}s
+                      </span>
+                    )}
                   </button>
                 );
               })}

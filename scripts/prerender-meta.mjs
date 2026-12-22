@@ -8,7 +8,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { LANGS, METHODS, PUZZLES, listIndexableRoutes, localizedPath, paths } from '../src/routes/routeConfig.js';
+import { LANGS, METHODS, listIndexableRoutes, localizedPath, paths } from '../src/routes/routeConfig.js';
 import { listCases, seoCaseName } from '../src/routes/caseLookup.js';
 import { BRAND, buildHead, hasSeoEntry, methodName, serializeJsonLd } from '../src/routes/seo.js';
 import frMessages from '../src/i18n/fr.js';
@@ -64,10 +64,13 @@ function buildFallbackLinks(lang, routeSeoKey) {
   const isEn = lang === 'en';
   const links = [
     { href: localizedPath(paths.home(), lang), label: isEn ? 'Home' : 'Accueil' },
-    { href: localizedPath(paths.play(), lang), label: isEn ? '3D Simulators' : 'Simulateurs 3D' },
+    { href: localizedPath(paths.play(), lang), label: isEn ? 'Play' : 'Jouer' },
+    { href: localizedPath(paths.virtual(), lang), label: isEn ? 'Virtual Simulation' : 'Simulation virtuelle' },
     { href: localizedPath(paths.smartCube(), lang), label: 'Smart Cube GAN' },
+    { href: localizedPath(paths.daily(), lang), label: isEn ? 'Daily Challenges' : 'Défis Daily' },
     { href: localizedPath(paths.timer(), lang), label: isEn ? 'Speed Timer' : 'Chronomètre' },
-    { href: localizedPath(paths.algos(), lang), label: isEn ? 'Solving Methods' : 'Méthodes & Algorithmes' }
+    { href: localizedPath(paths.algos(), lang), label: isEn ? 'Solving Methods' : 'Méthodes & Algorithmes' },
+    { href: localizedPath(paths.solver(), lang), label: isEn ? 'Solver' : 'Solveur' }
   ];
 
   // Ajoute des liens directs vers les méthodes/sections sœurs pour renforcer le maillage interne HTML
@@ -236,11 +239,6 @@ async function main() {
     ...METHODS.filter(m => m.defaultSection).map(m => ({
       path: paths.method(m),
       seoKey: `method.${m.key}.${m.defaultSection}`,
-      forceNoindex: true
-    })),
-    ...PUZZLES.map(size => ({
-      path: `/algos/${size}/`,
-      seoKey: 'algos',
       forceNoindex: true
     }))
   ];

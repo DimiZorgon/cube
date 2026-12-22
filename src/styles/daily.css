@@ -1,0 +1,424 @@
+/* src/styles/daily.css */
+/* Styles dédiés à Play > Daily (menu, calendrier/streak, Daily Scramble, Daily Cross, Daily Less Than X Moves). */
+/* Toutes les surcharges 3D sont strictement scopées sous .daily-3d-stage pour ne pas impacter CubeGame.jsx. */
+
+.daily-menu-page,
+.daily-challenge-page {
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: #1b2023;
+  color: #f0f1ed;
+  padding: 4.5rem 1.25rem 2.5rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  overflow-x: clip;
+  touch-action: pan-y;
+}
+
+.daily-page-inner {
+  width: 100%;
+  max-width: 1060px;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.daily-page-header {
+  text-align: center;
+  max-width: 660px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.daily-menu-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.daily-cards-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.daily-section-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9eb5aa;
+  margin: 0;
+}
+
+.daily-mode-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 1.2rem;
+  background-color: #202629;
+  border: 1px solid #394144;
+  border-radius: 12px;
+  color: #f0f1ed;
+  text-decoration: none;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.daily-mode-card:hover {
+  background-color: #252b2e;
+  border-color: #9eb5aa;
+}
+
+.daily-mode-card--completed {
+  border-color: #385a49;
+  background-color: #202a26;
+}
+
+.daily-mode-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background-color: #252b2e;
+  border: 1px solid #41494c;
+  color: #9eb5aa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.daily-mode-card--completed .daily-mode-card-icon {
+  background-color: #263831;
+  border-color: #4e7a67;
+}
+
+.daily-mode-card-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.daily-mode-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.daily-mode-card-tag {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.daily-mode-card-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.daily-mode-card-desc {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.daily-mode-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.25rem;
+}
+
+.daily-meta-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: 6px;
+  background-color: #1b2023;
+  border: 1px solid #394144;
+  font-size: 0.74rem;
+  font-weight: 600;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  color: #cbd5e1;
+}
+
+.daily-meta-pill--done {
+  background-color: #263831;
+  border-color: #4e7a67;
+  color: #9eb5aa;
+}
+
+.daily-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  border: 1px solid #394144;
+  background-color: #252b2e;
+  color: #94a3b8;
+}
+
+.daily-status-pill--done {
+  background-color: #263831;
+  border-color: #4e7a67;
+  color: #9eb5aa;
+}
+
+/* === CHALLENGE SHELL & COMPOSANTS M2 === */
+.daily-challenge-shell {
+  width: 100%;
+  max-width: 1020px;
+  margin: 0 auto;
+}
+
+.daily-view-state {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.daily-calendar-panel {
+  width: 100%;
+}
+
+.daily-day-cell:focus-visible,
+.daily-mode-card:focus-visible {
+  outline: 2px solid #9eb5aa;
+  outline-offset: 2px;
+}
+
+.daily-timer-arena:focus-visible {
+  outline: 2px solid #9eb5aa;
+  outline-offset: 2px;
+}
+
+/* === SCÈNE 3D SCOPÉE (Daily Cross & Daily Less Than X Moves) === */
+.daily-3d-stage {
+  position: relative;
+  width: 100%;
+  height: clamp(410px, 60vh, 600px);
+  background-color: #1b2023;
+  border: 1px solid #394144;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.daily-3d-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.daily-3d-hud {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.85rem;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.45rem 0.75rem;
+  background-color: rgba(32, 38, 41, 0.9);
+  border: 1px solid #394144;
+  border-radius: 8px;
+  pointer-events: none;
+}
+
+.daily-3d-result-banner {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.85rem;
+  z-index: 15;
+  max-width: 300px;
+  padding: 0.75rem 0.95rem;
+  background-color: rgba(32, 38, 41, 0.96);
+  border: 1px solid #4e7a67;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+}
+
+.daily-3d-result-banner--retry {
+  border-color: #8b6a3b;
+}
+
+.daily-3d-stage .daily-controls-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.daily-3d-stage .daily-controls-layer button {
+  pointer-events: auto;
+}
+
+.daily-3d-stage .daily-controls-layer .pos-top {
+  top: 0.85rem;
+  gap: 1.25rem;
+}
+
+.daily-3d-stage .daily-controls-layer .pos-bottom {
+  bottom: 0.85rem;
+  gap: 1.25rem;
+}
+
+.daily-3d-stage .daily-controls-layer .pos-left {
+  left: 1rem;
+}
+
+.daily-3d-stage .daily-controls-layer .pos-right {
+  right: 1rem;
+}
+
+/* === RESPONSIVE TABLETTE & MOBILE (< 900px / < 768px) === */
+@media (max-width: 900px) {
+  .daily-menu-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .daily-menu-page,
+  .daily-challenge-page {
+    padding: calc(4.1rem + env(safe-area-inset-top)) 0.75rem calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .daily-3d-stage {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+    border: none;
+    background-color: transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .daily-3d-hud {
+    position: static;
+    width: 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.8rem;
+    background-color: #202629;
+    border: 1px solid #394144;
+    border-radius: 10px;
+  }
+
+  .daily-3d-result-banner {
+    position: static;
+    max-width: none;
+    width: 100%;
+    transform: none;
+    background-color: #202d28;
+  }
+
+  .daily-3d-result-banner--retry {
+    background-color: #2b241d;
+  }
+
+  .daily-3d-canvas-wrap {
+    width: 100%;
+    height: clamp(240px, 42dvh, 330px);
+    background-color: #1b2023;
+    border: 1px solid #394144;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .daily-3d-stage--buttons .daily-3d-canvas-wrap {
+    height: clamp(210px, 34dvh, 280px);
+  }
+
+  .daily-3d-stage .daily-controls-layer {
+    position: static;
+    width: 100%;
+    height: auto;
+    pointer-events: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.65rem;
+    background-color: #202629;
+    border: 1px solid #394144;
+    border-radius: 12px;
+  }
+
+  .daily-3d-stage .daily-controls-layer .pos-top,
+  .daily-3d-stage .daily-controls-layer .pos-left,
+  .daily-3d-stage .daily-controls-layer .pos-right,
+  .daily-3d-stage .daily-controls-layer .pos-bottom {
+    position: static;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.45rem;
+  }
+
+  .daily-3d-stage .daily-controls-layer .pos-top,
+  .daily-3d-stage .daily-controls-layer .pos-bottom {
+    grid-column: 1 / -1;
+  }
+
+  .daily-3d-stage .daily-controls-layer .move-btn {
+    width: clamp(44px, 12vw, 56px);
+    height: clamp(42px, 11vw, 50px);
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .daily-streak-grid {
+    gap: 0.35rem;
+  }
+
+  .daily-streak-card {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .daily-3d-stage .daily-controls-layer {
+    padding: 0.5rem;
+    gap: 0.4rem;
+  }
+
+  .daily-3d-stage .daily-controls-layer .move-btn {
+    width: 44px;
+    height: 40px;
+    font-size: 0.95rem;
+  }
+}

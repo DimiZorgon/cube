@@ -38,7 +38,7 @@ export function MethodRoute() {
   return (
     <View
       {...sectionProps}
-      onBack={() => navigate(paths.algos())}
+      onBack={() => navigate(paths.algosSize(method.size))}
       onTestAlgo={caseData =>
         navigate(paths.training(method, caseData.id), {
           state: { fromSection: section?.slug ?? null }

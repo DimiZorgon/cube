@@ -8,6 +8,7 @@ const ICON_NAMES = [
   'ArrowRightBox',
   'ArrowUpBox',
   'Bookmark',
+  'Calendar',
   'Check',
   'ChevronLeft',
   'ChevronRight',

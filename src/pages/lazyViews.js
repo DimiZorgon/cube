@@ -24,8 +24,13 @@ export const SpeedTimer = named(() => import('../components/SpeedTimer'), 'Speed
 export const SettingsPage = named(() => import('../components/SettingsPage'), 'SettingsPage');
 export const TrainingRoute = named(() => import('./TrainingRoute'), 'TrainingRoute');
 export const SmartCubePage = named(() => import('./SmartCubePage'), 'SmartCubePage');
+export const SmartCubeQuizPage = named(() => import('./SmartCubeQuizPage'), 'SmartCubeQuizPage');
+export const SmartCubeAnalyticsPage = named(() => import('./SmartCubeAnalyticsPage'), 'SmartCubeAnalyticsPage');
+export const TwoSidedPllQuizPage = named(() => import('./TwoSidedPllQuizPage'), 'TwoSidedPllQuizPage');
 export const SmartCubeReplayPage = named(() => import('./SmartCubeReplayPage'), 'SmartCubeReplayPage');
 export const SmartCubeAlgoTestPage = named(() => import('./SmartCubeAlgoTestPage'), 'SmartCubeAlgoTestPage');
+export const DailyChallengePage = named(() => import('./DailyChallengePage'), 'DailyChallengePage');
+export const SolverPage = named(() => import('./SolverPage'), 'SolverPage');
 
 export const METHOD_VIEWS = {
   simple2x2: named(() => import('../components/algos/MethodeSimple2x2'), 'MethodeSimple2x2'),

@@ -43,8 +43,8 @@ describe('routeConfig', () => {
     expect(localizedPath('/', 'en')).toBe('/en/');
     expect(localizedPath('/play', 'fr')).toBe('/play/');
     expect(localizedPath('/play', 'en')).toBe('/en/play/');
-    expect(absoluteUrl('/timer', 'fr')).toBe('https://cube.noullez.com/timer/');
-    expect(absoluteUrl('/timer/', 'en')).toBe('https://cube.noullez.com/en/timer/');
+    expect(absoluteUrl('/play/timer', 'fr')).toBe('https://cube.noullez.com/play/timer/');
+    expect(absoluteUrl('/play/timer/', 'en')).toBe('https://cube.noullez.com/en/play/timer/');
   });
 
   it('retrouve les méthodes et sections par taille, slug, clé ou id', () => {
@@ -63,7 +63,20 @@ describe('routeConfig', () => {
   it('génère des chemins canoniques avec slash final et liste uniquement les routes piliers indexables', () => {
     const cfop = findMethodByKey('cfop3x3');
     expect(paths.home()).toBe('/');
-    expect(paths.game('4x4')).toBe('/play/4x4/');
+    expect(paths.timer()).toBe('/play/timer/');
+    expect(paths.smartCube()).toBe('/play/smart-cube/');
+    expect(paths.smartCubeTraining()).toBe('/play/smart-cube/training/');
+    expect(paths.smartCubeQuiz()).toBe('/play/smart-cube/quiz/');
+    expect(paths.smartCubeAnalytics()).toBe('/play/smart-cube/analytics/');
+    expect(paths.twoSidedPllQuiz()).toBe('/algos/3x3/cfop/2-sided-pll/');
+    expect(paths.virtual()).toBe('/play/virtual/');
+    expect(paths.game('4x4')).toBe('/play/virtual/4x4/');
+    expect(paths.daily()).toBe('/play/daily/');
+    expect(paths.dailyScramble()).toBe('/play/daily/scramble/');
+    expect(paths.dailyCross()).toBe('/play/daily/cross/');
+    expect(paths.dailyFewest()).toBe('/play/daily/fewest/');
+    expect(paths.algosSize('3x3')).toBe('/algos/3x3/');
+    expect(paths.solver()).toBe('/solver/');
     expect(paths.smartCubeReplay(42)).toBe('/smart-cube/replay/42/');
     expect(paths.smartCubeReplay(':solveNum')).toBe('/smart-cube/replay/:solveNum');
     expect(paths.smartCubeReplay()).toBe('/smart-cube/replay/');
@@ -78,5 +91,10 @@ describe('routeConfig', () => {
     expect(routes.some((r) => r.path === '/settings/')).toBe(false);
     expect(routes.some((r) => r.path === '/algos/3x3/cfop/')).toBe(false);
     expect(routes.some((r) => r.path === '/algos/3x3/cfop/pll/')).toBe(true);
+    expect(routes.some((r) => r.path === '/play/virtual/4x4/')).toBe(true);
+    expect(routes.some((r) => r.path === '/play/smart-cube/analytics/')).toBe(true);
+    expect(routes.some((r) => r.path === '/play/daily/cross/')).toBe(true);
+    expect(routes.some((r) => r.path === '/algos/3x3/')).toBe(true);
+    expect(routes.some((r) => r.path === '/solver/')).toBe(true);
   });
 });

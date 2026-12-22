@@ -13,6 +13,6 @@ export function GameRoute() {
   useSeo(View ? `game.${size}` : 'notFound');
 
   if (!View) return <NotFoundPage />;
-  return <View onBack={() => navigate(paths.play())} />;
+  return <View onBack={() => navigate(paths.virtual())} />;
 }
 

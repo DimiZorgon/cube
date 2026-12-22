@@ -11,35 +11,21 @@ import {
 } from '@getpapillon/papicons';
 import { SolveReplayPlayer } from '../components/SmartCube/SolveReplayPlayer';
 import { F2LBreakdownView } from '../components/SmartCube/F2LBreakdownView';
+import { OptimalCrossPlayer } from '../components/SmartCube/OptimalCrossPlayer';
+import { useSmartCubeStore } from '../store/useSmartCubeStore';
+import { analyzeSmartCubeSolve, computeLookaheadSummary } from '../utils/smartCube/solveAnalysis';
+import { solveOptimalCrossInWorker } from '../utils/smartCube/optimalCrossClient';
+import { findMethodByKey } from '../routes/routeConfig';
 import {
-  useSmartCubeStore,
-  CFOP_PHASE_ORDER,
-  CFOP_PHASE_NAMES
-} from '../store/useSmartCubeStore';
-import {
-  getSolveElapsedMs,
   getSolveTimestamp,
-  getSolveMoveCount,
-  getSolveTps,
-  getSolvePauses,
-  computeSolveFluency,
   isSolveDnf,
-  getPhaseMoves,
-  getPhaseTps,
-  getPhaseExecutionTps
+  buildSolveAnalysis
 } from '../utils/smartCube/solveMetrics';
 import { getSmartCubeSolveByNumberAsync } from '../utils/smartCube/sessionStorage';
 import { decodeReplayPayload, buildReplayShareUrl } from '../utils/smartCube/replayCodec';
 import { paths } from '../routes/routeConfig';
 import { BackButton } from '../components/BackButton';
 import { useSeo } from '../routes/useSeo';
-
-const PHASE_SHORT_LABELS = {
-  cross: 'C',
-  f2l: 'F',
-  oll: 'O',
-  pll: 'P'
-};
 
 const PHASE_BAR_COLORS = {
   cross: 'bg-sky-600',
@@ -75,58 +61,6 @@ function formatSplitSeconds(ms) {
   return `${(ms / 1000).toFixed(2)}s`;
 }
 
-function buildSolveAnalysis(solve) {
-  if (!solve) return null;
-  const totalMs = Math.max(1, getSolveElapsedMs(solve) || 1);
-  const splitsObj = solve.splits || {};
-  const breakdown = CFOP_PHASE_ORDER.map(phase => {
-    const s = splitsObj[phase] || {
-      durationMs: 0,
-      moves: 0,
-      recognitionMs: 0,
-      executionMs: 0,
-      skipped: true
-    };
-    const durationMs = Number(s.durationMs) || 0;
-    const moves = getPhaseMoves(s);
-    const recognitionMs = Number(s.recognitionMs) || 0;
-    const executionMs = typeof s.executionMs === 'number' ? s.executionMs : Math.max(0, durationMs - recognitionMs);
-    const tps = getPhaseTps(s);
-    const executionTps = getPhaseExecutionTps(s);
-    const pct = Math.min(100, Math.max(0, Math.round((durationMs / totalMs) * 100)));
-    return {
-      phase,
-      shortLabel: PHASE_SHORT_LABELS[phase],
-      name: CFOP_PHASE_NAMES[phase],
-      durationMs,
-      moves,
-      tps,
-      recognitionMs,
-      executionMs,
-      executionTps,
-      skipped: Boolean(s.skipped),
-      pct
-    };
-  });
-
-  const pauses = getSolvePauses(solve);
-  const regrips = solve.regrips || { count: 0, items: [] };
-  const fluency = computeSolveFluency(solve, pauses);
-  const moveCount = getSolveMoveCount(solve);
-  const tps = getSolveTps(solve);
-
-  return {
-    solve,
-    totalMs,
-    moveCount,
-    tps,
-    breakdown,
-    pauses,
-    regrips,
-    fluency
-  };
-}
-
 export function SmartCubeReplayPage() {
   const { t, i18n } = useTranslation();
   const { solveNum } = useParams();
@@ -135,12 +69,16 @@ export function SmartCubeReplayPage() {
   useSeo('smartCubeReplay');
 
   const hydrateSolves = useSmartCubeStore(state => state.hydrateSolves);
+  const attachOptimalCrossToSolve = useSmartCubeStore(state => state.attachOptimalCrossToSolve);
 
   const [status, setStatus] = useState('loading'); // 'loading' | 'ready' | 'not_found' | 'invalid_link'
   const [solve, setSolve] = useState(null);
   const [source, setSource] = useState('local'); // 'local' | 'shared'
   const [shareCopied, setShareCopied] = useState(false);
   const [scrambleCopied, setScrambleCopied] = useState(false);
+  const [optimalCross, setOptimalCross] = useState(null);
+  const [optimalCrossLoading, setOptimalCrossLoading] = useState(false);
+  const [optimalCrossError, setOptimalCrossError] = useState(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -201,6 +139,66 @@ export function SmartCubeReplayPage() {
   }, [hydrateSolves, sharedDataParam, solveNum]);
 
   const analysis = useMemo(() => buildSolveAnalysis(solve), [solve]);
+  const deepAnalysis = useMemo(() => {
+    if (!solve) return null;
+    if (solve.analysis && (solve.analysis.inefficiencies || solve.analysis.rotations || solve.analysis.detectedCases)) {
+      return solve.analysis;
+    }
+    if (!Array.isArray(solve.moveTimings) || solve.moveTimings.length === 0) return null;
+    try {
+      return analyzeSmartCubeSolve({
+        scramble: solve.scramble || '',
+        moveHistory: solve.moveTimings,
+        phaseSplits: solve.splits || {},
+        crossFace: solve.crossFace || 'auto'
+      });
+    } catch {
+      return null;
+    }
+  }, [solve]);
+  const lookahead = useMemo(() => (solve ? computeLookaheadSummary(solve) : null), [solve]);
+  const cfopMethod = useMemo(() => findMethodByKey('cfop3x3'), []);
+
+  // Calcul asynchrone de la croix blanche optimale en Web Worker + mise en cache locale
+  useEffect(() => {
+    if (!solve?.scramble) {
+      setOptimalCross(null);
+      setOptimalCrossLoading(false);
+      setOptimalCrossError(null);
+      return undefined;
+    }
+
+    if (solve.analysis?.optimalCross && Array.isArray(solve.analysis.optimalCross.moves)) {
+      setOptimalCross(solve.analysis.optimalCross);
+      setOptimalCrossLoading(false);
+      setOptimalCrossError(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    setOptimalCross(null);
+    setOptimalCrossLoading(true);
+    setOptimalCrossError(null);
+
+    solveOptimalCrossInWorker(solve.scramble, 'U')
+      .then((result) => {
+        if (cancelled) return;
+        setOptimalCross(result);
+        setOptimalCrossLoading(false);
+        if (source === 'local' && solve.id) {
+          attachOptimalCrossToSolve(solve.id, result);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setOptimalCrossError(err?.message || t('smartCube.optimalCross.error', 'Erreur de calcul'));
+        setOptimalCrossLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attachOptimalCrossToSolve, solve?.id, solve?.scramble, solve?.analysis?.optimalCross, source, t]);
 
   const formattedDate = useMemo(() => {
     const ts = getSolveTimestamp(solve);
@@ -389,6 +387,112 @@ export function SmartCubeReplayPage() {
       {/* F2L Pairs */}
       <F2LBreakdownView solve={analysis.solve} />
 
+      {/* Lookahead, Inefficiencies, Rotations & Detected Cases */}
+      {(lookahead || deepAnalysis) && (
+        <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-2.5">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#9eb5aa]">
+            {t('smartCube.analysis.efficiencyTitle', 'Lookahead & Efficacité')}
+          </div>
+
+          {lookahead && (lookahead.totalRecognitionMs > 0 || lookahead.totalExecutionMs > 0) && (
+            <div className="grid grid-cols-3 gap-1.5 text-center font-mono text-xs">
+              <div className="px-2 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
+                <div className="font-sans text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.analysis.recognitionShort', 'Rec.')}</div>
+                <div className="font-bold text-amber-300">{formatSplitSeconds(lookahead.totalRecognitionMs)}</div>
+              </div>
+              <div className="px-2 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
+                <div className="font-sans text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.analysis.executionShort', 'Exéc.')}</div>
+                <div className="font-bold text-emerald-400">{formatSplitSeconds(lookahead.totalExecutionMs)}</div>
+              </div>
+              <div className="px-2 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144]">
+                <div className="font-sans text-[10px] text-[#94a3b8] uppercase font-bold">{t('smartCube.analysis.ratio', 'Ratio Rec.')}</div>
+                <div className="font-bold text-white">{Math.round(lookahead.recognitionRatio * 100)}%</div>
+              </div>
+            </div>
+          )}
+
+          {deepAnalysis?.inefficiencies && (
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144] text-xs">
+                <span className="text-[#94a3b8] font-semibold">
+                  {t('smartCube.analysis.inefficiencies', 'Coups annulés / redondants')}
+                </span>
+                {(deepAnalysis.inefficiencies.cancelledCount + deepAnalysis.inefficiencies.redundantCount) === 0 ? (
+                  <span className="font-mono text-emerald-400 font-semibold">
+                    {t('smartCube.analysis.none', 'Aucun')}
+                  </span>
+                ) : (
+                  <span className="font-mono text-amber-300 font-bold">
+                    {deepAnalysis.inefficiencies.cancelledCount} {t('smartCube.analysis.cancelled', 'annulés')} · {deepAnalysis.inefficiencies.redundantCount} {t('smartCube.analysis.redundant', 'redondants')}
+                  </span>
+                )}
+              </div>
+              {deepAnalysis.inefficiencies.redundantMoves?.length > 0 && (
+                <div className="flex flex-wrap gap-1 px-1">
+                  {deepAnalysis.inefficiencies.redundantMoves.map((item, idx) => (
+                    <span
+                      key={idx}
+                      className={`px-1.5 py-0.5 rounded border font-mono text-[10px] font-bold ${
+                        item.type === 'cancel'
+                          ? 'bg-rose-950/50 border-rose-700/60 text-rose-200'
+                          : 'bg-amber-950/50 border-amber-700/60 text-amber-200'
+                      }`}
+                    >
+                      #{item.index + 1}: {item.moves.join(' ')}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {deepAnalysis?.rotations && (
+            <div className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-[#252b2e] border border-[#394144] text-xs">
+              <span className="text-[#94a3b8] font-semibold">
+                {t('smartCube.analysis.rotations', 'Rotations (x, y, z)')}
+              </span>
+              <span className={`font-mono font-bold ${deepAnalysis.rotations.f2lCount >= 3 ? 'text-amber-300' : 'text-slate-200'}`}>
+                {deepAnalysis.rotations.count} ({deepAnalysis.rotations.f2lCount} F2L)
+              </span>
+            </div>
+          )}
+
+          {deepAnalysis?.detectedCases && (deepAnalysis.detectedCases.ollId || deepAnalysis.detectedCases.pllId) && cfopMethod && (
+            <div className="flex flex-wrap items-center gap-2 pt-0.5">
+              {deepAnalysis.detectedCases.ollId && (
+                <Link
+                  to={paths.method(cfopMethod, 'oll')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#363222] border border-[#6b6036] hover:border-amber-300 font-mono text-[11px] font-bold text-amber-200"
+                >
+                  <span>OLL</span>
+                  <span className="text-white">{deepAnalysis.detectedCases.ollId.replace('foll_', '#')}</span>
+                </Link>
+              )}
+              {deepAnalysis.detectedCases.pllId && (
+                <Link
+                  to={paths.method(cfopMethod, 'pll')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#2e2a3a] border border-[#574c75] hover:border-violet-300 font-mono text-[11px] font-bold text-violet-200"
+                >
+                  <span>PLL</span>
+                  <span className="text-white uppercase">{deepAnalysis.detectedCases.pllId.replace('pll_', '')}</span>
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Optimal White Cross 3D Comparison */}
+      {analysis.solve.scramble && (
+        <OptimalCrossPlayer
+          scramble={analysis.solve.scramble}
+          userCrossMovesCount={analysis.breakdown.find(b => b.phase === 'cross')?.moves ?? null}
+          optimalCross={optimalCross}
+          isLoading={optimalCrossLoading}
+          error={optimalCrossError}
+        />
+      )}
+
       {/* WCA Scramble */}
       {analysis.solve.scramble && (
         <div className="p-3.5 rounded-xl bg-[#202629] border border-[#394144] flex flex-col gap-1.5">
@@ -420,8 +524,8 @@ export function SmartCubeReplayPage() {
       <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 min-h-14 py-2 bg-[#202629] border-b border-[#394144]">
         <div className="flex items-center gap-2.5 min-w-0">
           <BackButton
-            to={paths.smartCube()}
-            label={t('smartCube.replay.backToCube', 'Smart Cube')}
+            to={paths.smartCubeAnalytics()}
+            label={t('smartCube.analytics.backLabel', 'Analyse')}
           />
 
           <div className="flex items-center gap-2 min-w-0 flex-wrap">
@@ -492,11 +596,11 @@ export function SmartCubeReplayPage() {
               </p>
             </div>
             <Link
-              to={paths.smartCube()}
+              to={paths.smartCubeAnalytics()}
               className={`min-h-11 inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-[#9eb5aa] hover:bg-[#b9c9bf] text-xs font-bold text-[#1b2023] ${focusClass}`}
             >
               <ArrowLeft size={15} />
-              <span>{t('smartCube.replay.backToCube', 'Retour au Smart Cube')}</span>
+              <span>{t('smartCube.analytics.backLabel', 'Retour à l’analyse')}</span>
             </Link>
           </div>
         )}

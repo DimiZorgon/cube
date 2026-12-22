@@ -69,5 +69,33 @@ describe('seo', () => {
 
     const fallbackHead = buildHead({ key: 'unknown_key', lang: 'fr', path: '/404' });
     expect(fallbackHead.title).toContain(SEO_DATA.fr.notFound.title);
+
+    const newKeys = [
+      'smartCubeTraining',
+      'smartCubeQuiz',
+      'smartCubeAnalytics',
+      'twoSidedPllQuiz',
+      'virtual',
+      'daily',
+      'daily.scramble',
+      'daily.cross',
+      'daily.fewest',
+      'algos.2x2',
+      'algos.3x3',
+      'algos.4x4',
+      'algos.5x5',
+      'solver'
+    ];
+    for (const key of newKeys) {
+      expect(hasSeoEntry(key, 'fr')).toBe(true);
+      expect(hasSeoEntry(key, 'en')).toBe(true);
+    }
+
+    const dailyHead = buildHead({ key: 'daily.cross', lang: 'fr', path: '/play/daily/cross/' });
+    expect(dailyHead.jsonLd['@graph'].some((n) => n['@type'] === 'BreadcrumbList')).toBe(true);
+    const algos3Head = buildHead({ key: 'algos.3x3', lang: 'en', path: '/algos/3x3/' });
+    expect(algos3Head.jsonLd['@graph'].some((n) => n['@type'] === 'CollectionPage')).toBe(true);
+    const solverHead = buildHead({ key: 'solver', lang: 'fr', path: '/solver/' });
+    expect(solverHead.robots).toBe('index, follow');
   });
 });

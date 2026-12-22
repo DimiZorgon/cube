@@ -37,6 +37,7 @@ export function absoluteUrl(path, lang) {
 }
 
 export const PUZZLES = ['2x2', '3x3', '4x4', '5x5'];
+export const DAILY_MODES = ['scramble', 'cross', 'fewest'];
 
 /**
  * Méthodes d'apprentissage.
@@ -120,6 +121,10 @@ export function findMethodByKey(key) {
   return METHODS.find(m => m.key === key) || null;
 }
 
+export function methodsForSize(size) {
+  return METHODS.filter(m => m.size === size);
+}
+
 export function sectionBySlug(method, slug) {
   return method?.sections.find(s => s.slug === slug) || null;
 }
@@ -132,8 +137,19 @@ export function sectionById(method, id) {
 export const paths = {
   home: () => '/',
   play: () => '/play/',
-  game: size => `/play/${size}/`,
+  timer: () => '/play/timer/',
   smartCube: () => '/play/smart-cube/',
+  smartCubeTraining: () => '/play/smart-cube/training/',
+  smartCubeQuiz: () => '/play/smart-cube/quiz/',
+  smartCubeAnalytics: () => '/play/smart-cube/analytics/',
+  twoSidedPllQuiz: () => '/algos/3x3/cfop/2-sided-pll/',
+  virtual: () => '/play/virtual/',
+  game: size => `/play/virtual/${size}/`,
+  daily: () => '/play/daily/',
+  dailyMode: mode => `/play/daily/${mode}/`,
+  dailyScramble: () => '/play/daily/scramble/',
+  dailyCross: () => '/play/daily/cross/',
+  dailyFewest: () => '/play/daily/fewest/',
   smartCubeReplay: (solveNum = null) =>
     solveNum !== null && solveNum !== undefined && !String(solveNum).startsWith(':')
       ? `/smart-cube/replay/${encodeURIComponent(String(solveNum))}/`
@@ -144,9 +160,10 @@ export const paths = {
     caseId && !caseId.startsWith(':')
       ? `/smart-cube/algo/${encodeURIComponent(caseId)}/`
       : `/smart-cube/algo/${caseId || ''}`,
-  timer: () => '/timer/',
   settings: () => '/settings/',
+  solver: () => '/solver/',
   algos: () => '/algos/',
+  algosSize: size => `/algos/${size}/`,
   method: (method, sectionSlug = null) =>
     `/algos/${method.size}/${method.slug}${sectionSlug ? `/${sectionSlug}` : ''}/`,
   training: (method, caseId) =>
@@ -162,10 +179,19 @@ export function listIndexableRoutes() {
   const routes = [
     { path: paths.home(), seoKey: 'home' },
     { path: paths.play(), seoKey: 'play' },
-    ...PUZZLES.map(size => ({ path: paths.game(size), seoKey: `game.${size}` })),
-    { path: paths.smartCube(), seoKey: 'smartCube' },
     { path: paths.timer(), seoKey: 'timer' },
-    { path: paths.algos(), seoKey: 'algos' }
+    { path: paths.smartCube(), seoKey: 'smartCube' },
+    { path: paths.smartCubeTraining(), seoKey: 'smartCubeTraining' },
+    { path: paths.smartCubeQuiz(), seoKey: 'smartCubeQuiz' },
+    { path: paths.smartCubeAnalytics(), seoKey: 'smartCubeAnalytics' },
+    { path: paths.twoSidedPllQuiz(), seoKey: 'twoSidedPllQuiz' },
+    { path: paths.virtual(), seoKey: 'virtual' },
+    ...PUZZLES.map(size => ({ path: paths.game(size), seoKey: `game.${size}` })),
+    { path: paths.daily(), seoKey: 'daily' },
+    ...DAILY_MODES.map(mode => ({ path: paths.dailyMode(mode), seoKey: `daily.${mode}` })),
+    { path: paths.algos(), seoKey: 'algos' },
+    ...PUZZLES.map(size => ({ path: paths.algosSize(size), seoKey: `algos.${size}` })),
+    { path: paths.solver(), seoKey: 'solver' }
   ];
 
   for (const method of METHODS) {

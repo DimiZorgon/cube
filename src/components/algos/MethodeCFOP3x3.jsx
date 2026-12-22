@@ -1,7 +1,7 @@
 // src/components/algos/MethodeCFOP3x3.jsx
 import React, { useState, useEffect, useMemo } from 'react';
 import '../../styles/trainer.css';
-import { useNavigate } from 'react-router';
+import { useNavigate, Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import {
   Menu,
@@ -19,8 +19,9 @@ import { AlgoDemoModal } from './AlgoDemoModal';
 import { AlgoTrainerQuizModal } from './AlgoTrainerQuizModal';
 import { localizeCFOPGroups } from '../../i18n/localizeData';
 import { paths } from '../../routes/routeConfig';
-
-const LEARNED_STORAGE_KEY = 'rubiks_learned_algos';
+import { useLearnedAlgosStore } from '../../store/useLearnedAlgosStore';
+import { useAlgoStatsStore } from '../../store/useAlgoStatsStore';
+import { CfopAlgoStatsBlock } from './CfopAlgoStatsBlock';
 
 export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSection: controlledSection, onSectionChange }) {
   const { t } = useTranslation();
@@ -46,21 +47,17 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
   const [selectedCase, setSelectedCase] = useState(null);
   const [showOnlyUnlearned, setShowOnlyUnlearned] = useState(false);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
-  const [learnedIds, setLearnedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LEARNED_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const learnedIds = useLearnedAlgosStore(state => state.learnedIds);
+  const toggleLearnedId = useLearnedAlgosStore(state => state.toggleLearned);
+  const hydrateAlgoStats = useAlgoStatsStore(state => state.hydrate);
 
   useEffect(() => {
-    localStorage.setItem(LEARNED_STORAGE_KEY, JSON.stringify(learnedIds));
-  }, [learnedIds]);
+    void hydrateAlgoStats();
+  }, [hydrateAlgoStats]);
 
   const toggleLearned = (id, e) => {
     if (e) e.stopPropagation();
-    setLearnedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+    toggleLearnedId(id);
   };
 
   const rawGroups = CFOP_DATA[activeSection];
@@ -90,13 +87,32 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
         </div>
         <div className="trainer-topbar-actions">
           {isQuizAvailable && (
-            <button
-              className="trainer-quiz-trigger-btn"
-              onClick={() => setIsQuizOpen(true)}
-              title={t('quiz.startTraining', { defaultValue: 'Entraînement Quiz' })}
+            <>
+              <button
+                className="trainer-quiz-trigger-btn"
+                onClick={() => setIsQuizOpen(true)}
+                title={t('quiz.startTraining', { defaultValue: 'Entraînement Quiz' })}
+              >
+                <span>{t('quiz.modeTitle', { defaultValue: 'Quiz' })}</span>
+              </button>
+              <Link
+                to={paths.smartCubeQuiz()}
+                className="trainer-icon-btn"
+                title={t('smartCube.hub.quiz.title', 'Quiz OLL / PLL')}
+              >
+                <Sparkles size={15} />
+                <span>{t('smartCube.hub.quiz.short', 'Quiz Cube')}</span>
+              </Link>
+            </>
+          )}
+          {['PLL', '2-LOOK PLL'].includes(activeSection) && (
+            <Link
+              to={paths.twoSidedPllQuiz()}
+              className="trainer-icon-btn"
+              title={t('twoSidedPll.title', '2-Sided PLL')}
             >
-              <span>{t('quiz.modeTitle', { defaultValue: 'Quiz' })}</span>
-            </button>
+              <span>2-Sided PLL</span>
+            </Link>
           )}
           <button
             className="trainer-icon-btn"
@@ -206,6 +222,10 @@ export function MethodeCFOP3x3({ onBack, onTestAlgo, onTestSmartCube, activeSect
                       <div className="trainer-card-name">
                         {t('common.nameLabel')} <span>{item.name}</span>
                       </div>
+
+                      {isQuizAvailable && (
+                        <CfopAlgoStatsBlock caseId={item.id} compact />
+                      )}
 
                       <div className="trainer-card-actions" onClick={e => e.stopPropagation()}>
                         <button

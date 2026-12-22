@@ -12,7 +12,7 @@ import { useCubeStore } from './useCubeStore.js';
 import { playCubeTurnSound } from '../utils/audioSystem.js';
 import { CubeStateSimulator } from '../utils/cubeMath.js';
 import { safeTps } from '../utils/smartCube/wcaStats.js';
-import { detectSolvePhase, detectF2LSlots, F2L_SLOT_NAMES } from '../utils/smartCube/solvePhaseDetector.js';
+import { detectSolvePhase, detectF2LSlots, F2L_SLOT_NAMES, isCrossSolved } from '../utils/smartCube/solvePhaseDetector.js';
 import { generateRandomStateScramble } from '../utils/scrambleGenerator.js';
 import {
   SESSIONS_STORAGE_KEY,
@@ -32,6 +32,8 @@ import {
   PAUSE_THRESHOLD_MS,
   analyzeSolvePauses
 } from '../utils/smartCube/solveMetrics.js';
+import { analyzeSmartCubeSolve } from '../utils/smartCube/solveAnalysis.js';
+import { useAlgoStatsStore } from './useAlgoStatsStore.js';
 
 export const CFOP_PHASE_ORDER = Object.freeze(['cross', 'f2l', 'oll', 'pll']);
 export const CFOP_PHASE_NAMES = Object.freeze({
@@ -40,6 +42,19 @@ export const CFOP_PHASE_NAMES = Object.freeze({
   oll: 'OLL',
   pll: 'PLL'
 });
+
+function normalizeTargetPhase(raw) {
+  return raw === 'cross_u' ? 'cross_u' : 'full';
+}
+
+function isTargetPhaseComplete(simulator, targetPhase) {
+  if (!simulator) return false;
+  if (targetPhase === 'cross_u') {
+    const facelets = simulator.getFaceletString();
+    return typeof facelets === 'string' && facelets.length === 54 && facelets[4] === 'U' && isCrossSolved(facelets, 'U');
+  }
+  return simulator.isSolved();
+}
 
 export { PAUSE_THRESHOLD_MS, analyzeSolvePauses };
 
@@ -448,6 +463,46 @@ function trySampleGyro(samples, quaternion, lastSampleWallMs, solveStartMs, time
   return now;
 }
 
+function recordDetectedCfopAlgos(solveRecord) {
+  const detected = solveRecord?.analysis?.detectedCases;
+  if (!detected || !solveRecord?.id) return;
+
+  const statsStore = useAlgoStatsStore.getState();
+  const splits = solveRecord.splits || {};
+
+  if (detected.ollId && splits.oll && !splits.oll.skipped && splits.oll.durationMs > 0) {
+    statsStore.recordAttempt({
+      id: `solve:${solveRecord.id}:oll`,
+      caseId: detected.ollId,
+      category: 'OLL',
+      origin: 'full_solve',
+      timestamp: solveRecord.timestamp,
+      durationMs: splits.oll.durationMs,
+      recognitionMs: splits.oll.recognitionMs || 0,
+      executionMs: splits.oll.executionMs || splits.oll.durationMs,
+      moves: splits.oll.moves || 0,
+      tps: safeTps(splits.oll.moves || 0, splits.oll.executionMs || splits.oll.durationMs),
+      solveId: solveRecord.id
+    });
+  }
+
+  if (detected.pllId && splits.pll && !splits.pll.skipped && splits.pll.durationMs > 0) {
+    statsStore.recordAttempt({
+      id: `solve:${solveRecord.id}:pll`,
+      caseId: detected.pllId,
+      category: 'PLL',
+      origin: 'full_solve',
+      timestamp: solveRecord.timestamp,
+      durationMs: splits.pll.durationMs,
+      recognitionMs: splits.pll.recognitionMs || 0,
+      executionMs: splits.pll.executionMs || splits.pll.durationMs,
+      moves: splits.pll.moves || 0,
+      tps: safeTps(splits.pll.moves || 0, splits.pll.executionMs || splits.pll.durationMs),
+      solveId: solveRecord.id
+    });
+  }
+}
+
 function buildSolveRecord({
   now,
   elapsedMs,
@@ -462,6 +517,26 @@ function buildSolveRecord({
 }) {
   const enrichedSplits = enrichPhaseSplits(phaseSplits, moveHistory);
   const regrips = detectRegrips(moveHistory, gyroSamples, enrichedSplits);
+  const moveTimings = moveHistory.map(m => ({
+    move: m.move,
+    relMs: m.relMs ?? 0,
+    stepTime: m.stepTime ?? 0
+  }));
+
+  let analysis = null;
+  if (moveTimings.length > 0) {
+    try {
+      analysis = analyzeSmartCubeSolve({
+        scramble: scramble || '',
+        moveHistory: moveTimings,
+        phaseSplits: enrichedSplits,
+        crossFace: crossFace || 'auto',
+        gyroSamples: Array.isArray(gyroSamples) ? gyroSamples : []
+      });
+    } catch {
+      analysis = null;
+    }
+  }
 
   return normalizeSolveToV3({
     id: `solve-${now}-${Math.random().toString(36).slice(2, 7)}`,
@@ -474,14 +549,11 @@ function buildSolveRecord({
     scramble: scramble || '',
     crossFace: crossFace || 'auto',
     droppedPackets: droppedPackets || 0,
-    moveTimings: moveHistory.map(m => ({
-      move: m.move,
-      relMs: m.relMs ?? 0,
-      stepTime: m.stepTime ?? 0
-    })),
+    moveTimings,
     regrips,
     splits: enrichedSplits,
-    f2lBreakdown: f2lBreakdown || {}
+    f2lBreakdown: f2lBreakdown || {},
+    ...(analysis ? { analysis } : {})
   });
 }
 
@@ -549,6 +621,7 @@ export class SmartCubeStore {
       scrambleTracking: buildScrambleTracking(initialMoves, initialMoves.length, 0, null),
       scrambleGenerationStatus: 'idle',
       scrambleGenerationError: false,
+      targetPhase: 'full',
       currentPhase: 'cross',
       activeCrossFace: 'auto',
       phaseSplits: {},
@@ -619,13 +692,13 @@ export class SmartCubeStore {
       if (this.cubeSimulator && this.state.timerStatus !== 'scrambling') {
         this.cubeSimulator = new CubeStateSimulator(facelets);
       }
-      if (this.state.timerStatus === 'solving' && this.cubeSimulator?.isSolved()) {
+      if (this.state.timerStatus === 'solving' && isTargetPhaseComplete(this.cubeSimulator, this.state.targetPhase)) {
         this._stopTimer();
       }
     };
   }
 
-  async connect(deviceInstance = null, explicitMac = null) {
+  async connect(deviceInstance = null, explicitMac = null, _options = {}) {
     const targetMac = explicitMac || this.state.macAddress || loadCachedMac();
     this.state.connectionStatus = 'connecting';
     this.state.errorMessage = null;
@@ -693,6 +766,10 @@ export class SmartCubeStore {
     }
   }
 
+  resetTargetPhase() {
+    this.state.targetPhase = 'full';
+  }
+
   startScrambleTracking(scrambleString, options = {}) {
     if (!scrambleString) {
       const requestId = ++this._scrambleRequestId;
@@ -736,6 +813,7 @@ export class SmartCubeStore {
     this.state.scramble = scramble;
     this.state.scrambleGenerationStatus = 'idle';
     this.state.scrambleGenerationError = false;
+    this.state.targetPhase = normalizeTargetPhase(options?.targetPhase);
     this.state.scrambleMoves = moves;
     this.state.scrambleIndex = 0;
     this.state.scrambleSubStep = 0;
@@ -902,7 +980,8 @@ export class SmartCubeStore {
       tps = safeTps(newMoveCount, elapsed);
 
       const facelets = this.cubeSimulator ? this.cubeSimulator.getFaceletString() : null;
-      const isSolved = this.cubeSimulator ? this.cubeSimulator.isSolved() : false;
+      const isCrossU = this.state.targetPhase === 'cross_u';
+      const isSolved = isTargetPhaseComplete(this.cubeSimulator, this.state.targetPhase);
 
       const phaseUpdate = advanceSolvePhases({
         currentPhase: this.state.currentPhase,
@@ -913,8 +992,8 @@ export class SmartCubeStore {
         lastPhaseMoves: this._lastPhaseMoves,
         phaseSplits: this.state.phaseSplits,
         phaseSteps: this.state.phaseSteps,
-        crossFace: this.state.activeCrossFace || 'auto',
-        forceComplete: isSolved,
+        crossFace: isCrossU ? 'U' : (this.state.activeCrossFace || 'auto'),
+        forceComplete: !isCrossU && isSolved,
         f2lBreakdown: this._f2lBreakdown,
         completedF2LSlots: this._f2lCompletedSlots,
         lastF2LSplitMs: this._lastF2LSplitMs,
@@ -937,22 +1016,24 @@ export class SmartCubeStore {
       if (isSolved) {
         currentTimerStatus = 'solved';
         this.state.finalTps = tps;
-        const solveRecord = buildSolveRecord({
-          now,
-          elapsedMs: elapsed,
-          moveCount: newMoveCount,
-          tps,
-          scramble: this.state.scramble,
-          moveHistory: this.state.moveHistory,
-          phaseSplits: this.state.phaseSplits,
-          phaseSteps: this.state.phaseSteps,
-          f2lBreakdown: phaseUpdate.f2lBreakdown,
-          crossFace: phaseUpdate.crossFace,
-          gyroSamples: this._gyroSamples,
-          droppedPackets: this._droppedPackets
-        });
-        this.state.sessionSolves.push(solveRecord);
-        saveSessionSolves(this.state.sessionSolves);
+        if (!isCrossU) {
+          const solveRecord = buildSolveRecord({
+            now,
+            elapsedMs: elapsed,
+            moveCount: newMoveCount,
+            tps,
+            scramble: this.state.scramble,
+            moveHistory: this.state.moveHistory,
+            phaseSplits: this.state.phaseSplits,
+            phaseSteps: this.state.phaseSteps,
+            f2lBreakdown: phaseUpdate.f2lBreakdown,
+            crossFace: phaseUpdate.crossFace,
+            gyroSamples: this._gyroSamples,
+            droppedPackets: this._droppedPackets
+          });
+          this.state.sessionSolves.push(solveRecord);
+          saveSessionSolves(this.state.sessionSolves);
+        }
       }
     }
 
@@ -967,6 +1048,7 @@ export class SmartCubeStore {
 
   _stopTimer(now = Date.now()) {
     if (this.state.timerStatus !== 'solving') return;
+    const isCrossU = this.state.targetPhase === 'cross_u';
     this.state.timerStatus = 'solved';
     const elapsed = Math.max(1, now - (this.state.timerStartTime ?? now));
     const finalTps = safeTps(this.state.moveCount, elapsed);
@@ -984,8 +1066,8 @@ export class SmartCubeStore {
       lastPhaseMoves: this._lastPhaseMoves,
       phaseSplits: this.state.phaseSplits,
       phaseSteps: this.state.phaseSteps,
-      crossFace: this.state.activeCrossFace || 'auto',
-      forceComplete: true,
+      crossFace: isCrossU ? 'U' : (this.state.activeCrossFace || 'auto'),
+      forceComplete: !isCrossU,
       f2lBreakdown: this._f2lBreakdown,
       completedF2LSlots: this._f2lCompletedSlots,
       lastF2LSplitMs: this._lastF2LSplitMs,
@@ -1004,22 +1086,24 @@ export class SmartCubeStore {
     this._lastF2LSplitMs = phaseUpdate.lastF2LSplitMs;
     this._lastF2LMoves = phaseUpdate.lastF2LMoves;
 
-    const solveRecord = buildSolveRecord({
-      now,
-      elapsedMs: elapsed,
-      moveCount: this.state.moveCount,
-      tps: finalTps,
-      scramble: this.state.scramble,
-      moveHistory: this.state.moveHistory,
-      phaseSplits: this.state.phaseSplits,
-      phaseSteps: this.state.phaseSteps,
-      f2lBreakdown: phaseUpdate.f2lBreakdown,
-      crossFace: phaseUpdate.crossFace,
-      gyroSamples: this._gyroSamples,
-      droppedPackets: this._droppedPackets
-    });
-    this.state.sessionSolves.push(solveRecord);
-    saveSessionSolves(this.state.sessionSolves);
+    if (!isCrossU) {
+      const solveRecord = buildSolveRecord({
+        now,
+        elapsedMs: elapsed,
+        moveCount: this.state.moveCount,
+        tps: finalTps,
+        scramble: this.state.scramble,
+        moveHistory: this.state.moveHistory,
+        phaseSplits: this.state.phaseSplits,
+        phaseSteps: this.state.phaseSteps,
+        f2lBreakdown: phaseUpdate.f2lBreakdown,
+        crossFace: phaseUpdate.crossFace,
+        gyroSamples: this._gyroSamples,
+        droppedPackets: this._droppedPackets
+      });
+      this.state.sessionSolves.push(solveRecord);
+      saveSessionSolves(this.state.sessionSolves);
+    }
   }
 
   newScramble(customScramble, options = {}) {
@@ -1067,6 +1151,7 @@ export class SmartCubeStore {
     this.state.scramble = scramble;
     this.state.scrambleGenerationStatus = 'idle';
     this.state.scrambleGenerationError = false;
+    this.state.targetPhase = normalizeTargetPhase(options?.targetPhase);
     this.state.scrambleMoves = moves;
     this.state.scrambleIndex = moves.length;
     this.state.scrambleSubStep = 0;
@@ -1264,7 +1349,7 @@ const rawZustandStore = create((set, get) => {
     if (get().timerStatus !== 'scrambling') {
       zustandCubeSimulator = new CubeStateSimulator(facelets);
     }
-    if (get().timerStatus === 'solving' && zustandCubeSimulator.isSolved()) {
+    if (get().timerStatus === 'solving' && isTargetPhaseComplete(zustandCubeSimulator, get().targetPhase)) {
       get()._stopTimer();
     }
   };
@@ -1304,6 +1389,7 @@ const rawZustandStore = create((set, get) => {
     scrambleTracking: buildScrambleTracking(defaultMoves, 0, 0, null),
     scrambleGenerationStatus: 'idle',
     scrambleGenerationError: false,
+    targetPhase: 'full',
     currentPhase: 'cross',
     activeCrossFace: 'auto',
     phaseSplits: {},
@@ -1340,7 +1426,8 @@ const rawZustandStore = create((set, get) => {
       }
     },
 
-    connect: async (deviceInstance = null, explicitMac = null) => {
+    connect: async (deviceInstance = null, explicitMac = null, options = {}) => {
+      const autoStartScramble = options?.autoStartScramble !== false;
       const state = get();
       const targetMac = explicitMac || state.macAddress || loadCachedMac();
 
@@ -1366,6 +1453,7 @@ const rawZustandStore = create((set, get) => {
 
         // Lance automatiquement le guide de mélange à la connexion si inactif ou terminé
         if (
+          autoStartScramble &&
           (get().timerStatus === 'idle' || get().timerStatus === 'solved') &&
           get().scrambleGenerationStatus !== 'loading'
         ) {
@@ -1417,6 +1505,8 @@ const rawZustandStore = create((set, get) => {
         set({ scrambleGenerationStatus: 'idle' });
       }
     },
+
+    resetTargetPhase: () => set({ targetPhase: 'full' }),
 
     startScrambleTracking: (scrambleString, options = {}) => {
       if (!scrambleString) {
@@ -1477,6 +1567,7 @@ const rawZustandStore = create((set, get) => {
         scramble,
         scrambleGenerationStatus: 'idle',
         scrambleGenerationError: false,
+        targetPhase: normalizeTargetPhase(options?.targetPhase),
         scrambleMoves: moves,
         scrambleIndex: 0,
         scrambleSubStep: 0,
@@ -1645,7 +1736,8 @@ const rawZustandStore = create((set, get) => {
         tps = safeTps(newMoveCount, elapsed);
 
         const facelets = zustandCubeSimulator ? zustandCubeSimulator.getFaceletString() : null;
-        const isSolved = zustandCubeSimulator ? zustandCubeSimulator.isSolved() : false;
+        const isCrossU = state.targetPhase === 'cross_u';
+        const isSolved = isTargetPhaseComplete(zustandCubeSimulator, state.targetPhase);
 
         const phaseUpdate = advanceSolvePhases({
           currentPhase,
@@ -1656,8 +1748,8 @@ const rawZustandStore = create((set, get) => {
           lastPhaseMoves: zustandLastPhaseMoves,
           phaseSplits,
           phaseSteps,
-          crossFace: activeCrossFace,
-          forceComplete: isSolved,
+          crossFace: isCrossU ? 'U' : activeCrossFace,
+          forceComplete: !isCrossU && isSolved,
           f2lBreakdown: zustandF2lBreakdown,
           completedF2LSlots: zustandF2lCompletedSlots,
           lastF2LSplitMs: zustandLastF2LSplitMs,
@@ -1680,41 +1772,59 @@ const rawZustandStore = create((set, get) => {
         if (isSolved) {
           currentTimerStatus = 'solved';
           finalTps = tps;
-          const assignedNumber = state.nextSolveNumber || 1;
-          const nextNum = Math.max(assignedNumber + 1, state.nextSolveNumber || 1);
-          const solveRecord = buildSolveRecord({
-            now,
-            elapsedMs: elapsed,
-            moveCount: newMoveCount,
-            tps,
-            scramble: state.scramble,
-            moveHistory: newHistory,
-            phaseSplits,
-            phaseSteps,
-            f2lBreakdown: phaseUpdate.f2lBreakdown,
-            crossFace: phaseUpdate.crossFace,
-            gyroSamples: zustandGyroSamples,
-            droppedPackets: zustandDroppedPackets,
-            solveNumber: assignedNumber
-          });
-          nextSessionSolves = [...nextSessionSolves, solveRecord];
-          void persistSolveList(nextSessionSolves, nextNum);
-          set({
-            timerStatus: currentTimerStatus,
-            timerStartTime: startTime,
-            wallStartTime: wallStart,
-            moveCount: newMoveCount,
-            moveHistory: newHistory,
-            elapsedMs: elapsed,
-            currentTps: tps,
-            finalTps,
-            sessionSolves: nextSessionSolves,
-            nextSolveNumber: nextNum,
-            currentPhase,
-            activeCrossFace,
-            phaseSplits,
-            phaseSteps
-          });
+          if (!isCrossU) {
+            const assignedNumber = state.nextSolveNumber || 1;
+            const nextNum = Math.max(assignedNumber + 1, state.nextSolveNumber || 1);
+            const solveRecord = buildSolveRecord({
+              now,
+              elapsedMs: elapsed,
+              moveCount: newMoveCount,
+              tps,
+              scramble: state.scramble,
+              moveHistory: newHistory,
+              phaseSplits,
+              phaseSteps,
+              f2lBreakdown: phaseUpdate.f2lBreakdown,
+              crossFace: phaseUpdate.crossFace,
+              gyroSamples: zustandGyroSamples,
+              droppedPackets: zustandDroppedPackets,
+              solveNumber: assignedNumber
+            });
+            nextSessionSolves = [...nextSessionSolves, solveRecord];
+            void persistSolveList(nextSessionSolves, nextNum);
+            recordDetectedCfopAlgos(solveRecord);
+            set({
+              timerStatus: currentTimerStatus,
+              timerStartTime: startTime,
+              wallStartTime: wallStart,
+              moveCount: newMoveCount,
+              moveHistory: newHistory,
+              elapsedMs: elapsed,
+              currentTps: tps,
+              finalTps,
+              sessionSolves: nextSessionSolves,
+              nextSolveNumber: nextNum,
+              currentPhase,
+              activeCrossFace,
+              phaseSplits,
+              phaseSteps
+            });
+          } else {
+            set({
+              timerStatus: currentTimerStatus,
+              timerStartTime: startTime,
+              wallStartTime: wallStart,
+              moveCount: newMoveCount,
+              moveHistory: newHistory,
+              elapsedMs: elapsed,
+              currentTps: tps,
+              finalTps,
+              currentPhase,
+              activeCrossFace,
+              phaseSplits,
+              phaseSteps
+            });
+          }
           applyMoveTo3D(moveNotation);
           return;
         }
@@ -1742,6 +1852,7 @@ const rawZustandStore = create((set, get) => {
     _stopTimer: (now = Date.now()) => {
       const state = get();
       if (state.timerStatus !== 'solving') return;
+      const isCrossU = state.targetPhase === 'cross_u';
       const elapsed = Math.max(1, now - (state.timerStartTime ?? now));
       const finalTps = safeTps(state.moveCount, elapsed);
 
@@ -1755,8 +1866,8 @@ const rawZustandStore = create((set, get) => {
         lastPhaseMoves: zustandLastPhaseMoves,
         phaseSplits: state.phaseSplits,
         phaseSteps: state.phaseSteps,
-        crossFace: state.activeCrossFace || 'auto',
-        forceComplete: true,
+        crossFace: isCrossU ? 'U' : (state.activeCrossFace || 'auto'),
+        forceComplete: !isCrossU,
         f2lBreakdown: zustandF2lBreakdown,
         completedF2LSlots: zustandF2lCompletedSlots,
         lastF2LSplitMs: zustandLastF2LSplitMs,
@@ -1770,6 +1881,20 @@ const rawZustandStore = create((set, get) => {
       zustandF2lCompletedSlots = phaseUpdate.completedF2LSlots;
       zustandLastF2LSplitMs = phaseUpdate.lastF2LSplitMs;
       zustandLastF2LMoves = phaseUpdate.lastF2LMoves;
+
+      if (isCrossU) {
+        set({
+          timerStatus: 'solved',
+          elapsedMs: elapsed,
+          finalTps,
+          currentTps: finalTps,
+          currentPhase: phaseUpdate.currentPhase,
+          activeCrossFace: phaseUpdate.crossFace,
+          phaseSplits: phaseUpdate.phaseSplits,
+          phaseSteps: phaseUpdate.phaseSteps
+        });
+        return;
+      }
 
       const assignedNumber = state.nextSolveNumber || 1;
       const nextNum = Math.max(assignedNumber + 1, state.nextSolveNumber || 1);
@@ -1790,6 +1915,7 @@ const rawZustandStore = create((set, get) => {
       });
       const nextSessionSolves = [...state.sessionSolves, solveRecord];
       void persistSolveList(nextSessionSolves, nextNum);
+      recordDetectedCfopAlgos(solveRecord);
       set({
         timerStatus: 'solved',
         elapsedMs: elapsed,
@@ -1861,6 +1987,7 @@ const rawZustandStore = create((set, get) => {
         scramble,
         scrambleGenerationStatus: 'idle',
         scrambleGenerationError: false,
+        targetPhase: normalizeTargetPhase(options?.targetPhase),
         scrambleMoves: moves,
         scrambleIndex: moves.length,
         scrambleSubStep: 0,
@@ -2038,6 +2165,29 @@ const rawZustandStore = create((set, get) => {
         const { isDnf: _dropped, ...rest } = s;
         return { ...rest, penalty };
       });
+      void persistSolveList(next, get().nextSolveNumber);
+      set({ sessionSolves: next });
+    },
+
+    attachOptimalCrossToSolve: (solveId, optimalCross) => {
+      if (!solveId || !optimalCross || !Array.isArray(optimalCross.moves)) return;
+      let changed = false;
+      const next = get().sessionSolves.map(s => {
+        if (s.id !== solveId) return s;
+        changed = true;
+        return normalizeSolveToV3({
+          ...s,
+          analysis: {
+            ...(s.analysis || {}),
+            optimalCross: {
+              moves: optimalCross.moves,
+              moveCount: optimalCross.moveCount ?? optimalCross.moves.length,
+              face: optimalCross.face === 'D' ? 'D' : 'U'
+            }
+          }
+        });
+      });
+      if (!changed) return;
       void persistSolveList(next, get().nextSolveNumber);
       set({ sessionSolves: next });
     }

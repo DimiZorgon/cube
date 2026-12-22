@@ -1,5 +1,5 @@
 // src/components/algos/MethodeYau4x4.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useMemo } from 'react';
 import '../../styles/trainer.css';
 import { useTranslation } from 'react-i18next';
 import { Check, Play } from '@getpapillon/papicons';
@@ -9,8 +9,7 @@ import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
 import { AlgoTrainerQuizModal } from './AlgoTrainerQuizModal';
 import { localizeGroups } from '../../i18n/localizeData';
-
-const LEARNED_STORAGE_KEY = 'rubiks_learned_algos';
+import { useLearnedAlgosStore } from '../../store/useLearnedAlgosStore';
 
 export function MethodeYau4x4({ onBack, onTestAlgo, activeSection: controlledFilter, onSectionChange }) {
   const { t } = useTranslation();
@@ -24,21 +23,12 @@ export function MethodeYau4x4({ onBack, onTestAlgo, activeSection: controlledFil
   const setActiveFilter = onSectionChange ?? setLocalFilter;
   const [selectedCase, setSelectedCase] = useState(null);
   const [isQuizOpen, setIsQuizOpen] = useState(false);
-  const [learnedIds, setLearnedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LEARNED_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    localStorage.setItem(LEARNED_STORAGE_KEY, JSON.stringify(learnedIds));
-  }, [learnedIds]);
+  const learnedIds = useLearnedAlgosStore(state => state.learnedIds);
+  const toggleLearnedId = useLearnedAlgosStore(state => state.toggleLearned);
 
   const toggleLearned = (id, e) => {
     if (e) e.stopPropagation();
-    setLearnedIds(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]));
+    toggleLearnedId(id);
   };
 
   const visibleGroups =

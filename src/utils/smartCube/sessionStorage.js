@@ -10,13 +10,16 @@ export const IDB_SOLVES_KEY = 'smartcube_solves_v3';
 export const IDB_COUNTER_KEY = 'smartcube_next_solve_number';
 export const IDB_MIGRATED_KEY = 'smartcube_migrated_v1';
 export const IDB_MIGRATED_V3_KEY = 'smartcube_migrated_v3';
+export const IDB_ALGO_STATS_KEY = 'cfop_algo_stats_v1';
+export const IDB_DAILY_HISTORY_KEY = 'daily_history_v1';
+export const IDB_LEARNED_ALGOS_KEY = 'learned_algos_v1';
 
 const MIN_REASONABLE_EPOCH = 1577836800000; // 2020-01-01
 const COMPACT_KEEP_TIMINGS_COUNT = 200;
 
 let defaultIdbStore = null;
 
-function getDefaultIdbStore() {
+export function getDefaultIdbStore() {
   if (typeof indexedDB === 'undefined') return null;
   if (!defaultIdbStore) {
     defaultIdbStore = createStore(IDB_DB_NAME, IDB_STORE_NAME);
@@ -206,6 +209,72 @@ export function sanitizeSolveEntry(solve) {
   return solve;
 }
 
+/** Normalizes optional Phase 2 solve analysis metadata. Returns null when empty/absent. */
+export function normalizeSolveAnalysis(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {};
+
+  if (raw.inefficiencies && typeof raw.inefficiencies === 'object') {
+    const src = raw.inefficiencies;
+    const redundantMoves = Array.isArray(src.redundantMoves)
+      ? src.redundantMoves
+          .filter(item => item && typeof item === 'object' && Number.isInteger(item.index) && Array.isArray(item.moves))
+          .map(item => ({
+            index: item.index,
+            moves: item.moves.map(m => String(m).trim()).filter(Boolean),
+            type: item.type === 'cancel' ? 'cancel' : 'redundant'
+          }))
+      : [];
+    const cancelledCount = Math.max(0, Math.round(Number(src.cancelledCount) || 0));
+    const redundantCount = Math.max(0, Math.round(Number(src.redundantCount) || 0));
+    out.inefficiencies = { redundantMoves, cancelledCount, redundantCount };
+  }
+
+  if (raw.rotations && typeof raw.rotations === 'object') {
+    const src = raw.rotations;
+    const items = Array.isArray(src.items)
+      ? src.items
+          .filter(item => item && typeof item === 'object' && ['x', 'y', 'z'].includes(item.axis))
+          .map(item => ({
+            atMs: Math.max(0, Math.round(Number(item.atMs) || 0)),
+            axis: item.axis,
+            angleDeg: Math.round(Number(item.angleDeg) || 0),
+            phase: typeof item.phase === 'string' && item.phase.trim() ? item.phase.trim() : 'f2l',
+            source: item.source === 'gyro' ? 'gyro' : 'heuristic'
+          }))
+      : [];
+    out.rotations = {
+      count: Math.max(0, Math.round(Number(src.count ?? items.length) || 0)),
+      f2lCount: Math.max(0, Math.round(Number(src.f2lCount) || 0)),
+      items
+    };
+  }
+
+  if (raw.optimalCross && typeof raw.optimalCross === 'object') {
+    const src = raw.optimalCross;
+    const moves = Array.isArray(src.moves)
+      ? src.moves.map(m => String(m).trim()).filter(Boolean)
+      : (typeof src.moves === 'string' ? src.moves.trim().split(/\s+/).filter(Boolean) : []);
+    const face = src.face === 'D' ? 'D' : 'U';
+    out.optimalCross = {
+      moves,
+      moveCount: Math.max(0, Math.round(Number(src.moveCount ?? moves.length) || 0)),
+      face
+    };
+  }
+
+  if (raw.detectedCases && typeof raw.detectedCases === 'object') {
+    const src = raw.detectedCases;
+    const ollId = typeof src.ollId === 'string' && src.ollId.trim() ? src.ollId.trim() : null;
+    const pllId = typeof src.pllId === 'string' && src.pllId.trim() ? src.pllId.trim() : null;
+    if (ollId !== null || pllId !== null) {
+      out.detectedCases = { ollId, pllId };
+    }
+  }
+
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /** Normalizes any v1/v2/v3 solve (including tuple moveTimings) into the canonical v3 internal schema. */
 export function normalizeSolveToV3(raw) {
   if (!raw || typeof raw !== 'object') return raw;
@@ -266,6 +335,11 @@ export function normalizeSolveToV3(raw) {
   record.regrips = regrips;
   record.splits = splits;
   record.f2lBreakdown = f2lBreakdown;
+
+  const analysis = normalizeSolveAnalysis(raw.analysis);
+  if (analysis) {
+    record.analysis = analysis;
+  }
 
   if (raw.isShared === true) {
     record.isShared = true;

@@ -2,7 +2,7 @@
 import React from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { Play, Bookmark, Gears } from '@getpapillon/papicons';
+import { Play, Bookmark, Gears, Sparkles } from '@getpapillon/papicons';
 import { DeferredMiniCube } from '../components/DeferredMiniCube';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { paths } from '../routes/routeConfig';
@@ -52,6 +52,23 @@ export function HomePage() {
           </div>
         </Link>
 
+        <Link className="menu-btn primary-pole-card" to={paths.solver()}>
+          <div className="pole-preview-wrapper algo-hub-graphic">
+            <Sparkles size={68} />
+          </div>
+          <div className="pole-card-footer">
+            <div className="pole-icon-badge accent">
+              <Sparkles size={24} />
+            </div>
+            <div className="menu-card-Meta">
+              <span className="menu-card-title">{t('app.home.solver.title', { defaultValue: 'Solveur' })}</span>
+              <span className="menu-card-sub">
+                {t('app.home.solver.description', { defaultValue: 'Saisie visuelle multi-tailles (2×2 à 5×5)' })}
+              </span>
+            </div>
+          </div>
+        </Link>
+
         <Link className="menu-btn primary-pole-card" to={paths.settings()}>
           <div className="pole-preview-wrapper algo-hub-graphic">
             <Gears size={68} />
@@ -66,7 +83,7 @@ export function HomePage() {
               </span>
               <span className="menu-card-sub">
                 {t('app.home.settings.description', {
-                  defaultValue: 'Style creux, couleurs, taille & vitesse'
+                  defaultValue: 'Style creux, couleurs, taille & profil global'
                 })}
               </span>
             </div>
@@ -76,4 +93,3 @@ export function HomePage() {
     </main>
   );
 }
-

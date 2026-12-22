@@ -16,18 +16,9 @@ vi.mock('@react-three/drei', () => ({
   OrbitControls: () => null,
 }));
 
-vi.mock('@getpapillon/papicons', () => {
-  const Icon = () => null;
-  return {
-    ArrowLeft: Icon,
-    ArrowLeftBox: Icon,
-    Gears: Icon,
-    Palette: Icon,
-    Sparkles: Icon,
-    Grid: Icon,
-    Globe: Icon,
-    Play: Icon,
-  };
+vi.mock('@getpapillon/papicons', async () => {
+  const { papiconsMock } = await import('../helpers/papiconsMock.js');
+  return papiconsMock;
 });
 
 describe('Intégration SettingsPage + localStorage', () => {

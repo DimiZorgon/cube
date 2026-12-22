@@ -13,11 +13,17 @@ const BREADCRUMB_LABELS = {
   fr: {
     home: 'Accueil',
     play: 'Simulateurs 3D',
+    smartCube: 'Smart Cube',
+    virtual: 'Simulation virtuelle',
+    daily: 'Défis Daily',
     algos: 'Méthodes & Algorithmes'
   },
   en: {
     home: 'Home',
     play: '3D Simulators',
+    smartCube: 'Smart Cube',
+    virtual: 'Virtual Simulation',
+    daily: 'Daily Challenges',
     algos: 'Solving Methods'
   }
 };
@@ -58,7 +64,77 @@ const TEXTS = {
     smartCube: {
       title: 'Smart Cube GAN Bluetooth – Suivi 3D, CFOP & Chronomètre',
       description:
-        'Connectez votre Smart Cube GAN en Web Bluetooth : suivi 3D temps réel, découpage CFOP et F2L, détection de pauses/regrips, replay 3D et export csTimer.'
+        'Connectez votre Smart Cube GAN en Web Bluetooth : entraînement guidé, drills CFOP, analyse avancée, replay 3D et export csTimer.'
+    },
+    smartCubeTraining: {
+      title: 'Entraînement Smart Cube GAN – Chronomètre & CFOP 3D',
+      description:
+        'Lancez une résolution guidée sur Smart Cube GAN en Web Bluetooth : suivi 3D temps réel, découpage CFOP/F2L, détection de pauses et replay.'
+    },
+    smartCubeQuiz: {
+      title: 'Quiz OLL & PLL Smart Cube – Scrambles neutres Kociemba',
+      description:
+        'Entraînez vos algorithmes OLL et PLL au chronomètre sur Smart Cube GAN : filtres par maîtrise, familles, 2-Look et mélanges neutres.'
+    },
+    twoSidedPllQuiz: {
+      title: 'Quiz 2-Sided PLL Recognition – 3×3 CFOP 3D',
+      description:
+        'Entraînez la reconnaissance des 21 PLL en ne voyant que deux faces latérales adjacentes et la face U, en QCM ou grille complète.'
+    },
+    smartCubeAnalytics: {
+      title: 'Analyse Smart Cube – Statistiques, Tendances & Replays 3D',
+      description:
+        'Consultez vos statistiques Smart Cube détaillées : historique des résolutions, moyennes Ao5/Ao12/Ao100, tendances, distribution et replays 3D.'
+    },
+    virtual: {
+      title: 'Simulation virtuelle 3D – Cubes 2×2 à 5×5',
+      description:
+        'Choisissez un cube virtuel 3D interactif (2×2 Pocket Cube, 3×3, 4×4 Revenge ou 5×5 Professor) avec mélanges random-state et chronomètre.'
+    },
+    daily: {
+      title: 'Défis Daily Rubik’s Cube – 3 challenges quotidiens',
+      description:
+        'Relevez 3 défis Rubik’s Cube quotidiens déterministes : Daily Scramble, Daily Cross et Daily Less Than X Moves avec suivi local.'
+    },
+    'daily.scramble': {
+      title: 'Daily Scramble 3×3 – Mélange quotidien',
+      description:
+        'Résolvez le mélange 3×3 du jour au chronomètre ou sur Smart Cube GAN et comparez votre premier essai à votre meilleur temps.'
+    },
+    'daily.cross': {
+      title: 'Daily Cross – Croix blanche quotidienne',
+      description:
+        'Construisez la croix blanche du mélange quotidien en un minimum de coups sur cube virtuel 3D ou Smart Cube GAN.'
+    },
+    'daily.fewest': {
+      title: 'Daily Less Than X Moves – Résolution courte',
+      description:
+        'Résolvez un cube virtuel 3×3 mélangé de 3 à 6 coups masqués en respectant la limite de mouvements du jour.'
+    },
+    'algos.2x2': {
+      title: 'Méthodes & Algorithmes 2×2 (Pocket Cube)',
+      description:
+        'Apprenez le Pocket Cube 2×2 avec la méthode débutant ou Ortega (OLL et PBL) et démonstrations 3D interactives.'
+    },
+    'algos.3x3': {
+      title: 'Méthodes & Algorithmes 3×3 (Simple, CFOP, Blind)',
+      description:
+        'Maîtrisez le Rubik’s Cube 3×3 : méthode débutant, CFOP complet (F2L, OLL, PLL) et Old Pochmann à l’aveugle.'
+    },
+    'algos.4x4': {
+      title: 'Méthodes & Algorithmes 4×4 (Simple, Yau)',
+      description:
+        'Apprenez à résoudre le Rubik’s Cube 4×4 avec la réduction débutant ou la méthode Yau et ses parités OLL/PLL.'
+    },
+    'algos.5x5': {
+      title: 'Méthodes & Algorithmes 5×5 (Professor)',
+      description:
+        'Découvrez la résolution du Rubik’s Cube 5×5 Professor : centres en barres, arêtes Slice-Flip-Slice et parité.'
+    },
+    solver: {
+      title: 'Solveur Rubik’s Cube 3D multi-tailles (2×2 à 5×5)',
+      description:
+        'Saisissez les couleurs de votre cube 2×2 à 5×5 en 3D pour valider sa résolubilité et suivre la solution pas à pas.'
     },
     smartCubeReplay: {
       title: 'Relecture 3D Smart Cube',
@@ -286,7 +362,77 @@ const TEXTS = {
     smartCube: {
       title: 'GAN Smart Cube Timer & 3D Bluetooth Tracker Online',
       description:
-        'Connect your GAN Smart Cube via Web Bluetooth for live 3D tracking, CFOP & F2L splits, pause/regrip analysis, 3D solve replay, and csTimer export.'
+        'Connect your GAN Smart Cube via Web Bluetooth for guided training, CFOP drills, deep analytics, 3D replay, and csTimer export.'
+    },
+    smartCubeTraining: {
+      title: 'GAN Smart Cube Training – Live 3D Timer & CFOP',
+      description:
+        'Run guided solves on your GAN Smart Cube via Web Bluetooth with live 3D tracking, CFOP/F2L splits, pause detection, and replay.'
+    },
+    smartCubeQuiz: {
+      title: 'OLL & PLL Smart Cube Quiz – Neutral Kociemba Scrambles',
+      description:
+        'Drill OLL and PLL execution on your GAN Smart Cube with mastery filters, 2-Look presets, family filters, and neutral scrambles.'
+    },
+    twoSidedPllQuiz: {
+      title: '2-Sided PLL Recognition Quiz – 3x3 CFOP 3D',
+      description:
+        'Train 2-sided PLL recognition from just two adjacent side faces plus the U layer, in multiple-choice or full-grid mode.'
+    },
+    smartCubeAnalytics: {
+      title: 'Smart Cube Analytics – Stats, Trends & 3D Replays',
+      description:
+        'Inspect detailed Smart Cube stats: solve history, Ao5/Ao12/Ao100 averages, trend charts, time distribution, and 3D replays.'
+    },
+    virtual: {
+      title: "Virtual 3D Rubik's Cube Simulator – 2x2 to 5x5",
+      description:
+        "Pick an interactive 3D virtual cube (2x2 Pocket Cube, 3x3, 4x4 Revenge, or 5x5 Professor) with random-state scrambles and timer."
+    },
+    daily: {
+      title: "Daily Rubik's Cube Challenges – 3 Modes Every Day",
+      description:
+        "Play 3 deterministic daily Rubik's Cube challenges: Daily Scramble, Daily Cross, and Daily Less Than X Moves with local tracking."
+    },
+    'daily.scramble': {
+      title: 'Daily Scramble 3x3 – Daily Cube Challenge',
+      description:
+        'Solve today’s 3x3 scramble on the speed timer or GAN Smart Cube and compare your first attempt against your best.'
+    },
+    'daily.cross': {
+      title: 'Daily Cross – Daily White Cross Challenge',
+      description:
+        'Build the white cross for today’s scramble in as few moves as possible on the 3D virtual cube or GAN Smart Cube.'
+    },
+    'daily.fewest': {
+      title: 'Daily Less Than X Moves – Short Solve Challenge',
+      description:
+        'Solve a hidden 3-to-6-move 3D virtual 3x3 scramble within the daily move target.'
+    },
+    'algos.2x2': {
+      title: '2x2 Pocket Cube Methods & Algorithms',
+      description:
+        'Learn the 2x2 Pocket Cube with the Beginner method or Ortega (OLL and PBL) and interactive 3D demonstrations.'
+    },
+    'algos.3x3': {
+      title: "3x3 Rubik's Cube Methods (Beginner, CFOP, Blind)",
+      description:
+        "Master the 3x3 Rubik's Cube with Beginner guide, full CFOP Method (F2L, OLL, PLL), and Old Pochmann blindfolded solving."
+    },
+    'algos.4x4': {
+      title: "4x4 Rubik's Cube Methods & Algorithms (Simple, Yau)",
+      description:
+        "Solve the 4x4 Rubik's Cube with beginner reduction or the Yau speedcubing method and OLL/PLL parity algorithms."
+    },
+    'algos.5x5': {
+      title: "5x5 Professor's Cube Methods & Algorithms",
+      description:
+        "Solve the 5x5 Professor's Cube by reduction: 1x3 centre bars, Slice-Flip-Slice edges, and parity algorithms in 3D."
+    },
+    solver: {
+      title: "3D Multi-Size Rubik's Cube Solver (2x2 to 5x5)",
+      description:
+        "Paint your 2x2 to 5x5 cube stickers in 3D to validate solvability and play back a step-by-step solution."
     },
     smartCubeReplay: {
       title: 'Smart Cube 3D replay',
@@ -522,15 +668,36 @@ function buildBreadcrumbNode({ key, lang, canonical, baseTitle }) {
 
   if (key === 'play') {
     items.push({ name: labels.play, item: canonical });
-  } else if (key.startsWith('game.') || key === 'smartCube') {
+  } else if (key === 'smartCube' || key === 'virtual' || key === 'daily' || key === 'timer') {
     items.push({ name: labels.play, item: absoluteUrl(paths.play(), lang) });
     items.push({ name: baseTitle, item: canonical });
-  } else if (key === 'timer') {
+  } else if (key === 'smartCubeTraining' || key === 'smartCubeQuiz' || key === 'smartCubeAnalytics') {
+    items.push({ name: labels.play, item: absoluteUrl(paths.play(), lang) });
+    items.push({ name: labels.smartCube, item: absoluteUrl(paths.smartCube(), lang) });
     items.push({ name: baseTitle, item: canonical });
-  } else if (key === 'algos') {
-    items.push({ name: labels.algos, item: canonical });
-  } else if (key.startsWith('method.')) {
+  } else if (key === 'twoSidedPllQuiz') {
     items.push({ name: labels.algos, item: absoluteUrl(paths.algos(), lang) });
+    items.push({ name: '3x3', item: absoluteUrl(paths.algosSize('3x3'), lang) });
+    items.push({ name: baseTitle, item: canonical });
+  } else if (key.startsWith('game.')) {
+    items.push({ name: labels.play, item: absoluteUrl(paths.play(), lang) });
+    items.push({ name: labels.virtual, item: absoluteUrl(paths.virtual(), lang) });
+    items.push({ name: baseTitle, item: canonical });
+  } else if (key.startsWith('daily.')) {
+    items.push({ name: labels.play, item: absoluteUrl(paths.play(), lang) });
+    items.push({ name: labels.daily, item: absoluteUrl(paths.daily(), lang) });
+    items.push({ name: baseTitle, item: canonical });
+  } else if (key === 'algos' || key === 'solver') {
+    items.push({ name: key === 'algos' ? labels.algos : baseTitle, item: canonical });
+  } else if (key.startsWith('algos.')) {
+    items.push({ name: labels.algos, item: absoluteUrl(paths.algos(), lang) });
+    items.push({ name: baseTitle, item: canonical });
+  } else if (key.startsWith('method.')) {
+    const sizeMatch = key.match(/^method\.[a-z]+(\dx\d)/);
+    items.push({ name: labels.algos, item: absoluteUrl(paths.algos(), lang) });
+    if (sizeMatch) {
+      items.push({ name: sizeMatch[1], item: absoluteUrl(paths.algosSize(sizeMatch[1]), lang) });
+    }
     items.push({ name: baseTitle, item: canonical });
   } else {
     return null;
@@ -563,7 +730,21 @@ export function buildJsonLd({ key, lang, canonical, title, baseTitle, descriptio
     });
   }
 
-  if (key === 'home' || key === 'play' || key.startsWith('game.') || key === 'smartCube' || key === 'timer') {
+  if (
+    key === 'home' ||
+    key === 'play' ||
+    key === 'virtual' ||
+    key === 'daily' ||
+    key.startsWith('daily.') ||
+    key.startsWith('game.') ||
+    key === 'smartCube' ||
+    key === 'smartCubeTraining' ||
+    key === 'smartCubeQuiz' ||
+    key === 'smartCubeAnalytics' ||
+    key === 'twoSidedPllQuiz' ||
+    key === 'timer' ||
+    key === 'solver'
+  ) {
     graph.push({
       '@type': 'WebApplication',
       name: key === 'home' ? BRAND : baseTitle,
@@ -582,16 +763,17 @@ export function buildJsonLd({ key, lang, canonical, title, baseTitle, descriptio
         priceCurrency: 'EUR'
       }
     });
-  } else if (key === 'algos' || key.startsWith('method.')) {
+  } else if (key === 'algos' || key.startsWith('algos.') || key.startsWith('method.')) {
+    const isCollection = key === 'algos' || key.startsWith('algos.');
     graph.push({
-      '@type': key === 'algos' ? 'CollectionPage' : 'LearningResource',
+      '@type': isCollection ? 'CollectionPage' : 'LearningResource',
       name: baseTitle,
       headline: title,
       description,
       url: canonical,
       inLanguage: lang,
       isAccessibleForFree: true,
-      learningResourceType: key === 'algos' ? undefined : 'Interactive Guide',
+      learningResourceType: isCollection ? undefined : 'Interactive Guide',
       image: OG_IMAGE_URL,
       isPartOf: {
         '@type': 'WebSite',

@@ -17,11 +17,20 @@ export const PAUSE_THRESHOLD_MS = 450;
 const pausesCache = new WeakMap();
 const movesStrCache = new WeakMap();
 
+const CFOP_PHASE_ORDER = Object.freeze(['cross', 'f2l', 'oll', 'pll']);
+
 const PHASE_LABELS = Object.freeze({
   cross: 'Cross',
   f2l: 'F2L',
   oll: 'OLL',
   pll: 'PLL'
+});
+
+const PHASE_SHORT_LABELS = Object.freeze({
+  cross: 'C',
+  f2l: 'F',
+  oll: 'O',
+  pll: 'P'
 });
 
 export function getSolveElapsedMs(solve) {
@@ -523,5 +532,59 @@ export function buildAnnotatedReconstruction(solve) {
   return {
     segments,
     text: lines.join('\n')
+  };
+}
+
+export function buildSolveAnalysis(solve, fallbackMoveHistory = []) {
+  if (!solve) return null;
+  const totalMs = Math.max(1, getSolveElapsedMs(solve) || 1);
+  const splitsObj = solve.splits || {};
+  const breakdown = CFOP_PHASE_ORDER.map(phase => {
+    const s = splitsObj[phase] || {
+      durationMs: 0,
+      moves: 0,
+      recognitionMs: 0,
+      executionMs: 0,
+      skipped: true
+    };
+    const durationMs = Number(s.durationMs) || 0;
+    const moves = getPhaseMoves(s);
+    const recognitionMs = Number(s.recognitionMs) || 0;
+    const executionMs = typeof s.executionMs === 'number' ? s.executionMs : Math.max(0, durationMs - recognitionMs);
+    const tps = getPhaseTps(s);
+    const executionTps = getPhaseExecutionTps(s);
+    const pct = Math.min(100, Math.max(0, Math.round((durationMs / totalMs) * 100)));
+    return {
+      phase,
+      shortLabel: PHASE_SHORT_LABELS[phase],
+      name: PHASE_LABELS[phase],
+      durationMs,
+      moves,
+      tps,
+      recognitionMs,
+      executionMs,
+      executionTps,
+      skipped: Boolean(s.skipped),
+      pct
+    };
+  });
+
+  const pauses = getSolvePauses(solve, fallbackMoveHistory);
+  const regrips = solve.regrips || { count: 0, items: [] };
+  const fluency = computeSolveFluency(solve, pauses);
+  const moveCount = getSolveMoveCount(solve);
+  const tps = getSolveTps(solve);
+  const moves = getSolveMoves(solve);
+
+  return {
+    solve,
+    totalMs,
+    moveCount,
+    tps,
+    moves,
+    breakdown,
+    pauses,
+    regrips,
+    fluency
   };
 }

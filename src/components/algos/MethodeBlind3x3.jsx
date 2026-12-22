@@ -25,8 +25,7 @@ import {
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
 import { localizeCases, localizeSteps } from '../../i18n/localizeData';
-
-const LEARNED_STORAGE_KEY = 'rubiks_learned_algos';
+import { useLearnedAlgosStore } from '../../store/useLearnedAlgosStore';
 
 // Composant SVG du Patron Speffz (cliquable pour inspecter chaque lettre A-X)
 function SpeffzNetSVG({ mode, onSelectLetter, t }) {
@@ -177,21 +176,12 @@ export function MethodeBlind3x3({ onBack, onTestAlgo, activeSection: controlledT
   const [faceFilter, setFaceFilter] = useState('ALL');
   const [selectedCase, setSelectedCase] = useState(null);
 
-  const [learnedIds, setLearnedIds] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LEARNED_STORAGE_KEY) || '[]');
-    } catch {
-      return [];
-    }
-  });
+  const learnedIds = useLearnedAlgosStore(state => state.learnedIds);
+  const toggleLearnedId = useLearnedAlgosStore(state => state.toggleLearned);
 
   const toggleLearned = (id, e) => {
     if (e) e.stopPropagation();
-    setLearnedIds(prev => {
-      const next = prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id];
-      localStorage.setItem(LEARNED_STORAGE_KEY, JSON.stringify(next));
-      return next;
-    });
+    toggleLearnedId(id);
   };
 
   const handleSelectNetLetter = letter => {

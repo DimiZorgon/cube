@@ -58,12 +58,20 @@ export function F2LBreakdownView({ solve }) {
         const tps = typeof entry.tps === 'number'
           ? entry.tps
           : (moveCount !== null ? safeTps(moveCount, dur) : null);
+        const recognitionMs = typeof entry.recognitionMs === 'number' && Number.isFinite(entry.recognitionMs)
+          ? Math.max(0, entry.recognitionMs)
+          : 0;
+        const executionMs = typeof entry.executionMs === 'number' && Number.isFinite(entry.executionMs)
+          ? Math.max(0, entry.executionMs)
+          : Math.max(0, dur - recognitionMs);
         totalDuration += dur;
         items.push({
           id: k,
           label: k.toUpperCase(),
           slot: entry.slot,
           durationMs: dur,
+          recognitionMs,
+          executionMs,
           splitMs: typeof entry.splitMs === 'number' ? entry.splitMs : null,
           moveCount,
           tps,
@@ -153,6 +161,11 @@ export function F2LBreakdownView({ solve }) {
                     {item.moveCount !== null ? `${item.moveCount}m` : ''}
                     {item.moveCount !== null && item.tps !== null ? ' · ' : ''}
                     {item.tps !== null ? `${item.tps.toFixed(1)} TPS` : ''}
+                  </div>
+                )}
+                {item.durationMs > 0 && item.recognitionMs > 0 && (
+                  <div className="text-[10px] text-[#94a3b8] font-normal whitespace-nowrap">
+                    {t('smartCube.analysis.recognitionShort', 'Rec.')} {formatSeconds(item.recognitionMs)} / {t('smartCube.analysis.executionShort', 'Exéc.')} {formatSeconds(item.executionMs)}
                   </div>
                 )}
               </div>

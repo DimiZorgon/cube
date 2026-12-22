@@ -28,6 +28,7 @@ import {
   applyQuarterTurn,
   invertSingleMove
 } from '../../utils/algoParser';
+import { CfopAlgoStatsBlock } from './CfopAlgoStatsBlock';
 
 const DICO_AXIS = { x: 0, y: 1, z: 2 };
 
@@ -346,6 +347,12 @@ export function AlgoDemoModal({
             <ChevronRight size={16} />
           </button>
         </div>
+
+        {size === 3 && ['OLL', '2-LOOK OLL', 'PLL', '2-LOOK PLL'].includes(algoCase.category) && (
+          <div style={{ padding: '0 1.25rem 0.75rem' }}>
+            <CfopAlgoStatsBlock caseId={algoCase.id} />
+          </div>
+        )}
 
         <div className="algo-modal-footer">
           {onToggleLearned && (

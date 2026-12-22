@@ -8,6 +8,8 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import {
   ArrowLeftBox,
+  ArrowDownBox,
+  ArrowUpBox,
   Palette,
   Sparkles,
   Grid,
@@ -21,6 +23,15 @@ import { generateInitialCubies } from '../store/useCubeStore';
 import { useSettingsStore, COLOR_PRESETS } from '../store/useSettingsStore';
 import { applyQuarterTurn } from '../utils/algoParser';
 import { playCubeTurnSound } from '../utils/audioSystem';
+import {
+  collectCurrentProfileAsync,
+  importGlobalProfileMergeAsync
+} from '../utils/storage/profileExport';
+import {
+  downloadBlobFile,
+  compressJsonToGzip,
+  isGzipSupported
+} from '../utils/smartCube/solveExport';
 
 const DICO_AXIS = { x: 0, y: 1, z: 2 };
 const DEMO_MOVES = [
@@ -125,6 +136,65 @@ export function SettingsPage({ onBack }) {
 
   const [previewCubies, setPreviewCubies] = useState(() => generateInitialCubies(3));
   const [turnQueue, setTurnQueue] = useState([]);
+  const [profileStatus, setProfileStatus] = useState(null);
+  const [isProfileBusy, setIsProfileBusy] = useState(false);
+  const profileInputRef = useRef(null);
+
+  const handleExportProfile = async (gzip = false) => {
+    if (isProfileBusy) return;
+    setIsProfileBusy(true);
+    setProfileStatus(null);
+    try {
+      const payload = await collectCurrentProfileAsync();
+      const jsonStr = JSON.stringify(payload);
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (gzip && isGzipSupported()) {
+        const gzBytes = await compressJsonToGzip(jsonStr);
+        downloadBlobFile(gzBytes, `cube-studio-profile-${stamp}.json.gz`, 'application/gzip');
+      } else {
+        downloadBlobFile(jsonStr, `cube-studio-profile-${stamp}.json`, 'application/json');
+      }
+      setProfileStatus({
+        type: 'success',
+        text: t('settings.profile.exportSuccess', { defaultValue: 'Profil global exporté.' })
+      });
+    } catch (err) {
+      setProfileStatus({
+        type: 'error',
+        text: err?.message || t('settings.profile.exportError', { defaultValue: 'Échec de l’export du profil.' })
+      });
+    } finally {
+      setIsProfileBusy(false);
+    }
+  };
+
+  const handleImportProfile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setIsProfileBusy(true);
+    setProfileStatus(null);
+    try {
+      const res = await importGlobalProfileMergeAsync(file);
+      setProfileStatus({
+        type: 'success',
+        text: t('settings.profile.importSuccess', {
+          smartCube: res.smartCubeAdded,
+          algos: res.algoStatsAdded,
+          daily: res.dailyDatesMerged,
+          learned: res.learnedAdded,
+          defaultValue: `Fusion réussie : +${res.smartCubeAdded} solves Smart-Cube, +${res.algoStatsAdded} stats CFOP, ${res.dailyDatesMerged} jours Daily, +${res.learnedAdded} algos maîtrisés.`
+        })
+      });
+    } catch (err) {
+      setProfileStatus({
+        type: 'error',
+        text: err?.message || t('settings.profile.importError', { defaultValue: 'Échec de l’import du profil.' })
+      });
+    } finally {
+      setIsProfileBusy(false);
+    }
+  };
 
   const activeTurn = turnQueue.length > 0 ? turnQueue[0] : null;
 
@@ -459,6 +529,75 @@ export function SettingsPage({ onBack }) {
                 </label>
               ))}
             </div>
+          </div>
+
+          {/* 5. Profil Global (Export / Import non destructif) */}
+          <div className="settings-group">
+            <div className="settings-group-header">
+              <ArrowDownBox size={18} className="settings-group-icon" />
+              <div>
+                <h2 className="settings-group-title">
+                  {t('settings.profile.title', { defaultValue: 'Sauvegarde du profil global' })}
+                </h2>
+                <p className="settings-group-desc">
+                  {t('settings.profile.desc', {
+                    defaultValue: 'Exportez tout votre profil (réglages, solves Smart-Cube, stats CFOP, historique Daily, algos maîtrisés, sessions virtual et chrono). L’import fusionne sans jamais écraser vos données.'
+                  })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                className="settings-preset-pill"
+                disabled={isProfileBusy}
+                onClick={() => handleExportProfile(false)}
+              >
+                <ArrowDownBox size={14} />
+                <span>{t('settings.profile.exportJson', { defaultValue: 'Exporter profil (.json)' })}</span>
+              </button>
+              <button
+                type="button"
+                className="settings-preset-pill"
+                disabled={isProfileBusy}
+                onClick={() => handleExportProfile(true)}
+              >
+                <ArrowDownBox size={14} />
+                <span>{t('settings.profile.exportGz', { defaultValue: 'Exporter compressé (.json.gz)' })}</span>
+              </button>
+              <input
+                ref={profileInputRef}
+                type="file"
+                accept="application/json,.json,application/gzip,.gz,.json.gz"
+                className="hidden"
+                aria-label={t('settings.profile.importLabel', { defaultValue: 'Fichier de profil JSON' })}
+                onChange={handleImportProfile}
+              />
+              <button
+                type="button"
+                className="settings-preset-pill active"
+                disabled={isProfileBusy}
+                onClick={() => profileInputRef.current?.click()}
+              >
+                <ArrowUpBox size={14} />
+                <span>{t('settings.profile.import', { defaultValue: 'Importer & fusionner' })}</span>
+              </button>
+            </div>
+
+            {profileStatus && (
+              <div
+                role={profileStatus.type === 'error' ? 'alert' : 'status'}
+                aria-live="polite"
+                className={`mt-3 px-3 py-2 rounded-lg border text-xs font-semibold ${
+                  profileStatus.type === 'error'
+                    ? 'bg-rose-950/50 border-rose-700/60 text-rose-200'
+                    : 'bg-emerald-950/50 border-emerald-700/60 text-emerald-200'
+                }`}
+              >
+                {profileStatus.text}
+              </div>
+            )}
           </div>
         </section>
       </main>

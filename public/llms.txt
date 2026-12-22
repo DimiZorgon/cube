@@ -1,28 +1,42 @@
 # Cube Studio
 
-> Free interactive 3D virtual Rubik's Cube web application (2x2 Pocket Cube, 3x3, 4x4 Revenge, 5x5 Professor's Cube) with a speedcubing timer using cubing.js random-state scrambles, GAN Smart Cube Web Bluetooth support (CFOP phase analysis, F2L 1-4 breakdown, 3D solve replay, CSV/JSON/csTimer exports), and interactive 3D algorithm guides in French and English. Cube Studio is not affiliated with or certified by the WCA.
+> Free 100% client-side interactive 3D virtual Rubik's Cube web application (2x2 Pocket Cube, 3x3, 4x4 Revenge, 5x5 Professor's Cube) with a speedcubing timer using cubing.js random-state scrambles, GAN Smart Cube Web Bluetooth support (CFOP phase analysis, lookahead & inefficiency detection, optimal white cross Web Worker solver, F2L 1-4 breakdown, 3D solve replay, OLL/PLL neutral-scramble quiz, CSV/JSON/Gzip/csTimer & global profile export/import), 3 deterministic Daily challenges, a 2-Sided PLL recognition quiz, a multi-size 3D visual solver (2x2 to 5x5, short and pedagogical modes), and interactive 3D algorithm guides in French and English. Cube Studio is not affiliated with or certified by the WCA.
 
-## Play & 3D Virtual Cube Simulators
+## Play, Smart Cube, Daily & Solver
 
-- [Home (FR)](https://cube.noullez.com/): Main French hub for 3D Rubik's Cube simulators and solving guides
-- [Home (EN)](https://cube.noullez.com/en/): English hub for free 3D virtual Rubik's Cube simulators and CFOP/Ortega guides
-- [Play Menu](https://cube.noullez.com/en/play/): Choose between 2x2 Pocket Cube, 3x3, 4x4, 5x5, GAN Smart Cube, and speed timer
-- [2x2 Pocket Cube Simulator](https://cube.noullez.com/en/play/2x2/): Free 3D virtual 2x2 Pocket Cube simulator with solve history and HTM/STM metrics
-- [3x3 Virtual Rubik's Cube Simulator](https://cube.noullez.com/en/play/3x3/): Free 3D virtual 3x3 Rubik's Cube simulator with keyboard/touch controls and timer
-- [4x4 Revenge Cube Simulator](https://cube.noullez.com/en/play/4x4/): Interactive 3D 4x4 Rubik's Cube simulator with wide slice moves
-- [5x5 Professor's Cube Simulator](https://cube.noullez.com/en/play/5x5/): Interactive 3D 5x5 Professor's Cube simulator
-- [GAN Smart Cube Bluetooth Tracker](https://cube.noullez.com/en/play/smart-cube/): Real-time 3D sync, guided random-state scramble, CFOP splits, regrips, and 3D replay
-- [Speedcubing Timer](https://cube.noullez.com/en/timer/): csTimer-compatible speed timer with random-state scrambles, Mo3, Ao5, Ao12, Ao50, Ao100, and 2D scramble preview
+- [Home (FR)](https://cube.noullez.com/): Main French hub for 3D Rubik's Cube simulators, Smart Cube, Daily challenges, Solver, and guides
+- [Home (EN)](https://cube.noullez.com/en/): English hub for free 3D virtual Rubik's Cube simulators, Daily challenges, Solver, and CFOP/Ortega guides
+- [Play Menu](https://cube.noullez.com/en/play/): Choose between Speed Timer, GAN Smart Cube, Virtual Simulation (2x2–5x5), and Daily challenges
+- [Speedcubing Timer](https://cube.noullez.com/en/play/timer/): csTimer-compatible speed timer with random-state scrambles, Mo3, Ao5, Ao12, Ao50, Ao100, and 2D scramble preview
+- [GAN Smart Cube Hub](https://cube.noullez.com/en/play/smart-cube/): Web Bluetooth GAN Smart Cube training, OLL/PLL quiz, and deep solve analytics
+- [Smart Cube Training](https://cube.noullez.com/en/play/smart-cube/training/): Real-time 3D sync, guided random-state scramble, CFOP splits, lookahead, regrips, and 3D replay with optimal white cross
+- [Smart Cube OLL & PLL Quiz](https://cube.noullez.com/en/play/smart-cube/quiz/): Neutral Kociemba scrambles, auto-start/auto-stop timer, mastery/family/2-Look filters, and per-case CFOP stats
+- [Smart Cube Analytics](https://cube.noullez.com/en/play/smart-cube/analytics/): Solve history, Ao5/Ao12/Ao100 trends, time distribution, lookahead metrics, and 3D replays
+- [Virtual 3D Simulation Hub](https://cube.noullez.com/en/play/virtual/): Interactive 3D virtual cubes from 2x2 Pocket Cube to 5x5 Professor's Cube
+- [2x2 Pocket Cube Simulator](https://cube.noullez.com/en/play/virtual/2x2/): Free 3D virtual 2x2 Pocket Cube simulator with solve history and HTM/STM metrics
+- [3x3 Virtual Rubik's Cube Simulator](https://cube.noullez.com/en/play/virtual/3x3/): Free 3D virtual 3x3 Rubik's Cube simulator with keyboard/touch controls and timer
+- [4x4 Revenge Cube Simulator](https://cube.noullez.com/en/play/virtual/4x4/): Interactive 3D 4x4 Rubik's Cube simulator with wide slice moves
+- [5x5 Professor's Cube Simulator](https://cube.noullez.com/en/play/virtual/5x5/): Interactive 3D 5x5 Professor's Cube simulator
+- [Daily Challenges Hub](https://cube.noullez.com/en/play/daily/): 3 deterministic daily Rubik's Cube challenges with local calendar and streak tracking
+- [Daily Scramble](https://cube.noullez.com/en/play/daily/scramble/): Daily 3x3 scramble playable on timer or Smart Cube (first vs best attempt)
+- [Daily Cross](https://cube.noullez.com/en/play/daily/cross/): Daily white cross challenge on 3D virtual cube or Smart Cube with optimal cross 3D replay
+- [Daily Less Than X Moves](https://cube.noullez.com/en/play/daily/fewest/): Hidden 3–6 move 3D virtual 3x3 scramble to solve within the daily HTM move limit
+- [Multi-Size 3D Visual Solver (2x2–5x5)](https://cube.noullez.com/en/solver/): Clickable 3D/2D sticker editor, mathematical solvability validation, Short (Optimal/Kociemba/Reduction) and Pedagogical (Ortega/CFOP/Reduction+CFOP) Web Worker solvers, and step-by-step 3D replay
 
 ## Solving Methods & 3D Algorithm Guides
 
-- [All Solving Methods](https://cube.noullez.com/en/algos/): Overview of all Rubik's Cube solving methods (2x2 Pocket Cube to 5x5)
+- [All Solving Methods](https://cube.noullez.com/en/algos/): Overview of all Rubik's Cube solving methods by cube size (2x2 to 5x5)
+- [2x2 Methods Hub](https://cube.noullez.com/en/algos/2x2/): Beginner and Ortega methods for the 2x2 Pocket Cube
 - [How to Solve a 2x2 Pocket Cube (Beginner)](https://cube.noullez.com/en/algos/2x2/simple/): Step-by-step 3D beginner guide for the 2x2 Pocket Cube
 - [2x2 Pocket Cube Ortega Method](https://cube.noullez.com/en/algos/2x2/ortega/): Intermediate 2x2 speedsolving method (7 OLL & 5 PBL cases)
+- [3x3 Methods Hub](https://cube.noullez.com/en/algos/3x3/): Beginner, full CFOP, and Old Pochmann Blindfolded methods for 3x3
 - [How to Solve a 3x3 Rubik's Cube (Beginner)](https://cube.noullez.com/en/algos/3x3/simple/): Layer-by-layer 3D beginner tutorial
-- [3x3 CFOP Method (F2L, OLL, PLL)](https://cube.noullez.com/en/algos/3x3/cfop/f2l/): All 41 F2L, 2-Look & Full OLL (57), and PLL (21) algorithms with 3D demos and recognition quiz
+- [3x3 CFOP Method (F2L, OLL, PLL)](https://cube.noullez.com/en/algos/3x3/cfop/f2l/): All 41 F2L, 2-Look & Full OLL (57), and PLL (21) algorithms with 3D demos, Smart Cube solve/quiz stats, and quizzes
+- [2-Sided PLL Recognition Quiz](https://cube.noullez.com/en/algos/3x3/cfop/2-sided-pll/): Locked 3D camera showing 2 adjacent side faces + U layer for rapid PLL recognition (4-choice QCM or full grid)
 - [3x3 Blindfolded (3BLD Old Pochmann / Speffz)](https://cube.noullez.com/en/algos/3x3/blind/guide/): Interactive Speffz net, buffers, setups, and parity
+- [4x4 Methods Hub](https://cube.noullez.com/en/algos/4x4/): Beginner reduction and Yau methods for 4x4
 - [4x4 Beginner & Yau Methods](https://cube.noullez.com/en/algos/4x4/yau/): Centres, 3-2-3 edge pairing, and OLL/PLL parities
+- [5x5 Methods Hub](https://cube.noullez.com/en/algos/5x5/): Professor reduction method for 5x5
 - [5x5 Professor Reduction Method](https://cube.noullez.com/en/algos/5x5/professor/): 1x3 centre bars, Slice-Flip-Slice edge pairing, and wing parity
 
 ## Metadata
