@@ -8,10 +8,12 @@ export const BLD_ALGOS = {
 };
 
 export const BLD_TABS = [
-  { id: 'GUIDE', label: '1. Guide et notation Speffz' },
-  { id: 'CORE_ALGOS', label: '2. Algorithmes fondamentaux' },
-  { id: 'EDGES_SETUP', label: '3. Mouvements de mise en place — arêtes' },
-  { id: 'CORNERS_SETUP', label: '4. Mouvements de mise en place — coins' }
+  { id: 'GUIDE', slug: 'guide', label: '1. Guide et notation Speffz' },
+  { id: 'CORE_ALGOS', slug: 'algorithms', label: '2. Algorithmes fondamentaux' },
+  { id: 'EDGES_SETUP', slug: 'edges-setup', label: '3. Mouvements de mise en place — arêtes' },
+  { id: 'CORNERS_SETUP', slug: 'corners-setup', label: '4. Mouvements de mise en place — coins' },
+  { id: 'QUIZ_SPEFFZ', slug: 'quiz-speffz', label: '5. Quiz Speffz 3D' },
+  { id: 'MEMO', slug: 'memo', label: '6. Calculateur de mémo' }
 ];
 
 // Configuration des 6 faces du Patron Speffz (sens horaire en partant d'en haut à gauche)

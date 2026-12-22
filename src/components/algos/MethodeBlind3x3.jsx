@@ -1,5 +1,6 @@
 // src/components/algos/MethodeBlind3x3.jsx
 import React, { useState } from 'react';
+import { Link } from 'react-router';
 import '../../styles/trainer.css';
 import '../../styles/accordion.css';
 import '../../styles/blind3x3.css';
@@ -24,8 +25,11 @@ import {
 } from '../../data/blind3x3Data';
 import { CubeDiagram2D } from './CubeDiagram2D';
 import { AlgoDemoModal } from './AlgoDemoModal';
+import { BlindSpeffzQuiz3D } from './BlindSpeffzQuiz3D';
+import { BlindMemoCalculator } from './BlindMemoCalculator';
 import { localizeCases, localizeSteps } from '../../i18n/localizeData';
 import { useLearnedAlgosStore } from '../../store/useLearnedAlgosStore';
+import { findMethodByKey, paths } from '../../routes/routeConfig';
 
 // Composant SVG du Patron Speffz (cliquable pour inspecter chaque lettre A-X)
 function SpeffzNetSVG({ mode, onSelectLetter, t }) {
@@ -160,17 +164,22 @@ function SpeffzNetSVG({ mode, onSelectLetter, t }) {
 
 export function MethodeBlind3x3({ onBack, onTestAlgo, activeSection: controlledTab, onSectionChange }) {
   const { t } = useTranslation();
-  const tabs = BLD_TABS.map(tab => ({
-    ...tab,
-    label: t(`data.section.bld.${tab.id}`)
-  }));
+  const blindMethod = findMethodByKey('blind3x3');
+  const tabs = BLD_TABS.map(tab => {
+    const slug = tab.slug || tab.id.toLowerCase().replace(/_/g, '-');
+    const to = blindMethod ? paths.method(blindMethod, slug) : `/algos/3x3/blind/${slug}/`;
+    return {
+      ...tab,
+      to,
+      label: t(`data.section.bld.${tab.id}`, { defaultValue: tab.label })
+    };
+  });
   const guideSteps = localizeSteps(BLD_GUIDE_STEPS, t);
   const coreCases = localizeCases(BLD_CORE_CASES, t);
   const edgeSetups = localizeCases(EDGE_SETUPS, t);
   const cornerSetups = localizeCases(CORNER_SETUPS, t);
   const [localTab, setLocalTab] = useState('GUIDE');
   const activeTab = controlledTab ?? localTab;
-  const setActiveTab = onSectionChange ?? setLocalTab;
   const [netMode, setNetMode] = useState('edges'); // 'edges' | 'corners'
   const [openStepId, setOpenStepId] = useState(BLD_GUIDE_STEPS[0].id);
   const [faceFilter, setFaceFilter] = useState('ALL');
@@ -213,13 +222,22 @@ export function MethodeBlind3x3({ onBack, onTestAlgo, activeSection: controlledT
       <div className="trainer-tabs-bar">
         <div className="trainer-tabs-scroll">
           {tabs.map(tab => (
-            <button
+            <Link
               key={tab.id}
+              to={tab.to}
               className={`trainer-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
+              aria-current={activeTab === tab.id ? 'page' : undefined}
+              onClick={e => {
+                if (onSectionChange) {
+                  onSectionChange(tab.id);
+                } else {
+                  e.preventDefault();
+                  setLocalTab(tab.id);
+                }
+              }}
             >
               {tab.label}
-            </button>
+            </Link>
           ))}
         </div>
       </div>
@@ -472,6 +490,11 @@ export function MethodeBlind3x3({ onBack, onTestAlgo, activeSection: controlledT
             </div>
           </section>
         )}
+        {/* ONGLET 5 : QUIZ SPEFFZ 3D */}
+        {activeTab === 'QUIZ_SPEFFZ' && <BlindSpeffzQuiz3D />}
+
+        {/* ONGLET 6 : CALCULATEUR DE MÉMO OLD POCHMANN */}
+        {activeTab === 'MEMO' && <BlindMemoCalculator />}
       </main>
 
       {selectedCase && (
